@@ -74,7 +74,7 @@ jobs:
             --state "$RUNNER_TEMP/docs-state.json" --output-dir pages > "$RUNNER_TEMP/docs-published.json"
           python -c 'import json, os; from pathlib import Path; data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "docs-published.json").read_text()); print("commit=" + data["commit"])' >> "$GITHUB_OUTPUT"
       - name: Upload the same tree for GitHub Pages
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: pages/
           include-hidden-files: true
