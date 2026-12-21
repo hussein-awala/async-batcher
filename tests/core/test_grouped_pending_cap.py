@@ -240,19 +240,24 @@ async def test_aggregate_rejection_is_an_indexed_stream_outcome():
 
 
 @pytest.mark.asyncio
-async def test_rejecting_task_factory_closes_unstarted_child_and_returns_reservation():
+@pytest.mark.parametrize("idle_timeout", [0, 60])
+async def test_rejecting_task_factory_closes_unstarted_child_and_returns_reservation(idle_timeout):
     loop = asyncio.get_running_loop()
     previous = loop.get_task_factory()
     rejected = []
+    children = []
+
+    def make_child(key):
+        child = AsyncBatcher.from_callable(lambda batch: batch, max_batch_size=1)
+        children.append(child)
+        return child
 
     def reject(loop, coroutine, **kwargs):
         rejected.append(coroutine)
         raise RuntimeError("task creation refused")
 
     grouped = GroupedBatcher(
-        lambda key: AsyncBatcher.from_callable(lambda batch: batch, max_batch_size=1),
-        group_key=lambda item: item,
-        max_pending_items=1,
+        make_child, group_key=lambda item: item, max_pending_items=1, idle_timeout=idle_timeout
     )
     try:
         loop.set_task_factory(reject)
@@ -264,7 +269,11 @@ async def test_rejecting_task_factory_closes_unstarted_child_and_returns_reserva
     finally:
         loop.set_task_factory(previous)
     try:
+        if idle_timeout == 0:
+            await wait_until(lambda: grouped.group_count == 0)
+            assert children[0].stats().state == "stopped"
         assert await grouped.process(1) == 1
+        assert len(children) == (2 if idle_timeout == 0 else 1)
         assert grouped.pending_items == 0
     finally:
         await grouped.stop()
