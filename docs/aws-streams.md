@@ -83,8 +83,9 @@ entries fails all pending records in that request because their positions are un
 Successful records are never deliberately resent by the batcher. Exhausted or
 nonretryable record errors raise `RecordBatchError` for that caller, with `code`,
 `message`, and `attempts` attributes. An SDK request exception affects only the
-records still awaiting a result from that request; earlier acknowledgements are
-preserved. SDK request retries follow the client's configuration.
+records still awaiting a result from that request. If a retry loses its reply, earlier
+acknowledgements and permanent rejections keep their original outcomes. SDK request
+retries follow the client's configuration.
 
 Kinesis PutRecords does not guarantee record order. Neither service guarantees
 exactly-once delivery: SDK retries, interrupted requests, or cancellation can
