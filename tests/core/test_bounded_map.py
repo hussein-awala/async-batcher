@@ -386,7 +386,8 @@ async def test_request_failure_interrupts_pending_async_source_read(harness):
 
 
 @pytest.mark.asyncio
-async def test_cancellation_during_join_still_closes_source(harness):
+@pytest.mark.parametrize("close_fails", [False, True])
+async def test_cancellation_during_join_still_closes_source(harness, close_fails):
     batcher = harness.create(max_batch_size=1, max_queue_time=0)
 
     class Source:
@@ -412,6 +413,8 @@ async def test_cancellation_during_join_still_closes_source(harness):
 
         async def aclose(self):
             self.closed = True
+            if close_fails:
+                raise OSError("close failed")
 
     source = Source()
     stream = batcher.map(source, max_pending=2)
@@ -420,8 +423,10 @@ async def test_cancellation_during_join_still_closes_source(harness):
     closing = harness.spawn(stream.aclose())
     await asyncio.wait_for(source.cleaning.wait(), 2)
     closing.cancel()
-    with pytest.raises(asyncio.CancelledError):
+    with pytest.raises(asyncio.CancelledError) as caught:
         await asyncio.wait_for(closing, 2)
+    if close_fails:
+        assert isinstance(caught.value.__cause__, OSError)
     assert source.closed
     assert await batcher.process(2) == 4
 
@@ -569,3 +574,85 @@ async def test_eager_admission_failure_stops_before_reading_next_item(harness):
         loop.set_task_factory(previous)
     assert list(source) == [1]
     assert batcher.stats().accepted == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["map", "map_outcomes"])
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_source_close_failure_does_not_replace_consumer_cancellation(harness, method, asynchronous):
+    batcher = harness.create(ItemGates)
+    failure = OSError("close failed")
+
+    def source():
+        try:
+            yield 1
+        finally:
+            raise failure
+
+    async def async_source():
+        try:
+            yield 1
+        finally:
+            raise failure
+
+    iterator = async_source() if asynchronous else source()
+    stream = getattr(batcher, method)(iterator, max_pending=1)
+    first = harness.spawn(anext(stream))
+    assert await asyncio.wait_for(batcher.started.get(), 1) == 1
+    first.cancel("consumer stopped")
+    with pytest.raises(asyncio.CancelledError, match="consumer stopped") as caught:
+        await asyncio.wait_for(first, 1)
+    assert caught.value.__cause__ is failure
+    assert first.cancelled()
+    batcher.release(1, 2)
+    assert await batcher.process(2) == 4
+
+
+@pytest.mark.asyncio
+async def test_explicit_close_still_propagates_final_iterator_error(harness):
+    def source():
+        try:
+            yield 1
+        finally:
+            raise OSError("close failed")
+
+    batcher = harness.create(max_batch_size=1)
+    stream = batcher.map(source(), max_pending=1)
+    async with asyncio.timeout(1):
+        assert await anext(stream) == 2
+        with pytest.raises(OSError, match="close failed"):
+            await stream.aclose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["map", "map_outcomes"])
+@pytest.mark.parametrize("cancel", [False, True])
+async def test_pending_read_cleanup_does_not_replace_consumer_failure(harness, method, cancel):
+    batcher = harness.create(max_batch_size=1)
+    reading = asyncio.Event()
+    ready = asyncio.Event()
+
+    async def source():
+        yield 1
+        reading.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            raise OSError("read cleanup failed")
+
+    async def consume():
+        async with aclosing(getattr(batcher, method)(source(), max_pending=2)) as stream:
+            await anext(stream)
+            await reading.wait()
+            ready.set()
+            if cancel:
+                await asyncio.Event().wait()
+            raise RuntimeError("consumer stopped")
+
+    task = harness.spawn(consume())
+    await asyncio.wait_for(ready.wait(), 1)
+    if cancel:
+        task.cancel("consumer stopped")
+    with pytest.raises(asyncio.CancelledError if cancel else RuntimeError, match="consumer stopped"):
+        await asyncio.wait_for(task, 1)
+    assert task.cancelled() is cancel

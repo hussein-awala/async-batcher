@@ -142,6 +142,7 @@ async def _map_items(submit, source, *, max_pending, ordered):
             changed.set()
 
     feeder = None
+    cancellation = None
     try:
         feeder = start_task(feed())
         # A feeder cancelled before its first step never enters the coroutine.
@@ -168,6 +169,9 @@ async def _map_items(submit, source, *, max_pending, ordered):
                 break
             else:
                 await changed.wait()
+    except asyncio.CancelledError as error:
+        cancellation = error
+        raise
     finally:
         closing = True
         tasks = list(pending)
@@ -177,10 +181,19 @@ async def _map_items(submit, source, *, max_pending, ordered):
             task.cancel()
         try:
             await asyncio.gather(*tasks, return_exceptions=True)
+        except asyncio.CancelledError as error:
+            cancellation = error
+            raise
         finally:
-            close = getattr(iterator, "aclose" if asynchronous else "close", None)
-            if close is not None:
-                if asynchronous:
-                    await close()
-                else:
-                    close()
+            try:
+                close = getattr(iterator, "aclose" if asynchronous else "close", None)
+                if close is not None:
+                    if asynchronous:
+                        await close()
+                    else:
+                        close()
+            except Exception as error:
+                if cancellation is None:
+                    raise
+                # Preserve task cancellation and keep the cleanup error available.
+                raise cancellation from error

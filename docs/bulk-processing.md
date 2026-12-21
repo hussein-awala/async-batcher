@@ -71,6 +71,9 @@ map cancels and joins its own feeder/request tasks and closes the source iterato
 The source iterator belongs to that map operation; do not consume or close it concurrently.
 Source cleanup must cooperate with cancellation; a source that refuses to finish cleanup can
 delay closing the map.
+In the source checkout, cancellation while waiting for the next result or joining
+the map's tasks takes precedence over an ordinary exception from the iterator's final
+`close()` or `aclose()`. The cleanup error is chained to `CancelledError`.
 
 A plain `break` does not guarantee immediate async-generator cleanup. Use
 `contextlib.aclosing(batcher.map(...))`, as above, or call `await results.aclose()` in a `finally`
