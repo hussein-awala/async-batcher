@@ -99,26 +99,32 @@ class ImportStore:
                 "text TEXT NOT NULL, PRIMARY KEY(run_id, id));"
             )
             # No implicit replay policy: partial and finished runs both need a new ID.
-            connection.execute(
+            run = connection.execute(
                 "INSERT INTO rejected_import_runs VALUES (?, ?, ?)",
                 (self.run_id, str(self.source.path), self.source.sha256),
             )
+            if run.rowcount != 1:
+                raise sqlite3.IntegrityError("SQLite skipped run registration")
 
     def write(self, rows: list[ImportRow]) -> list[bool]:
         self.source.check()
         with closing(self.connect()) as connection, connection:
             connection.execute("BEGIN IMMEDIATE")
             for row in rows:
-                connection.execute(
+                audit = connection.execute(
                     "INSERT INTO rejected_import_rows VALUES (?, ?, ?, ?)",
                     (self.run_id, row.start, row.end, row.rejection),
                 )
+                if audit.rowcount != 1:
+                    raise sqlite3.IntegrityError("SQLite skipped an audit record")
                 if row.document is not None:
-                    connection.execute(
+                    document = connection.execute(
                         "INSERT INTO rejected_import_documents VALUES (?, ?, ?) "
                         "ON CONFLICT(run_id, id) DO UPDATE SET text = excluded.text",
                         (self.run_id, row.document.id, row.document.text),
                     )
+                    if document.rowcount != 1:
+                        raise sqlite3.IntegrityError("SQLite skipped a document upsert")
             self.source.check()
         return [row.rejection is None for row in rows]
 

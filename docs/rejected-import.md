@@ -41,7 +41,9 @@ object overhead; use application-specific sizes before increasing them.
 
 Each transaction atomically stores its audit rows and valid document upserts. Duplicate IDs within
 one run overwrite earlier values in source order. The output counts input records, not unique IDs.
-A database failure rolls back its entire batch while earlier transactions remain committed.
+The importer checks that SQLite registered the run and wrote each audit record and document.
+If a trigger skips a write, the affected transaction rolls back and the import stops. Earlier
+transactions remain committed.
 
 Inspect rejections with an application-owned SQLite client:
 
