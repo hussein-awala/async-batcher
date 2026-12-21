@@ -12,6 +12,8 @@ from async_batcher.batcher import AsyncBatcher
 
 import keras
 
+FLOAT32_MAX = float.fromhex("0x1.fffffep+127")
+
 
 class MlBatcher(AsyncBatcher[list[float], list[float]]):
     def __init__(self, model, *args, **kwargs):
@@ -39,6 +41,9 @@ class PredictorGRPC(predictor_pb2_grpc.KerasPredictorServicer):
         request: predictor_pb2.Vector,
         context: grpc.aio.ServicerContext,
     ) -> predictor_pb2.PredictionResult:
+        # A ragged row would also fail valid peers during the shared NumPy conversion.
+        if len(request.data) != 10 or any(not -FLOAT32_MAX <= value <= FLOAT32_MAX for value in request.data):
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Expected ten finite float32 features")
         result = await self.batcher.process(item=list(request.data))
         return predictor_pb2.PredictionResult(result=result[0])
 
