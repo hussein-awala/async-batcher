@@ -366,3 +366,89 @@ async def test_completed_key_frees_capacity_before_its_callback_runs(harness):
             assert await first == 1
         assert joined.in_flight_keys == 0
     assert batcher.stats().accepted == 2
+
+
+@pytest.mark.asyncio
+async def test_refused_submission_releases_key_and_waiter_capacity(harness):
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    rejected = []
+
+    def refuse(loop, coroutine, **kwargs):
+        rejected.append(coroutine)
+        raise RuntimeError("submission refused")
+
+    batcher = harness.create(max_batch_size=1)
+    async with CoalescingBatcher(batcher, key=str, max_keys=1, max_waiters=1) as joined:
+        try:
+            loop.set_task_factory(refuse)
+            with pytest.raises(RuntimeError, match="submission refused"):
+                await joined.process(1)
+        finally:
+            loop.set_task_factory(previous)
+        assert len(rejected) == 1
+        assert inspect.getcoroutinestate(rejected[0]) == inspect.CORO_CLOSED
+        assert joined.waiting_callers == joined.in_flight_keys == batcher.stats().accepted == 0
+        assert await asyncio.wait_for(joined.process(1), 1) == 2
+
+
+@pytest.mark.asyncio
+async def test_prestart_cancellation_cannot_remove_replacement_for_same_key(harness):
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    scheduled = asyncio.Event()
+
+    def cancel_submission(loop, coroutine, **kwargs):
+        task = asyncio.Task(coroutine, loop=loop, **kwargs)
+        if coroutine.__name__ == "submit":
+            task.cancel()
+            scheduled.set()
+        return task
+
+    batcher = harness.create(GatedBatcher, max_batch_size=1)
+    async with CoalescingBatcher(batcher, key=str, max_keys=1) as joined:
+
+        async def verify_replacement():
+            try:
+                with pytest.raises(asyncio.CancelledError):
+                    await asyncio.wait_for(first, 1)
+                assert await asyncio.wait_for(batcher.started.get(), 1) == [1]
+                assert joined.in_flight_keys == joined.waiting_callers == 1
+                with pytest.raises(QueueFullException, match="key limit"):
+                    await asyncio.wait_for(joined.process(2), 1)
+            finally:
+                batcher.release.set()
+
+        try:
+            loop.set_task_factory(cancel_submission)
+            first = harness.spawn(joined.process(1))
+            # Resume after the task is cancelled, before its done callback.
+            async with asyncio.timeout(1):
+                await scheduled.wait()
+        finally:
+            loop.set_task_factory(previous)
+        check = harness.spawn(verify_replacement())
+        # Submit inline to replace the cancelled key in this same loop turn.
+        async with asyncio.timeout(2):
+            assert await joined.process(1) == 2
+            await check
+        assert batcher.batches == [[1]]
+
+
+@pytest.mark.asyncio
+async def test_eager_admission_failure_allows_immediate_retry_for_same_key(harness):
+    if not hasattr(asyncio, "eager_task_factory"):
+        pytest.skip("Requires Python 3.12+")
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    child = harness.create(max_batch_cost=1, item_cost=lambda item: item)
+    async with CoalescingBatcher(child, key=lambda item: 0, max_keys=1, max_waiters=1) as joined:
+        try:
+            loop.set_task_factory(asyncio.eager_task_factory)
+            with pytest.raises(ValueError, match="exceeds max_batch_cost"):
+                await joined.process(2)
+            assert joined.in_flight_keys == joined.waiting_callers == 0
+            assert await asyncio.wait_for(joined.process(1), 1) == 2
+            assert child.batches == [[1]]
+        finally:
+            loop.set_task_factory(previous)
