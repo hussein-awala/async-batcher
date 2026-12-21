@@ -78,7 +78,10 @@ class AsyncSqlalchemyWriteBatcher(AsyncBatcher[dict[str, Any], Row[tuple[Any, ..
             for parameters in parameter_batches:
                 res = await session.execute(statement=statement, params=parameters)
                 if self._returning_columns:
-                    results.extend(res.all())
+                    rows = res.all()
+                    if len(rows) != len(parameters):
+                        raise ValueError("INSERT RETURNING must yield one row per input")
+                    results.extend(rows)
             await session.commit()
             if self._returning_columns:
                 return results
