@@ -22,8 +22,9 @@ def dynamodb_session():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("echo_options", [True, False])
 async def test_projection_preserves_aliases_consistency_and_routing_across_retries(
-    dynamodb_session, monkeypatch
+    dynamodb_session, monkeypatch, echo_options
 ):
     session, resource = dynamodb_session
     monkeypatch.setattr(retry_module.asyncio, "sleep", AsyncMock())
@@ -41,8 +42,10 @@ async def test_projection_preserves_aliases_consistency_and_routing_across_retri
     first = {**pending_key, "payload": {"name": "first"}, "tags": ["selected"]}
     second = {"primary.key": "b", "sortKey": "two", "payload": {"name": "second"}}
     third = {"primary.key": "c", "payload": {"name": "third"}}
+    unprocessed = remaining if echo_options else {"first": {"Keys": [pending_key]}}
+    original = deepcopy(unprocessed)
     resource.batch_get_item.side_effect = [
-        {"Responses": {"second": [third], "first": [second]}, "UnprocessedKeys": remaining},
+        {"Responses": {"second": [third], "first": [second]}, "UnprocessedKeys": unprocessed},
         {"Responses": {"first": [first]}},
     ]
     batcher = AsyncDynamoDbGetBatcher(
@@ -73,6 +76,7 @@ async def test_projection_preserves_aliases_consistency_and_routing_across_retri
         assert table["ConsistentRead"] is True
     assert initial["first"]["Keys"] == [pending_key, {"primary.key": "b", "sortKey": "two"}]
     assert resource.batch_get_item.call_args_list[1].kwargs["RequestItems"] == remaining
+    assert unprocessed == original
     assert [item.key for item in items] == original_keys
 
 

@@ -25,9 +25,17 @@ async def batch_responses(
     for attempt in range(max_retries + 1):
         response = await operation(RequestItems=request_items, **kwargs)
         yield response
-        request_items = response.get(unprocessed_key, {})
-        if not request_items:
+        remaining = response.get(unprocessed_key, {})
+        if not remaining:
             return
+        if unprocessed_key == "UnprocessedKeys":
+            # Use only the pending keys from the reply. A service that omits
+            # optional fields must not broaden projections or weaken consistency.
+            remaining = {
+                table: {**request_items[table], "Keys": pending["Keys"]}
+                for table, pending in remaining.items()
+            }
+        request_items = remaining
         if attempt == max_retries:
             raise DynamoDBRetryError(unprocessed_key, request_items, max_retries)
         await asyncio.sleep(delay)

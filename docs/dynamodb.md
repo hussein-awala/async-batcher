@@ -86,6 +86,7 @@ reader = AsyncDynamoDbGetBatcher(
 ```
 
 Nested paths and list indexes are forwarded to DynamoDB but do not count as complete key fields.
-The alias mapping is copied at construction; retries preserve projection and aliases. Without a
-projection, reads return all attributes. A projection reduces returned data,
+The alias mapping is copied at construction. The source checkout reuses the requested projection,
+aliases and consistency on each retry even when `UnprocessedKeys` contains only the remaining keys.
+Without a projection, reads return all attributes. A projection reduces returned data,
 [not read capacity consumption](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html).
