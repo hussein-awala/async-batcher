@@ -10,6 +10,7 @@ import sqlite3
 import time
 from contextlib import aclosing, closing
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -36,6 +37,14 @@ class VectorSink(Protocol):
     async def upsert(self, records: list[VectorRecord]) -> list[str]:
         """Persist records and return their IDs in input order."""
         ...
+
+
+async def upsert_checked(sink: VectorSink, records: list[VectorRecord]) -> list[str]:
+    # The sink may reorder or consume its input list while writing.
+    expected = [record.id for record in records]
+    if await sink.upsert(records) != expected:
+        raise ValueError("Sink must acknowledge every input ID in order")
+    return expected
 
 
 class DemoEmbeddingModel:
@@ -106,7 +115,7 @@ async def embed_and_store(
         on_batch=embedding_measurements.observe,
     )
     writes = AsyncBatcher.from_callable(
-        sink.upsert,
+        partial(upsert_checked, sink),
         max_batch_size=batch_size,
         max_queue_size=max_pending,
         max_queue_time=0.01,
