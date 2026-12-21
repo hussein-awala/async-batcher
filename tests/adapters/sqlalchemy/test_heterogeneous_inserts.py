@@ -9,7 +9,7 @@ pytest.importorskip("sqlalchemy")
 pytest.importorskip("aiosqlite")
 
 from async_batcher.sqlalchemy.write import AsyncSqlalchemyWriteBatcher  # noqa: E402
-from sqlalchemy import Column, Integer, MetaData, String, Table, select  # noqa: E402
+from sqlalchemy import Column, ForeignKey, Integer, MetaData, String, Table, select  # noqa: E402
 from sqlalchemy.exc import IntegrityError  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
@@ -119,3 +119,77 @@ async def test_short_returning_rolls_back_every_insert_group_and_allows_reuse(da
     async with engine.connect() as connection:
         assert (await connection.execute(select(table))).all() == []
     assert await batcher.process_batch([{"id": 1}, {"id": 3}]) == [(1,), (3,)]
+
+
+@pytest_asyncio.fixture
+async def deferred_children(database):
+    engine, parent = database
+    children = Table(
+        "children",
+        parent.metadata,
+        Column("id", Integer, primary_key=True),
+        Column("parent", Integer, ForeignKey(parent.c.id, deferrable=True, initially="DEFERRED")),
+    )
+    async with engine.begin() as connection:
+        await connection.exec_driver_sql("PRAGMA foreign_keys = ON")
+        await connection.run_sync(children.create)
+        await connection.execute(parent.insert(), {"id": 1})
+    return engine, children
+
+
+@pytest.mark.asyncio
+async def test_static_pool_rollback_preserves_a_successful_peer_batch(deferred_children):
+    engine, children = deferred_children
+    inserted = asyncio.Event()
+    second_started = asyncio.Event()
+    events = []
+
+    class PausedSession(AsyncSession):
+        async def execute(self, *args, **kwargs):
+            events.append("insert")
+            result = await super().execute(*args, **kwargs)
+            inserted.set()
+            await second_started.wait()
+            return result
+
+    batcher = AsyncSqlalchemyWriteBatcher(
+        model=children, async_engine=engine, returning=children.c.id, concurrency=2
+    )
+    batcher.async_session_maker = async_sessionmaker(engine, class_=PausedSession)
+
+    async def insert_invalid():
+        await inserted.wait()
+        second_started.set()
+        with pytest.raises(IntegrityError):
+            await batcher.process_batch([{"id": 2, "parent": 2}])
+
+    async with asyncio.timeout(5), asyncio.TaskGroup() as group:
+        group.create_task(insert_invalid())
+        assert await batcher.process_batch([{"id": 1, "parent": 1}]) == [(1,)]
+        events.append("committed")
+
+    assert events == ["insert", "committed", "insert"]
+    async with engine.connect() as connection:
+        assert (await connection.execute(select(children))).all() == [(1, 1)]
+
+
+@pytest.mark.asyncio
+async def test_deferred_commit_error_discards_returning_rows_and_allows_reuse(deferred_children):
+    engine, children = deferred_children
+    valid = {"id": 1, "parent": 1}
+    missing_parent = {"id": 2, "parent": 2}
+    async with AsyncSqlalchemyWriteBatcher(
+        model=children, async_engine=engine, returning=children.c.id, max_batch_size=2, max_queue_time=1
+    ) as batcher:
+        async with asyncio.timeout(5):
+            # Both INSERTs produce rows. Only the deferred constraint at COMMIT fails.
+            errors = await asyncio.gather(
+                batcher.process(valid), batcher.process(missing_parent), return_exceptions=True
+            )
+            assert all(isinstance(error, IntegrityError) for error in errors)
+            async with engine.connect() as connection:
+                assert (await connection.execute(select(children))).all() == []
+            assert await asyncio.gather(batcher.process(valid), batcher.process({"id": 2, "parent": 1})) == [
+                (1,),
+                (2,),
+            ]

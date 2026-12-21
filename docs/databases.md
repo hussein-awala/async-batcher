@@ -17,7 +17,16 @@ The repository's `adapter-test` development group is only needed when running it
 
 `AsyncSqlalchemyWriteBatcher` takes a model, a caller-owned `AsyncEngine`, and `operation="insert"`
 or `"update"`. Each batch uses its own session and commits once all of its statements succeed.
+In the source checkout, each batcher serializes its transactions on a single-connection
+`StaticPool`, including in-memory SQLite. Avoid concurrent use of that connection by
+other batchers or application code.
+
+The rollback guarantee requires SQLAlchemy's default `pool_reset_on_return="rollback"`.
+Disabling it can leave failed SQLite writes visible to the next user of the connection.
 The adapter does not dispose the engine and does not join an application-owned transaction.
+In the source checkout, a deferred constraint error at commit rolls back the transaction
+before the connection returns to the pool. Callers receive the error even when each
+`INSERT RETURNING` statement produced a row.
 
 This runnable example uses an in-memory SQLite database:
 
