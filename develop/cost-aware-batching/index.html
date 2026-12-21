@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d6ef3cbe029ef886a3d1d45a629c7cba426bd1b3">
+    <meta name="documentation-source" content="b3e1a696b39e1cc5d26230f0515a8cd1e720375a">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d6ef3cbe029ef886a3d1d45a629c7cba426bd1b3"><code>d6ef3cbe029e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b3e1a696b39e1cc5d26230f0515a8cd1e720375a"><code>b3e1a696b39e</code></a>.
   
 
           </div>
@@ -1971,6 +1971,8 @@ dispatches when its count or cost limit is reached, the next item would exceed i
 collection deadline expires, or graceful shutdown flushes it. Concurrent batches can complete
 out of order, while each caller still receives its own result.</p>
 <p>Zero-cost items are valid. Use a count limit if they should not accumulate into a large batch.
+The source checkout converts integral item costs to Python integers before adding them so
+fixed-width counters cannot wrap and admit an oversized batch.
 Costs use normal Python numeric arithmetic: floating-point rounding can split a batch earlier
 than expected, so integer byte/token counts are preferable when available. This is an additive
 budget for submitted items, not automatic serialization sizing or a limit on total concurrent
