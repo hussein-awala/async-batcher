@@ -68,6 +68,8 @@ class CohereEmbedder:
             document_cost(document)
         # The caller can reuse its list while the HTTP request is in flight.
         identifiers = [document.id for document in documents]
+        if len(set(identifiers)) != len(identifiers):
+            raise ValueError("Duplicate document IDs in one embedding request")
         response = await self.client.post(
             "/v2/embed",
             json={

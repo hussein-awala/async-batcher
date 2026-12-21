@@ -92,10 +92,11 @@ the payload. Count limits alone are insufficient for high-dimensional vectors.
 
 ## Failures, replay, and ownership
 
-Use unique source IDs. The adapter rejects duplicates within one upsert dispatch, which can happen
-after embedding costs were incurred. Duplicates in different dispatches overwrite existing values;
-there is no global deduplication set. The pipeline keeps input order and storage concurrency one,
-but other processes writing the same IDs can still race.
+Use unique source IDs. The embedder rejects duplicate IDs within each batch before calling Cohere.
+A Pinecone upsert can combine vectors from different embedding calls. The adapter checks for
+duplicates again at that point, after embedding costs may have been incurred. Duplicate IDs in
+different upserts overwrite existing values. There is no global deduplication set. The pipeline
+keeps input order and storage concurrency one, but other writers using the same IDs can still race.
 
 This example adds no retry loop. Cohere HTTP errors, including throttling, propagate from HTTPX2.
 The native Pinecone REST client has its own [built-in retries](https://sdk.pinecone.io/python/guides/retries.html),
