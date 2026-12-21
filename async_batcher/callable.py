@@ -6,6 +6,7 @@ from contextvars import copy_context
 from functools import partial
 from typing import TYPE_CHECKING, TypeVar, Unpack, cast
 
+from async_batcher._tasks import discard_callback_result
 from async_batcher.batcher import AsyncBatcher, _run_sync_batch
 
 if TYPE_CHECKING:
@@ -72,15 +73,13 @@ def _discard_late_result(future: asyncio.Future, *, log_exceptions: bool = True)
         return
     try:
         if inspect.iscoroutine(result):
-            result.close()
+            discard_callback_result(result)
         elif inspect.isawaitable(result) and not isinstance(result, asyncio.Future):
             # __await__ can execute arbitrary work. Only an explicit cleanup
             # method is safe to request after cancellation; never start waiting.
             close = getattr(result, "close", None)
             if callable(close) and not inspect.iscoroutinefunction(close):
-                returned = close()
-                if inspect.iscoroutine(returned):
-                    returned.close()
+                discard_callback_result(close())
     except Exception:
         AsyncBatcher.logger.error("Error closing a late callable result", exc_info=log_exceptions)
 

@@ -22,7 +22,11 @@ def start_task(coroutine: Coroutine[Any, Any, T]) -> asyncio.Task[T]:
 def discard_callback_result(value: object) -> None:
     """Close stray coroutines and observe borrowed futures without cancelling them."""
     if inspect.iscoroutine(value):
-        value.close()
+        # A task may already own the coroutine before taking its first step.
+        if inspect.getcoroutinestate(value) == inspect.CORO_CREATED and not any(
+            task.get_coro() is value for task in asyncio.all_tasks()
+        ):
+            value.close()
     elif isinstance(value, asyncio.Future):
         value.add_done_callback(lambda done: None if done.cancelled() else done.exception())
 

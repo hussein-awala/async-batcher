@@ -616,11 +616,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             elif inspect.iscoroutine(results):
                 # An async processor can accidentally return a coroutine
                 # instead of awaiting it. Never drive this invalid result.
-                # A task may already own the coroutine before taking its first step.
-                if inspect.getcoroutinestate(results) == inspect.CORO_CREATED and not any(
-                    task.get_coro() is results for task in asyncio.all_tasks()
-                ):
-                    results.close()
+                discard_callback_result(results)
                 raise TypeError("process_batch must return an ordered result collection, not a coroutine")
             elif isinstance(results, (Mapping, Set, str, bytes, bytearray)):
                 raise TypeError(
@@ -713,14 +709,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         try:
             returned = self._on_batch(event)
             if inspect.isawaitable(returned):
-                if inspect.iscoroutine(returned):
-                    returned.close()
-                elif isinstance(returned, asyncio.Future):
-                    # The observer may return a borrowed request Future/Task.
-                    # Observe late failures without changing its cancellation.
-                    returned.add_done_callback(
-                        lambda future: None if future.cancelled() else future.exception()
-                    )
+                if inspect.iscoroutine(returned) or isinstance(returned, asyncio.Future):
+                    discard_callback_result(returned)
                 else:
                     # Never drive an unknown __await__: even creating its
                     # iterator can execute application code. Only an explicit
@@ -732,9 +722,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                         or inspect.iscoroutinefunction(close.__call__)
                         or inspect.isasyncgenfunction(close.__call__)
                     ):
-                        cleanup = close()
-                        if inspect.iscoroutine(cleanup):
-                            cleanup.close()
+                        discard_callback_result(close())
                 raise TypeError("on_batch must not return an awaitable")
         except Exception:
             self.logger.error("Error in on_batch callback", exc_info=self._log_exceptions)
