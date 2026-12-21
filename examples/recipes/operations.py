@@ -145,7 +145,12 @@ class BoundedExporter:
     async def __aenter__(self):
         if self._task is not None or self._closed:
             raise RuntimeError("Exporter cannot be entered twice")
-        self._task = asyncio.create_task(self._run(), name="recipe-telemetry-exporter")
+        sender = self._run()
+        try:
+            self._task = asyncio.create_task(sender, name="recipe-telemetry-exporter")
+        except BaseException:
+            sender.close()
+            raise
         return self
 
     async def __aexit__(self, *exception):

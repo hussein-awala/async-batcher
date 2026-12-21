@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -348,3 +349,37 @@ async def test_interrupted_exporter_cleanup_still_accounts_for_queued_events():
         release.set()
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_refused_exporter_startup_closes_the_sender_and_allows_retry():
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    rejected = []
+    sent = []
+
+    def refuse(loop, coroutine, **kwargs):
+        rejected.append(coroutine)
+        raise RuntimeError("sender refused")
+
+    async def send(event):
+        sent.append(event)
+
+    exporter = BoundedExporter(send)
+    try:
+        loop.set_task_factory(refuse)
+        with pytest.raises(RuntimeError, match="sender refused"):
+            async with exporter:
+                pytest.fail("The exporter cannot run without a sender")
+        assert len(rejected) == 1
+        assert inspect.getcoroutinestate(rejected[0]) == inspect.CORO_CLOSED
+    finally:
+        loop.set_task_factory(previous)
+        for coroutine in rejected:
+            coroutine.close()
+
+    event = BatchEvent(1, 1, 0, 0, 1, 0, 0)
+    async with exporter:
+        exporter.observe(event)
+    assert sent == [event]
+    assert exporter.sent == 1
