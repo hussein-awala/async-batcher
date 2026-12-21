@@ -883,6 +883,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         if not self._flush_targets[target]:
             del self._flush_targets[target]
 
+    @staticmethod
+    def _validate_stop_options(force: bool, timeout: float | None) -> None:
+        if not isinstance(force, bool):
+            raise TypeError("force must be a boolean")
+        if timeout is not None:
+            AsyncBatcher._validate_cost(timeout, "timeout")
+
     async def stop(self, force: bool = False, timeout: float | None = None) -> None:
         """Reject new work while waiting for shutdown.
 
@@ -896,6 +903,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         """
         self._get_loop()
         self._check_not_processing("stop")
+        self._validate_stop_options(force, timeout)
         self._begin_shutdown()
         if force and not self._force_stopped:
             self._force_stopped = True

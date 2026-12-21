@@ -115,3 +115,29 @@ async def test_repeated_run_cancellation_does_not_interrupt_worker_cleanup(harne
     assert request.cancelled()
     assert batcher.stats().state == "stopped"
     assert await asyncio.wait_for(batcher.process(2), 1) == 4
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("grouped", [False, True])
+async def test_invalid_stop_options_preserve_active_work_and_intake(grouped):
+    from tests.core_helpers import GatedBatcher
+
+    child = GatedBatcher(max_batch_size=1)
+    batcher = GroupedBatcher(lambda _: child, group_key=lambda _: 0) if grouped else child
+    request = asyncio.create_task(batcher.process(1))
+    try:
+        async with asyncio.timeout(2):
+            assert await child.started.get() == [1]
+            with pytest.raises(TypeError, match="force"):
+                await batcher.stop(force="false")
+            for timeout in (-1, True, float("inf"), float("nan"), "1", 10**1000):
+                with pytest.raises(ValueError, match="timeout"):
+                    await batcher.stop(force=True, timeout=timeout)
+            assert child.stats().state == "running"
+            child.release.set()
+            assert await request == 2
+            assert await batcher.process(2) == 4
+    finally:
+        child.release.set()
+        await batcher.stop(force=True)
+        await asyncio.gather(request, return_exceptions=True)

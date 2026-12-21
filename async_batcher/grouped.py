@@ -337,6 +337,7 @@ class GroupedBatcher(Generic[K, T, S]):
                 ancestor() in group.batcher._processing_tasks for ancestor in _processing_ancestors.get()
             ):
                 raise RuntimeError("stop() cannot be awaited from a grouped processor")
+        AsyncBatcher._validate_stop_options(force, timeout)
         self._closed = True
         forcing = []
         if force:

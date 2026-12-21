@@ -67,7 +67,8 @@ async def test_configured_backend_deadline_has_a_distinct_http_response(tmp_path
 
 
 @pytest.mark.asyncio
-async def test_deployment_drain_closes_http_intake_before_forcing_work(tmp_path):
+@pytest.mark.parametrize("force_timeout", [1, float("inf")])
+async def test_deployment_drain_closes_http_intake_before_forcing_work(tmp_path, force_timeout):
     started, cleaned = asyncio.Event(), asyncio.Event()
 
     async def process(rows):
@@ -82,7 +83,7 @@ async def test_deployment_drain_closes_http_intake_before_forcing_work(tmp_path)
         prediction_processor=process,
         batch_size=1,
         shutdown_grace=0.01,
-        shutdown_force=1,
+        shutdown_force=force_timeout,
     )
     lifetime = app.router.lifespan_context(app)
     await lifetime.__aenter__()
@@ -111,6 +112,15 @@ async def test_deployment_drain_closes_http_intake_before_forcing_work(tmp_path)
         if closing is None:
             closing = asyncio.create_task(lifetime.__aexit__(None, None, None))
         await asyncio.wait_for(closing, 2)
+
+
+@pytest.mark.parametrize("option", ["shutdown_grace", "shutdown_force"])
+@pytest.mark.parametrize(
+    "value", [float("nan"), -float("inf"), -1, True, "1", pytest.param(10**1000, id="oversized")]
+)
+def test_invalid_shutdown_deadlines_fail_before_startup(tmp_path, option, value):
+    with pytest.raises(ValueError, match=option):
+        create_app(tmp_path / "shutdown.sqlite", **{option: value})
 
 
 @pytest.mark.asyncio
