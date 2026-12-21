@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+from contextvars import Context
 from typing import TYPE_CHECKING, Any, TypeVar
 
 if TYPE_CHECKING:
@@ -28,7 +29,10 @@ def discard_callback_result(value: object) -> None:
         ):
             value.close()
     elif isinstance(value, asyncio.Future):
-        value.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+        # A borrowed future may outlive the rejected submission indefinitely.
+        value.add_done_callback(
+            lambda done: None if done.cancelled() else done.exception(), context=Context()
+        )
 
 
 def is_async_callback(callback: Callable[..., object]) -> bool:

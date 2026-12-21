@@ -42,7 +42,9 @@ capture compatibility requirements.
 
 In the source checkout, returning a future or task from a synchronous key, factory or
 item-cost callback rejects the submission. The batcher observes a late failure without
-cancelling the future or preventing its owner from awaiting it.
+cancelling the future or preventing its owner from awaiting it. That internal
+observer uses an empty context so a pending future does not retain the rejected
+caller's context variables through the observer.
 
 ## Resource bounds
 

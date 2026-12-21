@@ -6,7 +6,7 @@ from contextvars import Context, ContextVar
 from weakref import ref
 
 import pytest
-from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher import AsyncBatcher, CoalescingBatcher, GroupedBatcher
 
 from tests.core_helpers import wait_until
 
@@ -120,3 +120,36 @@ async def test_service_context_releases_first_caller_metadata_while_idle(grouped
         gc.collect()
         assert caller_data() is None
         assert await child.is_running()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("callback", ["item_cost", "group_key", "key"])
+async def test_rejected_future_does_not_keep_caller_context_until_its_owner_finishes(harness, callback):
+    metadata = ContextVar("rejected_metadata")
+    borrowed = asyncio.get_running_loop().create_future()
+
+    def invalid(_):
+        return borrowed
+
+    if callback == "item_cost":
+        batcher = harness.create(max_batch_cost=1, item_cost=invalid)
+    elif callback == "group_key":
+        batcher = GroupedBatcher(lambda _: harness.create(), group_key=invalid)
+    else:
+        batcher = CoalescingBatcher(harness.create(), key=invalid)
+
+    try:
+        async with batcher:
+            token = metadata.set(Payload())
+            try:
+                caller_data = ref(metadata.get())
+                with pytest.raises(ValueError if callback == "item_cost" else TypeError):
+                    await batcher.process(1)
+            finally:
+                metadata.reset(token)
+        gc.collect()
+        assert caller_data() is None
+        assert not borrowed.done()
+    finally:
+        if not borrowed.done():
+            borrowed.set_result(None)
