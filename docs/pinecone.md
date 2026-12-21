@@ -52,7 +52,9 @@ Upserts also have a [2 MB request limit](https://docs.pinecone.io/reference/api/
 large vectors or metadata need a smaller batch size. SDK validation, size and service errors
 fail that dispatch, with no extra adapter retries or rollback. A short upsert count also
 fails every caller with `RuntimeError` because the reply cannot identify which vectors were
-accepted. Check the stored IDs before deciding which writes to repeat. Duplicate upsert IDs within
+accepted. Check the stored IDs before deciding which writes to repeat.
+With `concurrency` above one, a later dispatch can fail while an earlier one still awaits
+a reply. Each dispatch reports its own outcome. Duplicate upsert IDs within
 one dispatch are rejected before writing; use `concurrency=1` (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
 deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
