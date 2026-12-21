@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import namedtuple
 from unittest.mock import MagicMock
 
 import pytest
@@ -89,3 +90,18 @@ async def test_missing_batch_axis_fails_all_callers_and_next_batch_recovers(outp
         assert model.predict.call_count == 2
     finally:
         await batcher.stop(force=True, timeout=5)
+
+
+def test_prediction_heads_retain_names_in_nested_keras_outputs():
+    keras = pytest.importorskip("keras")
+    Heads = namedtuple("Heads", ["double", "triple"])
+    inputs = keras.Input(shape=(1,))
+    outputs = Heads(keras.layers.Rescaling(2.0)(inputs), keras.layers.Rescaling(3.0)(inputs))
+    model = keras.Model(inputs, {"scores": outputs})
+
+    predictions = KerasAsyncBatcher(model=model).process_batch([[2.0], [4.0]])
+
+    for result, value in zip(predictions, [2.0, 4.0], strict=True):
+        assert isinstance(result["scores"], Heads)
+        np.testing.assert_allclose(result["scores"].double, [2 * value])
+        np.testing.assert_allclose(result["scores"].triple, [3 * value])

@@ -72,7 +72,8 @@ class KerasAsyncBatcher(AsyncBatcher):
             return [{name: value[index] for name, value in outputs.items()} for index in range(batch_size)]
         if isinstance(predictions, list | tuple):
             outputs = [cls._split_predictions(value, batch_size) for value in predictions]
-            container = tuple if isinstance(predictions, tuple) else list
+            # namedtuple._make rebuilds the same named fields from an iterable.
+            container = getattr(predictions, "_make", tuple) if isinstance(predictions, tuple) else list
             return [container(value[index] for value in outputs) for index in range(batch_size)]
         try:
             result_count = len(predictions)
