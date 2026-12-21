@@ -74,6 +74,8 @@ The complete collection is validated before any request succeeds. In an async pr
 await the backend call before returning. If the final result is itself a coroutine, the
 source checkout rejects it. It closes an unstarted coroutine only if no task on the
 current loop owns it. A scheduled or suspended coroutine stays with its owner.
+A future or task returned in place of the collection also fails the batch. The batcher
+observes any late error without cancelling the future or changing its owner's outcome.
 
 | Processor behavior | Caller outcome |
 | --- | --- |

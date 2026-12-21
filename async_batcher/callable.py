@@ -60,7 +60,12 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
         if isinstance(results, asyncio.Future):
             # An existing Future or Task may also have other consumers.
             # Cancellation stops our wait without cancelling their work.
-            return await asyncio.shield(results)
+            try:
+                return await asyncio.shield(results)
+            except asyncio.CancelledError:
+                # The shield can detach before the borrowed future fails.
+                discard_callback_result(results)
+                raise
         if inspect.isawaitable(results):
             return await results
         return results
@@ -72,9 +77,9 @@ def _discard_late_result(future: asyncio.Future, *, log_exceptions: bool = True)
     except BaseException:
         return
     try:
-        if inspect.iscoroutine(result):
+        if inspect.iscoroutine(result) or isinstance(result, asyncio.Future):
             discard_callback_result(result)
-        elif inspect.isawaitable(result) and not isinstance(result, asyncio.Future):
+        elif inspect.isawaitable(result):
             # __await__ can execute arbitrary work. Only an explicit cleanup
             # method is safe to request after cancellation; never start waiting.
             close = getattr(result, "close", None)

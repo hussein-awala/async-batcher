@@ -55,6 +55,29 @@ def _run_sync_batch(processor, batch):
         raise RuntimeError("Synchronous process_batch raised StopIteration") from error
 
 
+def _check_final_result(result):
+    if isinstance(result, asyncio.Future):
+        # A cancelled executor wait can drop a synchronous processor's return
+        # value. Register the observer on the future's own loop before handoff.
+        try:
+            result.get_loop().call_soon_threadsafe(discard_callback_result, result, context=Context())
+        except RuntimeError:
+            # The executor can outlive the event loop.
+            if result.done() and not result.cancelled():
+                result.exception()
+        raise TypeError("process_batch must return an ordered result collection, not a future")
+    return result
+
+
+def _run_sync_method(processor, batch):
+    result = _run_sync_batch(processor, batch)
+    try:
+        return _check_final_result(result)
+    except StopIteration as error:
+        # Result validation also runs before the executor hands off to asyncio.
+        raise RuntimeError("Result validation raised StopIteration") from error
+
+
 class AsyncBatcher(Generic[T, S], abc.ABC):
     """Group items by size or age and process batches asynchronously.
 
@@ -619,11 +642,11 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         try:
             batch_items = [q_item.item for q_item in batch]
             if inspect.iscoroutinefunction(self.process_batch):
-                results = await self.process_batch(batch=batch_items)
+                results = _check_final_result(await self.process_batch(batch=batch_items))
             else:
                 context = copy_context()
                 results = await loop.run_in_executor(
-                    self.executor, context.run, _run_sync_batch, self.process_batch, batch_items
+                    self.executor, context.run, _run_sync_method, self.process_batch, batch_items
                 )
             if results is None:
                 results = [None] * len(batch)
