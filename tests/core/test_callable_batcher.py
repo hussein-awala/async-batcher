@@ -312,3 +312,51 @@ async def test_force_stop_detaches_from_a_future_borrowed_by_a_regular_function(
             result.cancel()
         await batcher.stop(force=True)
         await asyncio.gather(request, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_force_stop_preserves_submitted_callable_and_disposes_late_return_on_restart():
+    import inspect
+
+    submitted = asyncio.Event()
+    release = threading.Event()
+    calls = []
+
+    class TrackingPool(ThreadPoolExecutor):
+        def submit(self, *args, **kwargs):
+            result = super().submit(*args, **kwargs)
+            submitted.set()
+            return result
+
+    async def compute():
+        raise AssertionError("late coroutine should never run")
+
+    result = compute()
+
+    def write(items):
+        calls.append(items)
+        return result if items == [1] else items
+
+    with TrackingPool(max_workers=1) as executor:
+        blocker = executor.submit(release.wait, 5)
+        submitted.clear()
+        batcher = AsyncBatcher.from_callable(write, executor=executor, max_batch_size=1)
+        request = asyncio.create_task(batcher.process(1))
+        try:
+            async with asyncio.timeout(2):
+                await submitted.wait()
+                await batcher.stop(force=True)
+                with pytest.raises(asyncio.CancelledError):
+                    await request
+                assert not blocker.done()
+                release.set()
+                # This restart is queued behind the cancelled call in the same pool.
+                assert await batcher.process(2) == 2
+                assert calls == [[1], [2]]
+                await wait_until(lambda: inspect.getcoroutinestate(result) == inspect.CORO_CLOSED)
+                assert batcher.stats().cancelled == 1
+        finally:
+            release.set()
+            await batcher.stop(force=True)
+            await asyncio.gather(request, return_exceptions=True)
+            result.close()
