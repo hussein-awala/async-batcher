@@ -193,3 +193,42 @@ async def test_deferred_commit_error_discards_returning_rows_and_allows_reuse(de
                 (1,),
                 (2,),
             ]
+
+
+@pytest.mark.asyncio
+async def test_cancelling_one_caller_after_insert_preserves_transaction_and_peer_row(database):
+    engine, table = database
+    inserted = asyncio.Event()
+    release = asyncio.Event()
+
+    class PausedSession(AsyncSession):
+        async def execute(self, *args, **kwargs):
+            result = await super().execute(*args, **kwargs)
+            inserted.set()
+            await release.wait()
+            return result
+
+    batcher = AsyncSqlalchemyWriteBatcher(
+        model=table, async_engine=engine, returning=table.c.name, max_batch_size=2, max_queue_time=1
+    )
+    batcher.async_session_maker = async_sessionmaker(engine, class_=PausedSession)
+    first, peer = [asyncio.create_task(batcher.process({"name": name})) for name in ("first", "peer")]
+    try:
+        async with asyncio.timeout(5):
+            await inserted.wait()
+            first.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await first
+            assert not peer.done()
+            release.set()
+            assert await peer == ("peer",)
+    finally:
+        release.set()
+        await batcher.stop(force=True, timeout=5)
+        await asyncio.gather(first, peer, return_exceptions=True)
+
+    async with engine.connect() as connection:
+        assert (await connection.execute(select(table).order_by(table.c.id))).all() == [
+            (1, "first"),
+            (2, "peer"),
+        ]
