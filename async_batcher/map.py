@@ -6,6 +6,8 @@ from collections.abc import AsyncIterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, TypeVar
 
+from async_batcher._tasks import start_task
+
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
 
@@ -77,14 +79,6 @@ def _validated_map(
     return _map_items(submit, source, max_pending=max_pending, ordered=ordered)
 
 
-def _start_task(coroutine):
-    try:
-        return asyncio.create_task(coroutine)
-    except BaseException:
-        coroutine.close()
-        raise
-
-
 async def _map_items(submit, source, *, max_pending, ordered):
     asynchronous = isinstance(source, AsyncIterable)
     iterator = aiter(source) if asynchronous else iter(source)
@@ -134,7 +128,7 @@ async def _map_items(submit, source, *, max_pending, ordered):
                 break
             if closing:
                 break
-            task = _start_task(request(index, item))
+            task = start_task(request(index, item))
             index += 1
             pending[task] = None
             task.add_done_callback(completed)
@@ -142,7 +136,7 @@ async def _map_items(submit, source, *, max_pending, ordered):
 
     feeder = None
     try:
-        feeder = _start_task(feed())
+        feeder = start_task(feed())
         # A feeder cancelled before its first step never enters the coroutine.
         feeder.add_done_callback(lambda _: changed.set())
         while True:

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from numbers import Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
+from async_batcher._tasks import start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import AsyncBatchException, QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
@@ -161,7 +162,7 @@ class GroupedBatcher(Generic[K, T, S]):
         if group.close_task is None or self._failed(group.close_task):
             group.closing = True
             self._cancel_timer(group)
-            group.close_task = asyncio.create_task(self._close_group(group))
+            group.close_task = start_task(self._close_group(group))
             group.close_task.add_done_callback(self._cleanup_done)
         return group.close_task
 
@@ -248,12 +249,7 @@ class GroupedBatcher(Generic[K, T, S]):
                     # Release capacity before other ready producers run.
                     self._request_done(group, asyncio.current_task())
 
-            coroutine = submit()
-            try:
-                task = asyncio.create_task(coroutine)
-            except BaseException:
-                coroutine.close()
-                raise
+            task = start_task(submit())
             group.pending.add(task)
             task.add_done_callback(lambda completed: self._request_done(group, completed))
         except BaseException:
@@ -290,13 +286,7 @@ class GroupedBatcher(Generic[K, T, S]):
                     boundaries.append((child, boundary))
             async with asyncio.timeout(timeout):
                 for child, boundary in boundaries:
-                    coroutine = child._flush_accepted(*boundary)
-                    try:
-                        task = asyncio.create_task(coroutine)
-                    except BaseException:
-                        coroutine.close()
-                        raise
-                    tasks.append(task)
+                    tasks.append(start_task(child._flush_accepted(*boundary)))
                 if tasks:
                     await asyncio.gather(*tasks)
         finally:
@@ -333,11 +323,11 @@ class GroupedBatcher(Generic[K, T, S]):
         if force:
             for group in self._groups.values():
                 if group.force_task is None or self._failed(group.force_task):
-                    group.force_task = asyncio.create_task(group.batcher.stop(force=True))
+                    group.force_task = start_task(group.batcher.stop(force=True))
                     group.force_task.add_done_callback(self._cleanup_done)
                 forcing.append(group.force_task)
         if self._shutdown is None or self._failed(self._shutdown):
-            self._shutdown = asyncio.create_task(self._stop_groups())
+            self._shutdown = start_task(self._stop_groups())
         waiting = asyncio.gather(self._shutdown, *forcing)
         # Observe late failure even if this particular stop waiter times out.
         waiting.add_done_callback(lambda done: None if done.cancelled() else done.exception())
