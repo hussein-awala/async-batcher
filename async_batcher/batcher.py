@@ -426,6 +426,25 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             self._begin_shutdown()
             self._cancel_pending()
 
+    @staticmethod
+    def _validate_admission_options(wait_for_space: bool, enqueue_timeout: float | None) -> None:
+        if not isinstance(wait_for_space, bool):
+            raise TypeError("wait_for_space must be a boolean")
+        if enqueue_timeout is not None:
+            try:
+                valid_timeout = (
+                    not isinstance(enqueue_timeout, bool)
+                    and isinstance(enqueue_timeout, Real)
+                    and math.isfinite(enqueue_timeout)
+                    and enqueue_timeout >= 0
+                )
+            except OverflowError:
+                valid_timeout = False
+            if not valid_timeout:
+                raise ValueError("enqueue_timeout must be a finite, nonnegative number or None")
+            if not wait_for_space:
+                raise ValueError("enqueue_timeout requires wait_for_space=True")
+
     async def process(
         self,
         item: T,
@@ -444,22 +463,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         finite, nonnegative enqueue_timeout limits only that admission wait, not
         processing. Cancellation or shutdown before admission never enqueues the item.
         """
-        if not isinstance(wait_for_space, bool):
-            raise TypeError("wait_for_space must be a boolean")
-        if enqueue_timeout is not None:
-            try:
-                valid_timeout = (
-                    not isinstance(enqueue_timeout, bool)
-                    and isinstance(enqueue_timeout, Real)
-                    and math.isfinite(enqueue_timeout)
-                    and enqueue_timeout >= 0
-                )
-            except OverflowError:
-                valid_timeout = False
-            if not valid_timeout:
-                raise ValueError("enqueue_timeout must be a finite, nonnegative number or None")
-            if not wait_for_space:
-                raise ValueError("enqueue_timeout requires wait_for_space=True")
+        self._validate_admission_options(wait_for_space, enqueue_timeout)
         loop = self._get_loop()
         cost = 0
         if self.item_cost is not None:

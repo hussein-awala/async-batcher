@@ -199,3 +199,32 @@ async def test_closing_grouped_map_closes_source_without_stopping_manager_or_unr
         release.set()
         await grouped.stop(force=True)
         await asyncio.gather(*[task for task in (unrelated, request) if task], return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_invalid_admission_options_do_not_route_or_evict_idle_groups():
+    keys = []
+    children = []
+
+    def key(item):
+        keys.append(item)
+        return item
+
+    def factory(key):
+        child = AsyncBatcher.from_callable(list, max_batch_size=1)
+        children.append(child)
+        return child
+
+    async with GroupedBatcher(factory, group_key=key, max_groups=1) as grouped:
+        assert await grouped.process(1) == 1
+        with pytest.raises(TypeError, match="wait_for_space"):
+            await grouped.process(2, wait_for_space=1)
+        with pytest.raises(ValueError, match="enqueue_timeout"):
+            await grouped.process(2, wait_for_space=True, enqueue_timeout=-1)
+        with pytest.raises(ValueError, match="requires wait_for_space"):
+            await grouped.process(2, enqueue_timeout=1)
+        assert grouped.pending_items == 0
+        assert keys == [1]
+        assert await grouped.process(1) == 1
+        assert len(children) == 1
+        assert children[0].stats().accepted == 2
