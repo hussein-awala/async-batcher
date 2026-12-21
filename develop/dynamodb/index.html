@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="875004163edf6feed308756940df88619972b868">
+    <meta name="documentation-source" content="049bf9a8b789d1fbbcae1a2a8d2b961de01b64c9">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/875004163edf6feed308756940df88619972b868"><code>875004163edf</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/049bf9a8b789d1fbbcae1a2a8d2b961de01b64c9"><code>049bf9a8b789</code></a>.
   
 
           </div>
@@ -2090,7 +2090,7 @@ limits or invalid keys.</p>
 <p>Both adapters accept <code>region_name</code>, <code>endpoint_url</code>, <code>use_ssl</code>, <code>verify</code>, <code>config</code>, and an optional
 <code>aioboto3_session</code>. TLS is enabled by default. Each dispatch opens and closes its own DynamoDB
 resource context from that session; there is no client for the caller to close through the batcher.
-Use the <a href="https://github.com/hussein-awala/async-batcher/blob/875004163edf6feed308756940df88619972b868/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
+Use the <a href="https://github.com/hussein-awala/async-batcher/blob/049bf9a8b789d1fbbcae1a2a8d2b961de01b64c9/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
 <p>Unprocessed keys/items are retried up to <code>max_retries</code> times after the first request (default 5;
 0 disables retries). Backoff starts at 0.1 seconds and caps at 5 seconds. Exhaustion raises
 <code>DynamoDBRetryError</code>, available from <code>async_batcher.aws.dynamodb.exceptions</code>, for the whole
