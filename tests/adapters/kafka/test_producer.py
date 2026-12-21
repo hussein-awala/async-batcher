@@ -466,3 +466,29 @@ async def test_partition_startup_failure_preserves_other_deliveries(producer_fac
         for coroutine in refused:
             coroutine.close()
         await asyncio.gather(*workers, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_cancelled_serializer_input_preserves_pending_and_later_records(producer_factory, harness):
+    cancelled = asyncio.get_running_loop().create_future()
+    cancelled.cancel()
+
+    def serialize(value):
+        if value == "cancelled":
+            return cancelled.result()
+        return value.encode()
+
+    producer, deliveries = producer_factory(value_serializer=serialize)
+    batcher = harness.create(AsyncKafkaBatcher, producer=producer, max_batch_size=3, max_queue_time=1)
+    records = [
+        KafkaRecord(topic="events", partition=0, value=value) for value in ("first", "cancelled", "last")
+    ]
+    async with asyncio.timeout(5):
+        results = await asyncio.gather(
+            *(batcher.process(record) for record in records), return_exceptions=True
+        )
+
+    assert isinstance(results[1], asyncio.CancelledError)
+    assert [results[0].offset, results[2].offset] == [0, 1]
+    assert len(deliveries) == 1
+    assert [record.value for record in decoded(deliveries[0])] == [b"first", b"last"]
