@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="460bba24a1a794216a01823fbf2e4eb92f39d4cd">
+    <meta name="documentation-source" content="5cd61959e8fe1f29cf7ae11f0d2e40459c19a7dc">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/460bba24a1a794216a01823fbf2e4eb92f39d4cd"><code>460bba24a1a7</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/5cd61959e8fe1f29cf7ae11f0d2e40459c19a7dc"><code>5cd61959e8fe</code></a>.
   
 
           </div>
@@ -2119,8 +2119,9 @@ Configure your cqlengine model connection and keyspace before submitting request
     <span class="k">finally</span><span class="p">:</span>
         <span class="k">await</span> <span class="n">batcher</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
 </code></pre></div>
-<p><code>INSERT</code> requires <code>data</code>; <code>UPDATE</code> requires both <code>key</code> and <code>data</code>; <code>DELETE</code> requires <code>key</code>.
-Successful requests return <code>None</code>. Invalid operation names or missing required dictionaries fail
+<p><code>INSERT</code> requires <code>data</code>. Both <code>UPDATE</code> and <code>DELETE</code> require a nonempty <code>key</code>, and <code>UPDATE</code>
+also requires nonempty <code>data</code>. Successful requests return <code>None</code>.
+Invalid operation names or missing required values fail
 their individual requests while valid operations can still execute. Other model/driver failures
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
 non-counter models; counter models use a COUNTER batch.</p>
@@ -2172,7 +2173,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/460bba24a1a794216a01823fbf2e4eb92f39d4cd/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/5cd61959e8fe1f29cf7ae11f0d2e40459c19a7dc/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
