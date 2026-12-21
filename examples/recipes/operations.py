@@ -193,8 +193,10 @@ class BoundedExporter:
             pass
         finally:
             self._task.cancel()
-            await asyncio.gather(self._task, return_exceptions=True)
+            # Count outstanding events before another cancellation can interrupt
+            # the wait for the sender's cleanup.
             while not self._queue.empty():
                 self._queue.get_nowait()
                 self._queue.task_done()
                 self.dropped += 1
+            await asyncio.gather(self._task, return_exceptions=True)
