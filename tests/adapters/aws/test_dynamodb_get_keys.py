@@ -59,7 +59,9 @@ async def test_get_rejects_inconsistent_key_names_before_opening_resource(dynamo
     session.resource.assert_not_called()
 
 
-@pytest.mark.parametrize("invalid_value", [True, 1.0, None, [1], {"id": 1}])
+@pytest.mark.parametrize(
+    "invalid_value", [True, 1.0, None, [1], {"id": 1}, Decimal("-Infinity"), Decimal("-NaN")]
+)
 @pytest.mark.asyncio
 async def test_get_does_not_deduplicate_invalid_keys_with_numeric_keys(dynamodb_session, invalid_value):
     session, resource = dynamodb_session

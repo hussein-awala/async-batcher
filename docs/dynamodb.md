@@ -8,7 +8,8 @@ python -m pip install 'async-batcher[aws]==0.3.0'
 ```
 The adapters use aioboto3 resource values: Python strings, integers/`Decimal`, bytes, lists,
 and dictionaries, rather than low-level AttributeValue wrappers. Floats are not supported by
-boto3's DynamoDB serializer.
+boto3's DynamoDB serializer. In the source checkout, reads and deletes also reject
+non-finite `Decimal` key values before opening a resource.
 
 ```python
 import asyncio
@@ -43,7 +44,9 @@ or repeated key fails the read batch. For example, a boolean key in a reply cann
 a request for numeric zero or one. A key with no matching row still returns `None`.
 
 Writes accept `WriteOperation(operation="PUT", ...)` with a full item or `operation="DELETE"`
-with its key. They return `None`; deleting a missing item succeeds. Conditional writes and updates
+with its key. In the source checkout, a DELETE with an empty key or an invalid key value
+fails before any writes are sent. These checks do not apply to ordinary PUT attributes.
+Writes return `None` and deleting a missing item succeeds. Conditional writes and updates
 are outside this batch API. Repeated operations on the same item in a write batch are not deduplicated
 and can be rejected by DynamoDB.
 
