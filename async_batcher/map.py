@@ -136,6 +136,9 @@ async def _map_items(submit, source, *, max_pending, ordered):
             index += 1
             pending[task] = None
             task.add_done_callback(completed)
+            # pending owns this task until delivery. A slow next source read
+            # should not retain an input and result the consumer has released.
+            del task, item
             changed.set()
 
     feeder = None
