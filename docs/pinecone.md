@@ -46,6 +46,8 @@ queries and partial updates remain direct SDK operations.
 
 Each dispatch makes one native SDK call. `max_batch_size` defaults to 100 and must be
 between 1 and 1,000. All three batchers require IDs of 1–512 ASCII characters without NUL.
+Pass IDs and namespaces exactly as stored. The SDK handles URL encoding for fetches, so
+`a+b`, `a b` and `a%2Bb` identify three distinct vectors in both fetches and deletes.
 Upserts also have a [2 MB request limit](https://docs.pinecone.io/reference/api/database-limits/operation-limits);
 large vectors or metadata need a smaller batch size. SDK validation, size and service errors
 fail that dispatch, with no extra adapter retries or rollback. A short upsert count also

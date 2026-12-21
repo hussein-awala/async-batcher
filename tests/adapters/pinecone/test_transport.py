@@ -240,3 +240,24 @@ async def test_partial_upsert_count_fails_all_callers_without_replaying_writes(p
         ["partial", "peer"],
         ["next", "last"],
     ]
+
+
+@pytest.mark.asyncio
+async def test_fetch_and_delete_preserve_literal_ids_and_namespace_in_sdk_requests(pinecone_server):
+    host, requests = pinecone_server
+    namespace = "team + QA"
+    ids = ["dense", "a+b", "a b", "a%2Bb", "doc/1?x=5&ids=sparse#part", "z" * 512]
+    repeated = [*ids, "a+b", "dense"]
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=2) as index:
+        fetch = AsyncPineconeFetchBatcher(index=index, namespace=namespace)
+        delete = AsyncPineconeDeleteBatcher(index=index, namespace=namespace)
+        async with asyncio.timeout(10):
+            results = await fetch.process_batch(repeated)
+            assert results[0].id == results[-1].id == "dense"
+            assert results[1:-1] == [None] * (len(repeated) - 2)
+            assert await delete.process_batch(repeated) == [None] * len(repeated)
+
+    # Fetch uses URL query parameters, while delete sends a JSON body.
+    assert len(requests) == 2
+    assert requests[0][2] == {"ids": ids, "namespace": [namespace]}
+    assert requests[1][3] == {"ids": ids, "namespace": namespace}
