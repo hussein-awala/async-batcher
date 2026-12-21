@@ -405,3 +405,17 @@ async def test_invalid_timestamp_skips_serialization_and_preserves_valid_peers(p
     assert [results[0].offset, results[2].offset] == [0, 1]
     assert len(deliveries) == 1
     assert [record.value for record in decoded(deliveries[0])] == serialized
+
+
+@pytest.mark.asyncio
+async def test_one_shot_headers_survive_validation_and_native_batch_split(producer_factory):
+    producer, deliveries = producer_factory(max_batch_size=90)
+    headers = [("trace", b"first"), ("trace", b"second"), ("nullable", None)]
+    first = KafkaRecord(topic="events", partition=0, value=b"a" * 15)
+    second = replace(first, value=b"b" * 15, headers=iter(headers))
+
+    results = await AsyncKafkaBatcher(producer=producer).process_batch([first, second])
+
+    assert [result.offset for result in results] == [0, 1]
+    assert [message.record_count for message in deliveries] == [1, 1]
+    assert decoded(deliveries[1])[0].headers == headers
