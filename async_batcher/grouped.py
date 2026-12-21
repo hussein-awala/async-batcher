@@ -331,7 +331,8 @@ class GroupedBatcher(Generic[K, T, S]):
         waiting = asyncio.gather(self._shutdown, *forcing)
         # Observe late failure even if this particular stop waiter times out.
         waiting.add_done_callback(lambda done: None if done.cancelled() else done.exception())
-        await asyncio.wait_for(asyncio.shield(waiting), timeout)
+        async with asyncio.timeout(timeout):
+            await asyncio.shield(waiting)
 
     async def __aenter__(self) -> Self:
         self._get_loop()
