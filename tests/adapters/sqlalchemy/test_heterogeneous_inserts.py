@@ -102,3 +102,20 @@ async def test_cancellation_between_insert_groups_rolls_back_earlier_rows(databa
         release_second_group.set()
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+
+
+@pytest.mark.parametrize("middle", [{"id": 2}, {"id": 2, "name": "skipped"}])
+@pytest.mark.asyncio
+async def test_short_returning_rolls_back_every_insert_group_and_allows_reuse(database, middle):
+    engine, table = database
+    async with engine.begin() as connection:
+        await connection.exec_driver_sql(
+            "CREATE TRIGGER skip_second BEFORE INSERT ON records "
+            "WHEN NEW.id = 2 BEGIN SELECT RAISE(IGNORE); END"
+        )
+    batcher = AsyncSqlalchemyWriteBatcher(model=table, async_engine=engine, returning=table.c.id)
+    with pytest.raises(ValueError, match="RETURNING"):
+        await batcher.process_batch([{"id": 1}, middle, {"id": 3}])
+    async with engine.connect() as connection:
+        assert (await connection.execute(select(table))).all() == []
+    assert await batcher.process_batch([{"id": 1}, {"id": 3}]) == [(1,), (3,)]

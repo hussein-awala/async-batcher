@@ -64,6 +64,8 @@ Inserts accept a mapped ORM class or a Core `Table`. Adjacent inputs with differ
 are executed separately, preserving omitted-column defaults and input order. With `returning`,
 each caller receives a SQLAlchemy `Row`; without it, each receives `None`. Ordered INSERT
 RETURNING requires dialect support and can cause SQLAlchemy to issue individual statements.
+If a trigger skips an insert and fewer rows return than expected, the adapter raises
+`ValueError` before committing and rolls back all insert groups in that batch.
 SQLAlchemy's mapped ORM insert behavior can omit explicit `None` values on columns with defaults;
 it does not always mean SQL NULL. Core `Table` inserts preserve explicit `None` as NULL.
 
