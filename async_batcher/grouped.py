@@ -327,10 +327,19 @@ class GroupedBatcher(Generic[K, T, S]):
                     child._end_flush(boundary[0])
 
     async def _stop_groups(self) -> None:
-        groups = list(self._groups.values())
-        results = await asyncio.gather(
-            *(self._begin_close(group) for group in groups), return_exceptions=True
-        )
+        closures = []
+        refused = None
+        for group in list(self._groups.values()):
+            try:
+                closures.append(self._begin_close(group))
+            except Exception as error:
+                # A task factory can reject one close. Keep that child for a
+                # retry and still start and join the other children's cleanup.
+                if refused is None:
+                    refused = error
+        results = await asyncio.gather(*closures, return_exceptions=True)
+        if refused is not None:
+            raise refused
         for result in results:
             if isinstance(result, BaseException):
                 raise result
