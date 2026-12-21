@@ -73,7 +73,10 @@ error codes, and cancellation behavior are unchanged. This follows AWS's
 [backoff and jitter guidance](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
 Only explicitly rejected records with retryable service error codes are retried.
 A response with both acknowledgement fields and an error code is ambiguous. The batcher
-reports a `ValueError` for the pending request without retrying it.
+reports a `ValueError` for that record without retrying it. In the source checkout,
+when the response contains one entry per record, malformed entries leave neighboring
+acknowledgements and retryable rejections intact. A response with the wrong number of
+entries fails all pending records in that request because their positions are uncertain.
 Successful records are never deliberately resent by the batcher. Exhausted or
 nonretryable record errors raise `RecordBatchError` for that caller, with `code`,
 `message`, and `attempts` attributes. An SDK request exception affects only the
