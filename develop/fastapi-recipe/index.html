@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="da87ea3488ef5ffe5bf6ee48a2dcc98b5977367a">
+    <meta name="documentation-source" content="e5e6db3f041b782a52ba3afcd0635f7bd2ee2107">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/da87ea3488ef5ffe5bf6ee48a2dcc98b5977367a"><code>da87ea3488ef</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e5e6db3f041b782a52ba3afcd0635f7bd2ee2107"><code>e5e6db3f041b</code></a>.
   
 
           </div>
@@ -2037,7 +2037,7 @@
 
 
 <h1 id="fastapi-lifespan-predictions-and-sqlite-writes">FastAPI lifespan, predictions, and SQLite writes<a class="headerlink" href="#fastapi-lifespan-predictions-and-sqlite-writes" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/da87ea3488ef5ffe5bf6ee48a2dcc98b5977367a/examples/recipes/fastapi_app.py">This runnable app</a> creates one prediction batcher and one
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/e5e6db3f041b782a52ba3afcd0635f7bd2ee2107/examples/recipes/fastapi_app.py">This runnable app</a> creates one prediction batcher and one
 SQLite writer during FastAPI startup. Lifespan closes intake before attempting graceful drain,
 with optional bounded escalation to force cleanup.
 It uses a deterministic weighted sum as a <strong>demo predictor, not a trained model</strong>, and real SQLite
@@ -2064,6 +2064,8 @@ path when you need an empty demo database.</p>
 <p>Predictions require three finite JSON numbers between -1,000,000 and 1,000,000. Strings and
 booleans are rejected. Document IDs must contain 1–128 characters without NUL. Text may contain
 up to 4,096 characters. Invalid bodies return HTTP 422 before reaching a batcher.
+Validation errors identify the field, message, and error type. They omit rejected values so even a
+number outside the finite floating-point range or a lone surrogate can receive a JSON response.
 Configure request-body and connection limits separately in your serving infrastructure.</p>
 <h2 id="batch-concurrent-requests-and-inspect-measurements">Batch concurrent requests and inspect measurements<a class="headerlink" href="#batch-concurrent-requests-and-inspect-measurements" title="Permanent link">&para;</a></h2>
 <p>Sequential curl commands normally form single-item batches. This bounded cohort sends 32 requests
