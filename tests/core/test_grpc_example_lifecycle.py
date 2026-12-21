@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import runpy
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -106,3 +107,53 @@ async def test_invalid_grpc_features_never_join_a_prediction_batch(monkeypatch, 
     result = await predictor.Predict(SimpleNamespace(data=valid), context)
     assert result.result == 42.0
     process.assert_awaited_once_with(item=valid)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail", [False, True])
+async def test_grpc_client_uses_one_channel_until_every_rpc_settles(monkeypatch, fail):
+    calls = active = 0
+    outstanding_at_close = []
+
+    async def predict(request):
+        nonlocal calls, active
+        assert len(request.data) == 10
+        calls += 1
+        active += 1
+        try:
+            if fail:
+                if calls == 1:
+                    await asyncio.sleep(0)  # Let sibling RPCs start.
+                    raise RuntimeError("RPC failed")
+                await asyncio.Future()
+            await asyncio.sleep(0)
+            return SimpleNamespace(result=42.0)
+        finally:
+            active -= 1
+
+    @asynccontextmanager
+    async def channel(address):
+        assert address == "localhost:50051"
+        try:
+            yield SimpleNamespace(Predict=predict)
+        finally:
+            outstanding_at_close.append(active)
+
+    grpc = SimpleNamespace(aio=SimpleNamespace(insecure_channel=channel))
+    monkeypatch.setitem(sys.modules, "grpc", grpc)
+    monkeypatch.setitem(sys.modules, "predictor_pb2", SimpleNamespace(Vector=SimpleNamespace))
+    monkeypatch.setitem(
+        sys.modules, "predictor_pb2_grpc", SimpleNamespace(KerasPredictorStub=lambda channel: channel)
+    )
+    client = runpy.run_path(str(Path(__file__).parents[2] / "examples" / "keras_with_grpc" / "client.py"))
+    if fail:
+        with pytest.raises(ExceptionGroup) as error:
+            await asyncio.wait_for(client["arun"](), 5)
+        assert isinstance(error.value.exceptions[0], RuntimeError)
+    else:
+        await client["arun"]()
+        assert calls == 1000
+    assert outstanding_at_close == [0]
+    if not fail:
+        await client["random_predict"]()
+        assert calls == 1001 and outstanding_at_close == [0, 0]
