@@ -126,13 +126,14 @@ class GroupedBatcher(Generic[K, T, S]):
             group.timer = None
 
     def _request_done(self, group: _Group[K, T, S], task: asyncio.Task[S]) -> None:
+        # The completion callback still observes abandoned exceptions after
+        # the child has released its slot, or handles pre-start cancellation.
+        if task.done() and not task.cancelled():
+            task.exception()
         if task not in group.pending:
             return
         group.pending.remove(task)
         self._pending_items -= 1
-        if not task.cancelled():
-            # A caller can stop waiting while accepted work continues.
-            task.exception()
         if not group.pending and not group.closing and not self._closed:
             group.idle_since = self._loop.time()
             group.timer = self._loop.call_later(self.idle_timeout, self._begin_close, group)
@@ -237,9 +238,17 @@ class GroupedBatcher(Generic[K, T, S]):
                 raise TypeError("group_key must return a hashable key directly")
             hash(key)
             group = await self._get_group(key)
-            coroutine = group.batcher.process(
-                item, wait_for_space=wait_for_space, enqueue_timeout=enqueue_timeout
-            )
+
+            async def submit():
+                try:
+                    return await group.batcher.process(
+                        item, wait_for_space=wait_for_space, enqueue_timeout=enqueue_timeout
+                    )
+                finally:
+                    # Release capacity before other ready producers run.
+                    self._request_done(group, asyncio.current_task())
+
+            coroutine = submit()
             try:
                 task = asyncio.create_task(coroutine)
             except BaseException:

@@ -424,3 +424,25 @@ async def test_grouped_callable_cost_limits_and_observability_compose():
         assert stats.accepted == stats.succeeded == 6
         assert stats.failed == stats.cancelled == stats.pending_items == stats.in_flight_items == 0
         assert stats.active_batches == stats.queued_items == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limit", ["max_groups", "max_pending_items"])
+async def test_completed_child_frees_capacity_before_its_callback_runs(harness, limit):
+    settled = asyncio.Event()
+
+    async def lookup(items):
+        # Wake the next producer before the child completion callback runs.
+        asyncio.get_running_loop().call_soon(settled.set)
+        return items
+
+    def factory(key):
+        return AsyncBatcher.from_callable(lookup, max_batch_size=1)
+
+    async with GroupedBatcher(factory, group_key=lambda item: item, **{limit: 1}) as grouped:
+        first = harness.spawn(grouped.process(1))
+        async with asyncio.timeout(1):
+            await settled.wait()
+            assert await grouped.process(2) == 2
+            assert await first == 1
+        assert grouped.pending_items == 0
