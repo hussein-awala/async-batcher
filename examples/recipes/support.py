@@ -42,6 +42,11 @@ class BatchMeasurements:
         }
 
 
+def valid_document_id(value: object) -> bool:
+    # SQLite length() stops at the first NUL, even in a nonempty string.
+    return isinstance(value, str) and bool(value) and "\x00" not in value
+
+
 def decode_jsonl(line: bytes):
     value = json.loads(line.decode("utf-8"))
     # JSON escapes can produce lone surrogates even from entirely ASCII input.
@@ -76,8 +81,8 @@ def _read_chunk(path: Path, offset: int, chunk_size: int, max_line_bytes: int):
                 raise JSONLRecordError(path, start, "Each JSONL record must contain exactly id and text")
             if not isinstance(value["id"], str) or not isinstance(value["text"], str):
                 raise JSONLRecordError(path, start, "JSONL id and text must be strings")
-            if not value["id"]:
-                raise JSONLRecordError(path, start, "JSONL id must be nonempty")
+            if not valid_document_id(value["id"]):
+                raise JSONLRecordError(path, start, "JSONL id must be nonempty and contain no NUL")
             documents.append(Document(**value))
         return documents, stream.tell()
 

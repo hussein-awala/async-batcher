@@ -13,7 +13,7 @@ uv run --no-sync python -m examples.recipes.rejected_import \
   --input /tmp/documents.jsonl --database /tmp/reviewed-import.sqlite --run-id review-1
 ```
 
-Valid lines contain exactly a nonempty string `id` and a string `text`. Invalid UTF-8/JSON, invalid
+Valid lines contain exactly a nonempty, NUL-free string `id` and a string `text`. Invalid UTF-8/JSON, invalid
 fields, and lines above 64 KiB become one rejection each. An oversized line is drained in bounded
 pieces through its real newline; its suffix is never treated as another record. Offsets are zero-based
 UTF-8 byte positions, including line endings. A final line need not end in a newline.
