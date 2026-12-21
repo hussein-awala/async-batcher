@@ -95,7 +95,11 @@ acknowledgement contract, not immediate search visibility or independent proof o
 
 ## Run the repository checks
 
-These development checks run from the same recipe checkout:
+The SQLite tests interrupt a subprocess just after embedding persistence and, separately,
+after a sink commit but before its acknowledgement. On restart the delivery test checks that
+acknowledged IDs stay skipped, the ambiguous write is replayed, and remaining vectors are sent.
+
+Run the checks from the same recipe checkout.
 
 ```bash
 uv sync --locked

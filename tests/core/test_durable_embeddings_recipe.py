@@ -399,3 +399,56 @@ async def test_skipped_sqlite_writes_roll_back_the_affected_stage_and_allow_repl
         assert result["acknowledged_vectors"] == 2
     with closing(sqlite3.connect(sink.database)) as connection:
         assert connection.execute("SELECT id FROM vectors ORDER BY id").fetchall() == [("a",), ("b",)]
+
+
+@pytest.mark.asyncio
+async def test_crash_between_sink_commit_and_ack_replays_only_unacknowledged_vectors(tmp_path):
+    path = source_file(tmp_path, [("a", "first"), ("b", "second"), ("c", "third")])
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    sink = SQLiteVectorSink(tmp_path / "sink.sqlite")
+    sink.initialize()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        await stage_file(path, spool, Model(), executor=pool)
+
+    script = """
+import asyncio, json, os, sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from examples.recipes.durable_embeddings import Identity, Spool, deliver_pending
+from examples.recipes.embedding_vectors import SQLiteVectorSink
+spool = Spool(Path(sys.argv[1]), "job", Identity(**json.loads(sys.argv[3])))
+sink = SQLiteVectorSink(Path(sys.argv[2]))
+original = spool.acknowledge
+def acknowledge(offsets):
+    if spool.counts()["acknowledged_vectors"] == 1:
+        os._exit(24)
+    original(offsets)
+spool.acknowledge = acknowledge
+with ThreadPoolExecutor(max_workers=2) as pool:
+    asyncio.run(deliver_pending(spool, sink, executor=pool, batch_size=1, max_pending=1))
+"""
+    crashed = await asyncio.to_thread(
+        subprocess.run,
+        [sys.executable, "-B", "-c", script, str(spool.database), str(sink.database), identity().encode()],
+        env=os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[2])},
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    assert crashed.returncode == 24, crashed.stderr.decode()
+    assert spool.counts()["pending_vectors"] == 2
+    with closing(sqlite3.connect(sink.database)) as connection:
+        assert connection.execute("SELECT id FROM vectors ORDER BY id").fetchall() == [("a",), ("b",)]
+    replayed = []
+
+    class Replay:
+        async def upsert(self, records):
+            replayed.extend((record.id, record.values) for record in records)
+            return await sink.upsert(records)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        result = await deliver_pending(spool, Replay(), executor=pool)
+    assert replayed == [("b", [6.0, 1.0]), ("c", [5.0, 1.0])]
+    assert result["acknowledged_vectors"] == 3 and result["pending_vectors"] == 0
+    with closing(sqlite3.connect(sink.database)) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM vectors").fetchone() == (3,)
