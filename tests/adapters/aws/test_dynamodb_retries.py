@@ -104,3 +104,20 @@ async def test_retry_can_be_cancelled(dynamodb_session, retry_sleep):
 def test_reject_invalid_retry_budgets(max_retries):
     with pytest.raises(ValueError, match="max_retries"):
         AsyncDynamoDbGetBatcher(max_retries=max_retries, aioboto3_session=MagicMock())
+
+
+@pytest.mark.asyncio
+async def test_get_retry_cannot_overwrite_an_earlier_result(dynamodb_session, retry_sleep):
+    session, resource = dynamodb_session
+    resource.batch_get_item.side_effect = [
+        {
+            "Responses": {"table": [{"id": "a", "value": 1}]},
+            "UnprocessedKeys": {"table": {"Keys": [{"id": "b"}]}},
+        },
+        {"Responses": {"table": [{"id": "a", "value": 2}]}},
+    ]
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    with pytest.raises(ValueError, match="response key"):
+        await batcher.process_batch([GetItem(table_name="table", key={"id": key}) for key in ["a", "b"]])
+    assert resource.batch_get_item.await_count == 2
+    retry_sleep.assert_awaited_once_with(0.1)

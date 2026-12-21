@@ -37,6 +37,8 @@ async def write_then_read():
 Reads return an item dictionary or `None` for a missing item. Requests for the same table must
 use the same primary-key attribute names. Duplicate keys are deduplicated for the service call
 and mapped back to every caller. The response order from DynamoDB does not affect caller order.
+In the source checkout, a row with an incomplete, unexpected or repeated key fails the read
+batch. A key with no matching row still returns `None`.
 
 Writes accept `WriteOperation(operation="PUT", ...)` with a full item or `operation="DELETE"`
 with its key. They return `None`; deleting a missing item succeeds. Conditional writes and updates
