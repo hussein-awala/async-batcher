@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="283ebdbe2475b47a050ca5918c3a5b23138ad558">
+    <meta name="documentation-source" content="3e2d7a5bb6b64fddb9cbaf50509ff51b7ba9ddec">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/283ebdbe2475b47a050ca5918c3a5b23138ad558"><code>283ebdbe2475</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/3e2d7a5bb6b64fddb9cbaf50509ff51b7ba9ddec"><code>3e2d7a5bb6b6</code></a>.
   
 
           </div>
@@ -2119,7 +2119,9 @@ Groups isolate batches, not credentials or authorization; choose keys that fully
 capture compatibility requirements.</p>
 <p>In the source checkout, returning a future or task from a synchronous key, factory or
 item-cost callback rejects the submission. The batcher observes a late failure without
-cancelling the future or preventing its owner from awaiting it.</p>
+cancelling the future or preventing its owner from awaiting it. That internal
+observer uses an empty context so a pending future does not retain the rejected
+caller's context variables through the observer.</p>
 <h2 id="resource-bounds">Resource bounds<a class="headerlink" href="#resource-bounds" title="Permanent link">&para;</a></h2>
 <p><code>max_groups</code> is a positive integer (default 128). It counts children that are
 processing, idle, or still shutting down. When the cap is reached, the least
