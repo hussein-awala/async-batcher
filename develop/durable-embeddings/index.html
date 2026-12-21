@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="00882fd0d9b338443ac8180b5424ebf3140d9780">
+    <meta name="documentation-source" content="b5e5854cedada18ae75600abd232e7e231c1252d">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/00882fd0d9b338443ac8180b5424ebf3140d9780"><code>00882fd0d9b3</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b5e5854cedada18ae75600abd232e7e231c1252d"><code>b5e5854cedad</code></a>.
   
 
           </div>
@@ -2081,7 +2081,7 @@
 
 
 <h1 id="save-embeddings-before-delivering-vectors">Save embeddings before delivering vectors<a class="headerlink" href="#save-embeddings-before-delivering-vectors" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/00882fd0d9b338443ac8180b5424ebf3140d9780/examples/recipes/durable_embeddings.py">durable handoff recipe</a> separates two operations:</p>
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/b5e5854cedada18ae75600abd232e7e231c1252d/examples/recipes/durable_embeddings.py">durable handoff recipe</a> separates two operations:</p>
 <ol>
 <li>Read an immutable JSONL file, obtain embeddings, validate each entire model response, and commit
    the vectors to a local SQLite spool.</li>
@@ -2128,8 +2128,9 @@ thread pool alive and join it after the event loop, as the CLI does.</p>
 to <code>CohereEmbedder</code>, extract its validated vector values, and upsert <code>VectorRecord</code> values to the
 already compatible Pinecone index/namespace. Validate the index dimension before starting stage 1,
 as that recipe does. Choose count/byte/token limits for those actual providers; the generic spool
-example does not impose their quotas or wire-size constraints. Local tests exercise the native
-Cohere HTTP and Pinecone SDK boundary, including a lost acknowledgement after a committed write.</p>
+example does not impose their quotas or wire-size constraints. Check Pinecone's upsert count before
+returning IDs. A short count cannot identify which vectors were stored, so leave the whole batch
+pending. Local HTTP tests cover that case and a lost acknowledgement after a complete write.</p>
 <p>Run only one application worker per job, and finish stage 1 before stage 2. There is no distributed
 lease, concurrent-producer protocol, background worker, or automatic retry loop. Different job IDs
 have separate local rows; destinations can still conflict if those jobs use the same remote IDs.</p>
