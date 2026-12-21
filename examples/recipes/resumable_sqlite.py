@@ -175,16 +175,20 @@ class CheckpointWriter:
                         "Batch is not contiguous with the saved checkpoint; restart the import"
                     )
                 offset = record.end
-            connection.executemany(
+            documents = connection.executemany(
                 "INSERT INTO import_documents VALUES (?, ?, ?) "
                 "ON CONFLICT(job_id, id) DO UPDATE SET text = excluded.text",
                 [(self.job_id, record.document.id, record.document.text) for record in records],
             )
-            connection.execute(
+            if documents.rowcount != len(records):
+                raise sqlite3.IntegrityError("SQLite skipped a document upsert")
+            checkpoint = connection.execute(
                 "UPDATE import_jobs SET next_offset = ?, processed_rows = processed_rows + ? "
                 "WHERE job_id = ?",
                 (offset, len(records), self.job_id),
             )
+            if checkpoint.rowcount != 1:
+                raise sqlite3.IntegrityError("SQLite skipped the checkpoint update")
             self.source.check()
         return [record.document.id for record in records]
 

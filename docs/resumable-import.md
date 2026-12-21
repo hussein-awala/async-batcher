@@ -34,7 +34,8 @@ One SQLite transaction performs both operations:
 1. Upsert a contiguous batch of records into `import_documents`, keyed by job ID and document ID.
 2. Advance that job's byte offset and processed-record count in `import_jobs`.
 
-A row failure rolls back the entire batch, including its checkpoint. Earlier batches remain
+The writer checks the number of affected rows before committing. A row failure or a trigger that
+silently skips a document or checkpoint update rolls back the entire batch. Earlier batches remain
 committed. If the process dies after commit but before it receives the batch results, the next
 run resumes after those records. Tests exercise this window with a real subprocess exit.
 Duplicate IDs overwrite earlier values in file order; the processed count counts input records,
