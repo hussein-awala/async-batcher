@@ -278,12 +278,14 @@ async def deliver_pending(spool, sink, *, executor, batch_size=32, max_pending=6
 
 
 async def demo(args, executor):
+    loop = asyncio.get_running_loop()
+    await loop.run_in_executor(executor, check_sqlite_output, args.input, args.spool, args.sink)
     identity = Identity(
         "local-demo", "text-features", "v1", "identity", "document", 3, str(args.sink.resolve())
     )
     spool = Spool(args.spool, args.job_id, identity)
     sink = SQLiteVectorSink(args.sink)
-    await asyncio.get_running_loop().run_in_executor(executor, sink.initialize)
+    await loop.run_in_executor(executor, sink.initialize)
     await stage_file(args.input, spool, DemoEmbeddingModel(), executor=executor)
     return await deliver_pending(spool, sink, executor=executor)
 
@@ -295,7 +297,6 @@ def main():
     parser.add_argument("--sink", required=True, type=Path)
     parser.add_argument("--job-id", required=True)
     args = parser.parse_args()
-    check_sqlite_output(args.input, args.sink)
     with ThreadPoolExecutor(max_workers=2) as executor:
         report = asyncio.run(demo(args, executor))
     print(json.dumps(report, indent=2))
