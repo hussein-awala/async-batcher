@@ -127,3 +127,13 @@ async def test_missing_predictions_fail_the_batch_and_preserve_explicit_none_lab
             assert await asyncio.gather(batcher.process([3]), batcher.process([4])) == [None, 1]
     assert batcher.stats().failed == batcher.stats().succeeded == 2
     assert model.predict.call_count == 2
+
+
+@pytest.mark.parametrize("features", [(1, 2), (0, 1), (1.0, 2.0)])
+def test_dense_tuple_keeps_its_values_when_batched_with_sparse_rows(features):
+    inputs = np.asarray([[0, 0], [0, 1], [1, 0], [1, 1]])
+    model = LogisticRegression().fit(inputs, [0, 0, 1, 1])
+    batcher = SklearnAsyncBatcher(model=model)
+    expected = model.predict([features, (0, 1)])
+    mixed = [features, sparse.csr_matrix([[0, 1]])]
+    np.testing.assert_array_equal(batcher.process_batch(mixed), expected)

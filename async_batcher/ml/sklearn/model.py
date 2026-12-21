@@ -69,6 +69,9 @@ class SklearnAsyncBatcher(AsyncBatcher):
             for row in batch:
                 if sparse.issparse(row) and row.ndim == 1:
                     row = row.reshape((1, -1))
+                elif isinstance(row, tuple):
+                    # SciPy interprets tuples as matrix shapes or sparse storage arguments.
+                    row = list(row)
                 row = sparse.csr_matrix(row)
                 if row.shape[0] != 1:
                     raise ValueError("Each input in a sparse batch must contain exactly one sample")
