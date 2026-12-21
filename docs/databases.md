@@ -121,8 +121,10 @@ async def insert_rows(model):
 also requires nonempty `data`. Successful requests return `None`.
 Invalid operation names or missing required values fail their individual requests while
 valid operations can still execute. The source checkout also checks that required arguments
-are mappings with string field names before selecting a connection. Other model/driver failures
-can fail the entire batch. Valid operations must share one connection and cannot mix counter and
+are mappings with string field names before selecting a connection.
+If cqlengine raises a model validation error while building the query, the entire batch
+fails before submission, including statements already added to that query. Driver errors
+can also fail the entire batch. Valid operations must share one connection and cannot mix counter and
 non-counter models. Counter models use a COUNTER batch. A driver timeout fails all callers
 in the batch and leaves the outcome uncertain. Retrying a counter increment can apply it twice.
 
