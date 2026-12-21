@@ -86,17 +86,23 @@ async def test_source_is_immutable_empty_runs_are_valid_and_run_ids_are_not_reus
         read_rows(source, 0)
 
 
-def test_database_failure_rolls_back_a_whole_batch_instead_of_quarantining_it(tmp_path):
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        "rejected_import_rows WHEN NEW.rejection IS NOT NULL BEGIN SELECT RAISE(ABORT, 'disk policy'); END",
+        "rejected_import_rows WHEN NEW.rejection IS NOT NULL BEGIN SELECT RAISE(IGNORE); END",
+        "rejected_import_rows WHEN NEW.rejection IS NULL BEGIN SELECT RAISE(IGNORE); END",
+        "rejected_import_documents BEGIN SELECT RAISE(IGNORE); END",
+    ],
+)
+def test_database_failure_rolls_back_a_whole_batch_instead_of_quarantining_it(tmp_path, trigger):
     path = source_file(tmp_path, b'{"id":"one","text":"ok"}\n{}\n')
     source = Source.inspect(path)
     store = ImportStore(tmp_path / "rows.sqlite", "run", source)
     store.initialize()
     rows = read_rows(source, 0)
     with closing(store.connect()) as connection, connection:
-        connection.execute(
-            "CREATE TRIGGER reject_audit BEFORE INSERT ON rejected_import_rows "
-            "WHEN NEW.rejection IS NOT NULL BEGIN SELECT RAISE(ABORT, 'disk policy'); END"
-        )
+        connection.execute(f"CREATE TRIGGER reject_audit BEFORE INSERT ON {trigger}")
     with pytest.raises(sqlite3.IntegrityError):
         store.write(rows)
     assert saved(store.database) == ([], [])
@@ -202,3 +208,16 @@ def test_readers_check_the_file_handle_even_if_the_path_is_restored(tmp_path, mo
     monkeypatch.setattr(Path, "open", open_file)
     with pytest.raises(SourceChanged):
         reader(source, 0)
+
+
+def test_skipped_run_registration_fails_even_for_an_empty_import(tmp_path):
+    source = Source.inspect(source_file(tmp_path, b""))
+    database = tmp_path / "rows.sqlite"
+    store = ImportStore(database, "existing", source)
+    store.initialize()
+    with closing(store.connect()) as connection:
+        connection.execute(
+            "CREATE TRIGGER skip_run BEFORE INSERT ON rejected_import_runs BEGIN SELECT RAISE(IGNORE); END"
+        )
+    with pytest.raises(sqlite3.IntegrityError, match="skipped"):
+        ImportStore(database, "new", source).initialize()
