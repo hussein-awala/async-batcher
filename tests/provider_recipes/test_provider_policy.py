@@ -12,7 +12,7 @@ from examples.recipes import provider_policy as policy  # noqa: E402
 
 @pytest_asyncio.fixture
 async def provider():
-    state = {"requests": [], "reject": 1, "retry_after": "2", "errors": []}
+    state = {"requests": [], "reject": 1, "retry_after": "2", "errors": [], "received": asyncio.Event()}
     tasks = set()
 
     async def handler(reader, writer):
@@ -25,6 +25,11 @@ async def provider():
                 fields = {key.lower(): value.strip() for key, value in fields.items()}
                 payload = json.loads(await reader.readexactly(int(fields[b"content-length"])))
                 state["requests"].append(payload)
+                state["received"].set()
+                if interrupt := state.pop("interrupt", None):
+                    if interrupt == "cancel":
+                        await reader.read()  # The cancelled HTTP request closes its connection.
+                    return  # The server read the body but never sent a reply.
                 rejected = len(state["requests"]) <= state["reject"]
                 status = "429 Too Many Requests" if rejected else "200 OK"
                 body = json.dumps({"values": [value * 2 for value in payload["items"]]}).encode()
@@ -117,3 +122,36 @@ async def test_cancellation_during_real_http_throttle_backoff_sends_no_retry(pro
             await asyncio.gather(task, return_exceptions=True)
     assert provider["requests"] == [{"items": [1]}]
     assert limiter.attempts == 1 and limiter.retry_attempts == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("interrupt", ["cancel", "disconnect"])
+async def test_no_retry_after_server_reads_body_without_acknowledging(provider, interrupt):
+    provider["interrupt"] = interrupt
+    limiter = policy.ProviderPolicy(policy.Pacer(requests_per_second=100))
+    async with httpx2.AsyncClient(
+        base_url=provider["host"], trust_env=False, transport=httpx2.AsyncHTTPTransport(retries=0), timeout=2
+    ) as client:
+
+        async def submit(value):
+            return await limiter.run(lambda: post(client, {"items": [value]}))
+
+        task = asyncio.create_task(submit(1))
+        try:
+            await asyncio.wait_for(provider["received"].wait(), 2)
+            if interrupt == "cancel":
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            else:
+                with pytest.raises((httpx2.RemoteProtocolError, httpx2.ReadError)):
+                    await task
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+        assert provider["requests"] == [{"items": [1]}]
+        assert (limiter.attempts, limiter.retry_attempts, limiter.throttled_responses) == (1, 0, 0)
+        assert await submit(2) == [4]
+        assert provider["requests"] == [{"items": [1]}, {"items": [2]}]
+        assert limiter.attempts == 2 and limiter.retry_attempts == 0
