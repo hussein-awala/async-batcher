@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="4e5c0a5f6708a7ec1851ef1f97f94b4c80d4b58f">
+    <meta name="documentation-source" content="7101a47a31e3d817fea416753ea8ece4989b95ec">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4e5c0a5f6708a7ec1851ef1f97f94b4c80d4b58f"><code>4e5c0a5f6708</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/7101a47a31e3d817fea416753ea8ece4989b95ec"><code>7101a47a31e3</code></a>.
   
 
           </div>
@@ -2081,7 +2081,7 @@
 
 
 <h1 id="save-embeddings-before-delivering-vectors">Save embeddings before delivering vectors<a class="headerlink" href="#save-embeddings-before-delivering-vectors" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/4e5c0a5f6708a7ec1851ef1f97f94b4c80d4b58f/examples/recipes/durable_embeddings.py">durable handoff recipe</a> separates two operations:</p>
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/7101a47a31e3d817fea416753ea8ece4989b95ec/examples/recipes/durable_embeddings.py">durable handoff recipe</a> separates two operations:</p>
 <ol>
 <li>Read an immutable JSONL file, obtain embeddings, validate each entire model response, and commit
    the vectors to a local SQLite spool.</li>
@@ -2159,7 +2159,10 @@ files together and use SQLite-aware backups on a supported local filesystem. Sou
 ordinary mutation, not adversarial filesystem races. <code>acknowledged_vectors</code> records the sink's
 acknowledgement contract, not immediate search visibility or independent proof of remote durability.</p>
 <h2 id="run-the-repository-checks">Run the repository checks<a class="headerlink" href="#run-the-repository-checks" title="Permanent link">&para;</a></h2>
-<p>These development checks run from the same recipe checkout:</p>
+<p>The SQLite tests interrupt a subprocess just after embedding persistence and, separately,
+after a sink commit but before its acknowledgement. On restart the delivery test checks that
+acknowledged IDs stay skipped, the ambiguous write is replayed, and remaining vectors are sent.</p>
+<p>Run the checks from the same recipe checkout.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/core/test_durable_embeddings_recipe.py<span class="w"> </span>-q
 <span class="c1"># Optional native provider checks, using local HTTP servers and dummy credentials:</span>
