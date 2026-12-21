@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="8ce68fb1567e82402b87e70573e813cdc3d45558">
+    <meta name="documentation-source" content="1f0c47f4390b7674680f3f37b34236e618c00306">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/8ce68fb1567e82402b87e70573e813cdc3d45558"><code>8ce68fb1567e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1f0c47f4390b7674680f3f37b34236e618c00306"><code>1f0c47f4390b</code></a>.
   
 
           </div>
@@ -2183,7 +2183,9 @@ shutdown returns immediately; it does not reopen the manager. A processor or its
 descendants cannot flush their own manager because that would wait for themselves.</p>
 <h2 id="bounded-grouped-streams-and-child-admission">Bounded grouped streams and child admission<a class="headerlink" href="#bounded-grouped-streams-and-child-admission" title="Permanent link">&para;</a></h2>
 <p><code>grouped.process(item, wait_for_space=True, enqueue_timeout=0.5)</code> forwards those admission
-options to the selected child. The timeout covers that child's queue admission only, not group
+options to the selected child. In the source checkout the manager checks both arguments before
+key lookup, so an invalid call cannot create a child or evict an idle one.
+The timeout covers that child's queue admission only, not group
 eviction or processing. By default a full child queue still raises <code>QueueFullException</code>. If all
 group slots are busy, a new key still raises <code>GroupLimitError</code> immediately even when waiting
 admission is enabled; this option does not create a queue of unbounded new groups.</p>
