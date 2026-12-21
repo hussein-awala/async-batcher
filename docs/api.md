@@ -78,7 +78,7 @@ The complete collection is validated before any request succeeds.
 | Return `None` | Every caller receives `None`. |
 | Raise an exception | All pending callers in that batch receive the exception. |
 | Return an exception at one result position | Only that caller raises the exception. |
-| Return `asyncio.CancelledError()` at one position | Only that caller is cancelled. |
+| Return `asyncio.CancelledError()` at one position | Only that caller is cancelled. The source checkout omits the reason if converting it to text fails. |
 | Return the wrong count or an invalid collection | The entire batch fails. |
 
 `StopIteration` results and a synchronous processor raising `StopIteration` become `RuntimeError`
