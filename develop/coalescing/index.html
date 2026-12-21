@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="c4b5aceb654e344a956688dbdc2e7f599c23f4be">
+    <meta name="documentation-source" content="ab4af63c50805b2436cf3e57ce3931ab338b5c6a">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/c4b5aceb654e344a956688dbdc2e7f599c23f4be"><code>c4b5aceb654e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ab4af63c50805b2436cf3e57ce3931ab338b5c6a"><code>ab4af63c5080</code></a>.
   
 
           </div>
@@ -2042,8 +2042,10 @@ after an operation finishes, the next call for that key submits a new request.</
 ordinary exception; inputs/results are not copied. Choose a synchronous, hashable key containing
 all relevant request options, destination and authorization context. In the source checkout,
 async generator functions are rejected as keys because each call would create a different
-generator object. Invalid awaitable keys are rejected. Native coroutines are closed; borrowed Futures/Tasks are
-left alive and their late failures observed. Custom awaitables remain callback-owned and are
+generator object. Invalid awaitable keys are rejected. The source checkout closes unused
+native coroutines. Coroutines scheduled on the current loop or already suspended stay
+with their owner. Borrowed futures and tasks
+are left alive and their late failures observed. Custom awaitables remain callback-owned and are
 never driven by this wrapper. Sharing a key is an explicit
 claim that the requests may share one execution. This wrapper is not an authorization boundary,
 and it should not deduplicate writes that must each execute independently. Do not await a request
