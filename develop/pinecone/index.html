@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="ab4af63c50805b2436cf3e57ce3931ab338b5c6a">
+    <meta name="documentation-source" content="b92972a6f4634daac6291b670b952abf5a84fdea">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ab4af63c50805b2436cf3e57ce3931ab338b5c6a"><code>ab4af63c5080</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b92972a6f4634daac6291b670b952abf5a84fdea"><code>b92972a6f463</code></a>.
   
 
           </div>
@@ -1968,7 +1968,9 @@ queries and partial updates remain direct SDK operations.</p>
 between 1 and 1,000. All three batchers require IDs of 1–512 ASCII characters without NUL.
 Upserts also have a <a href="https://docs.pinecone.io/reference/api/database-limits/operation-limits">2 MB request limit</a>;
 large vectors or metadata need a smaller batch size. SDK validation, size and service errors
-fail that dispatch, with no extra adapter retries or rollback. Duplicate upsert IDs within
+fail that dispatch, with no extra adapter retries or rollback. A short upsert count also
+fails every caller with <code>RuntimeError</code> because the reply cannot identify which vectors were
+accepted. Check the stored IDs before deciding which writes to repeat. Duplicate upsert IDs within
 one dispatch are rejected before writing; use <code>concurrency=1</code> (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
 deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
@@ -1980,7 +1982,7 @@ Cancelling one caller after an upsert was sent cannot retract its vector. Other 
 still wait for the shared acknowledgement, so avoid blindly resubmitting the cancelled write.
 The caller owns the index and must keep it open until every batcher using it has stopped.
 The adapters never create, enter, or close the index.</p>
-<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/ab4af63c50805b2436cf3e57ce3931ab338b5c6a/CONTRIBUTING.md#adapter-tests">test setup</a>.</p>
+<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/b92972a6f4634daac6291b670b952abf5a84fdea/CONTRIBUTING.md#adapter-tests">test setup</a>.</p>
 
 
 
