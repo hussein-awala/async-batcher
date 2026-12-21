@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1f0c47f4390b7674680f3f37b34236e618c00306">
+    <meta name="documentation-source" content="0ba9adfd05581dfab0043decf58c6d71892dcee3">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1f0c47f4390b7674680f3f37b34236e618c00306"><code>1f0c47f4390b</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0ba9adfd05581dfab0043decf58c6d71892dcee3"><code>0ba9adfd0558</code></a>.
   
 
           </div>
@@ -2109,6 +2109,9 @@ it does not always mean SQL NULL. Core <code>Table</code> inserts preserve expli
 <p>Updates require a mapped ORM class and every primary-key value in each input dictionary.
 For a composite key such as <code>(tenant, id)</code>, include both fields on every row. If SQLAlchemy
 rejects an incomplete key, the other updates in the same transaction also roll back.
+For a versioned mapper, include the current <code>version_id_col</code> attribute in each update.
+If SQLAlchemy raises <code>StaleDataError</code>, the batch rolls back the other rows and their
+version increments too. Refresh the stale data before deciding whether to retry.
 Core <code>Table</code> updates and UPDATE RETURNING are rejected. Each successful update returns <code>None</code>;
 the adapter does not expose per-item matched-row counts. Driver or commit errors fail the batch.
 See SQLAlchemy's <a href="https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html">bulk DML contracts</a>.</p>
@@ -2194,7 +2197,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/1f0c47f4390b7674680f3f37b34236e618c00306/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/0ba9adfd05581dfab0043decf58c6d71892dcee3/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
