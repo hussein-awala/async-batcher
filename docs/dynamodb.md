@@ -42,6 +42,9 @@ In the source checkout, reads reject empty string or binary key values before op
 resource. Numeric zero remains valid. A returned row with an incomplete, invalid, unexpected
 or repeated key fails the read batch. For example, a boolean key in a reply cannot match
 a request for numeric zero or one. A key with no matching row still returns `None`.
+Only distinct keys listed in `UnprocessedKeys` and still pending can be retried.
+Each listed table must have a nonempty list of keys with exactly its requested key attributes.
+A retry cannot replace a completed read, including a missing item.
 
 Writes accept `WriteOperation(operation="PUT", ...)` with a full item or `operation="DELETE"`
 with its key. In the source checkout, a DELETE with an empty key or an invalid key value

@@ -185,4 +185,24 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                             raise ValueError("Invalid or duplicate DynamoDB response key") from None
                         for index in indexes:
                             result[index] = item
+                # Only explicitly pending keys can be retried. Other reads are complete,
+                # including reads with no matching row.
+                remaining = response.get("UnprocessedKeys", {})
+                pending = {}
+                try:
+                    if not isinstance(remaining, dict):
+                        raise ValueError
+                    for table, options in remaining.items():
+                        names = tables_keys[table]
+                        keys = options["Keys"]
+                        if not isinstance(keys, list) or not keys:
+                            raise ValueError
+                        for item in keys:
+                            if not isinstance(item, dict) or sorted(item) != names:
+                                raise ValueError
+                            key = self._item_key(table, item, names)
+                            pending[key] = indexed_items.pop(key)
+                except (KeyError, TypeError, ValueError):
+                    raise ValueError("Invalid or duplicate DynamoDB unprocessed key") from None
+                indexed_items = pending
             return result

@@ -163,3 +163,48 @@ async def test_sdk_failure_after_partial_write_retries_only_pending_items(dynamo
             for error in results
         )
         session.resource.return_value.__aexit__.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "pending",
+    [
+        {"table": {"Keys": [{"id": "done"}]}},
+        {"table": {"Keys": [{"id": "unknown"}]}},
+        {"table": {"Keys": [{"id": "retry"}, {"id": "retry"}]}},
+        {"table": {"Keys": [{"id": "retry", "extra": "unrequested"}]}},
+        {"table": {"Keys": []}},
+        {"unknown": {"Keys": []}},
+        {"table": {"Keys": ({"id": "retry"},)}},
+        [],
+    ],
+)
+async def test_invalid_unprocessed_keys_stop_before_read_retry(dynamodb_session, retry_sleep, pending):
+    session, resource = dynamodb_session
+    resource.batch_get_item.side_effect = [
+        {
+            "Responses": {"table": [{"id": "done"}]},
+            "UnprocessedKeys": pending,
+        },
+        {"Responses": {}},
+    ]
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    items = [GetItem(table_name="table", key={"id": key}) for key in ("done", "retry")]
+    with pytest.raises(ValueError, match="unprocessed key"):
+        await batcher.process_batch(items)
+    resource.batch_get_item.assert_awaited_once()
+    retry_sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_retry_cannot_supply_a_row_for_a_previously_missing_key(dynamodb_session, retry_sleep):
+    session, resource = dynamodb_session
+    resource.batch_get_item.side_effect = [
+        {"Responses": {}, "UnprocessedKeys": {"table": {"Keys": [{"id": "retry"}]}}},
+        {"Responses": {"table": [{"id": "missing"}]}},
+    ]
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    items = [GetItem(table_name="table", key={"id": key}) for key in ("missing", "retry")]
+    with pytest.raises(ValueError, match="response key"):
+        await batcher.process_batch(items)
+    assert resource.batch_get_item.await_count == 2
