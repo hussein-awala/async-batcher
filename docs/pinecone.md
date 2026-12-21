@@ -48,7 +48,9 @@ Each dispatch makes one native SDK call. `max_batch_size` defaults to 100 and mu
 between 1 and 1,000. All three batchers require IDs of 1–512 ASCII characters without NUL.
 Upserts also have a [2 MB request limit](https://docs.pinecone.io/reference/api/database-limits/operation-limits);
 large vectors or metadata need a smaller batch size. SDK validation, size and service errors
-fail that dispatch, with no extra adapter retries or rollback. Duplicate upsert IDs within
+fail that dispatch, with no extra adapter retries or rollback. A short upsert count also
+fails every caller with `RuntimeError` because the reply cannot identify which vectors were
+accepted. Check the stored IDs before deciding which writes to repeat. Duplicate upsert IDs within
 one dispatch are rejected before writing; use `concurrency=1` (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
 deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
