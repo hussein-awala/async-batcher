@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="bb05b1763229e37c645a975acc7c3c849563faa6">
+    <meta name="documentation-source" content="875004163edf6feed308756940df88619972b868">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/bb05b1763229e37c645a975acc7c3c849563faa6"><code>bb05b1763229</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/875004163edf6feed308756940df88619972b868"><code>875004163edf</code></a>.
   
 
           </div>
@@ -2123,7 +2123,9 @@ cancelling the future or preventing its owner from awaiting it.</p>
 <h2 id="resource-bounds">Resource bounds<a class="headerlink" href="#resource-bounds" title="Permanent link">&para;</a></h2>
 <p><code>max_groups</code> is a positive integer (default 128). It counts children that are
 processing, idle, or still shutting down. When the cap is reached, the least
-recently idle group is stopped before its slot is reused. If every group has
+recently idle group is stopped before its slot is reused. The source checkout
+tracks the order in which children became idle even when several completions
+share a clock reading. If every group has
 outstanding work, <code>process()</code> raises <code>GroupLimitError</code>; it does not queue an
 unbounded number of new groups. Applications can wait and resubmit or reject.</p>
 <p><code>idle_timeout</code> is a finite nonnegative number of seconds (default 60); zero
