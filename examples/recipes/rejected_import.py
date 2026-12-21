@@ -15,7 +15,13 @@ from pathlib import Path
 
 from async_batcher import AsyncBatcher
 from examples.recipes.resumable_sqlite import Source
-from examples.recipes.support import Document, check_sqlite_output, decode_jsonl, valid_document_id
+from examples.recipes.support import (
+    Document,
+    check_reader_limits,
+    check_sqlite_output,
+    decode_jsonl,
+    valid_document_id,
+)
 
 
 @dataclass(frozen=True)
@@ -28,8 +34,9 @@ class ImportRow:
 
 def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_bytes: int = 65536):
     """Turn known input errors into metadata; I/O/source-change errors still raise."""
-    if chunk_size < 1 or max_line_bytes < 1 or not 0 <= offset <= source.size:
-        raise ValueError("Invalid reader limits or source offset")
+    if not 0 <= offset <= source.size:
+        raise ValueError("Offset must be within the source")
+    check_reader_limits(chunk_size, max_line_bytes)
     rows = []
     with source.open_checked() as stream:
         stream.seek(offset)

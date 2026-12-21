@@ -72,7 +72,9 @@ Repeated IDs update existing rows in input order, including across batches. Runn
 the same IDs; use a fresh database path when comparing measurements from fresh imports.
 
 The [file reader](../examples/recipes/support.py) reads at most 32 records per chunk, with a
-64 KiB limit per JSONL line, in worker threads. Each read owns and closes its file handle, including
+64 KiB limit per JSONL line, in worker threads. All three readers require positive integer
+`chunk_size` and `max_line_bytes` settings. The byte limit must leave room for a one-byte
+overflow check in `readline`. Each read owns and closes its file handle, including
 when the awaiting task is cancelled. It reopens the file at a byte offset for each chunk, so do
 not modify or replace that file during import. The source buffer adds at most one chunk beyond
 `map()`'s pending window. You can instead pass your application's async source directly:

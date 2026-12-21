@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING
@@ -80,6 +81,15 @@ def decode_jsonl(line: bytes):
     return value
 
 
+def check_reader_limits(chunk_size: int, max_line_bytes: int) -> None:
+    for name, value in (("chunk_size", chunk_size), ("max_line_bytes", max_line_bytes)):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    # readline needs one extra byte to distinguish oversized lines.
+    if max_line_bytes >= sys.maxsize:
+        raise ValueError("max_line_bytes must be smaller than sys.maxsize")
+
+
 def _read_chunk(path: Path, offset: int, chunk_size: int, max_line_bytes: int):
     documents = []
     # Open, read and close on the same worker. Cancellation cannot close a handle
@@ -113,8 +123,7 @@ async def read_jsonl(
     path: Path, *, chunk_size: int = 32, max_line_bytes: int = 65536
 ) -> AsyncIterator[Document]:
     """Read bounded chunks from a local file that is not modified during import."""
-    if chunk_size < 1 or max_line_bytes < 1:
-        raise ValueError("chunk_size and max_line_bytes must be positive")
+    check_reader_limits(chunk_size, max_line_bytes)
     offset = 0
     while True:
         documents, offset = await asyncio.to_thread(_read_chunk, path, offset, chunk_size, max_line_bytes)
