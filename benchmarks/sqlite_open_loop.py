@@ -188,6 +188,8 @@ class ApplicationBatcher:
                 batch.append(entry)
             try:
                 results = await self.writer.process([row for row, _, _ in batch])
+                if len(results) != len(batch):
+                    raise ValueError(f"Expected {len(batch)} SQLite results, got {len(results)}")
             except Exception as error:
                 for _, future, _ in batch:
                     if not future.done():

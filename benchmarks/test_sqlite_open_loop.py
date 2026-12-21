@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, call, patch
 
 from benchmarks.sqlite_open_loop import (
+    ApplicationBatcher,
     Config,
     SQLiteWriter,
     arrivals,
@@ -131,6 +132,22 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                 json.dumps(result, allow_nan=False)
                 self.database.unlink()
                 self.assertEqual(asyncio.all_tasks(), before)
+
+    async def test_wrong_result_count_fails_all_application_requests_and_worker_recovers(self):
+        for malformed in ([1], [1, 2, 3]):
+            with self.subTest(malformed=malformed):
+                writer = AsyncMock()
+                writer.process.side_effect = [malformed, [3, 4]]
+                batcher = ApplicationBatcher(writer, replace(self.config, batch_size=2, queue_time=60))
+                try:
+                    async with asyncio.timeout(2):
+                        failed = await asyncio.gather(
+                            batcher.process(1), batcher.process(2), return_exceptions=True
+                        )
+                        self.assertTrue(all(isinstance(error, ValueError) for error in failed))
+                        self.assertEqual(await asyncio.gather(batcher.process(3), batcher.process(4)), [3, 4])
+                finally:
+                    await batcher.stop()
 
     async def test_warmup_failure_closes_worker_connection_and_tasks(self):
         before = asyncio.all_tasks()
