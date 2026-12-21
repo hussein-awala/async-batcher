@@ -73,8 +73,9 @@ asyncio.run(main())
 
 `/metrics` reads `stats()` on the owning event loop and aggregates `on_batch` completion events.
 It returns counts and actual batch-size histograms, with no request payloads. Values accumulate
-since this app's lifespan started, including earlier requests. They are JSON diagnostics, not a
-Prometheus endpoint. See [observability](observability.md) for exporter integration.
+since this app's lifespan started, including earlier requests. A cancelled document request
+counts as cancelled even if its accepted write later commits in a batch with another request.
+The metrics endpoint returns JSON diagnostics. See [observability](observability.md) for exporter integration.
 
 Client elapsed time includes HTTP overhead and the chosen demonstration workload; it is not a
 benchmark speedup claim. There are no performance thresholds in CI. The tests make real in-process
