@@ -224,3 +224,39 @@ async def test_empty_source_has_no_outcomes_or_started_dispatcher(harness):
     assert [outcome async for outcome in batcher.map_outcomes([])] == []
     assert not await batcher.is_running()
     assert MapOutcome(0, "input", result=None).succeeded
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("discard", [False, True])
+async def test_cancelling_one_stream_preserves_peer_outcomes_in_a_shared_partial_batch(harness, discard):
+    closed = []
+    events = []
+    batcher = harness.create(max_queue_time=3600, discard_cancelled=discard, on_batch=events.append)
+
+    async def source(item):
+        try:
+            yield item
+        finally:
+            closed.append(item)
+
+    abandoned = batcher.map(source(1), max_pending=1)
+    peer = batcher.map_outcomes(source(2), max_pending=1)
+    async with asyncio.timeout(2), aclosing(abandoned), aclosing(peer):
+        first = harness.spawn(anext(abandoned))
+        await wait_until(lambda: batcher.stats().accepted == 1)
+        second = harness.spawn(anext(peer))
+        await wait_until(lambda: batcher.stats().accepted == 2 and batcher.stats().queued_items == 0)
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        assert closed == [1]
+        assert not second.done()
+
+        await batcher.flush()
+        assert await second == MapOutcome(index=0, item=2, result=4)
+        assert [outcome async for outcome in peer] == []
+        assert closed == [1, 2]
+        assert batcher.batches == ([[2]] if discard else [[1, 2]])
+        assert len(events) == 1
+        assert (events[0].succeeded, events[0].cancelled) == (1, int(not discard))
+        assert batcher.stats().cancelled == 1
