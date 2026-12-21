@@ -234,3 +234,34 @@ async def test_batch_workers_do_not_inherit_the_first_http_request_context(tmp_p
                     request_id.reset(token)
     assert prediction_contexts == [None, None]
     assert write_contexts == [None, None]
+
+
+@pytest.mark.asyncio
+async def test_skipped_sqlite_write_fails_both_http_requests_and_rolls_back(tmp_path):
+    database = tmp_path / "web.sqlite"
+    app = create_app(database, batch_size=2, max_queue_time=60)
+    async with app.router.lifespan_context(app):
+        with closing(sqlite3.connect(database)) as connection:
+            connection.execute(
+                "CREATE TRIGGER skip_write BEFORE INSERT ON documents "
+                "WHEN NEW.id = 'b' BEGIN SELECT RAISE(IGNORE); END"
+            )
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app, raise_app_exceptions=False), base_url="http://recipe"
+        ) as client:
+
+            async def submit():
+                async with asyncio.timeout(2):
+                    return await asyncio.gather(
+                        client.post("/documents", json={"id": "a", "text": "first"}),
+                        client.post("/documents", json={"id": "b", "text": "second"}),
+                    )
+
+            assert [response.status_code for response in await submit()] == [500, 500]
+            assert rows(database) == {}
+            stats = (await client.get("/metrics")).json()["storage"]["stats"]
+            assert stats["failed"] == 2 and stats["succeeded"] == 0
+            with closing(sqlite3.connect(database)) as connection:
+                connection.execute("DROP TRIGGER skip_write")
+            assert [response.status_code for response in await submit()] == [201, 201]
+    assert rows(database) == {"a": "first", "b": "second"}
