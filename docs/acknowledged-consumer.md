@@ -107,5 +107,7 @@ uv run --no-sync python -m pytest tests/core/test_acknowledged_consumer.py -ra
 
 Tests use real SQLite transactions and a subprocess that exits after commit but before its first
 acknowledgement. Restarting with fresh delivery tokens acknowledges both replayed messages without
-repeating their effects. Other cases cover transaction rollback, mismatched identities, overflow,
-acknowledgement failure, bounded intake, and source cleanup. No broker credentials are required.
+repeating their effects. Another test cancels an acknowledgement and retries alongside a conflicting
+payload and a new delivery in separate transactions. Only the valid replay and the new delivery
+receive acknowledgements. Other cases cover transaction rollback, overflow, bounded intake, and
+source cleanup. No broker credentials are required.

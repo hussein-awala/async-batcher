@@ -241,3 +241,39 @@ async def test_ignored_database_effect_leaves_delivery_unacknowledged_and_safe_t
     assert report.acknowledged == 2 and report.replayed == 1
     assert acknowledgements == ["retry", "replay"]
     assert read_state(database) == ([("event", "views", 3)], [("views", 3)])
+
+
+@pytest.mark.asyncio
+async def test_cancelled_ack_replays_among_failed_and_new_deliveries_without_double_counting(tmp_path):
+    store = ReceiptStore(tmp_path / "consumer.sqlite")
+    store.initialize()
+    original = Message("one", "views", 3)
+    acknowledging = asyncio.Event()
+
+    async def blocked_ack(delivery):
+        acknowledging.set()
+        await asyncio.Future()
+
+    task = asyncio.create_task(consume([Delivery(original, "old")], store, blocked_ack, batch_size=1))
+    try:
+        await asyncio.wait_for(acknowledging.wait(), 2)
+        assert read_state(store.database)[1] == [("views", 3)]
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(task, 2)
+
+    acknowledged = []
+
+    async def ack(delivery):
+        acknowledged.append(delivery.acknowledgement_token)
+
+    deliveries = [
+        Delivery(Message("one", "views", 99), "conflict"),
+        Delivery(original, "retry"),
+        Delivery(Message("two", "views", 5), "new"),
+    ]
+    report = await consume(deliveries, store, ack, batch_size=1, max_pending=2)
+    assert (report.acknowledged, report.replayed, report.failed) == (2, 1, 1)
+    assert acknowledged == ["retry", "new"]
+    assert read_state(store.database) == ([("one", "views", 3), ("two", "views", 5)], [("views", 8)])
