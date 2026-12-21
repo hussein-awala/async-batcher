@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d9a1ce7475b6cfdd48864a6c2316bd797586cff5">
+    <meta name="documentation-source" content="5e88a02c98226b7912d3c2dfc282c01522f1862f">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d9a1ce7475b6cfdd48864a6c2316bd797586cff5"><code>d9a1ce7475b6</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/5e88a02c98226b7912d3c2dfc282c01522f1862f"><code>5e88a02c9822</code></a>.
   
 
           </div>
@@ -2173,8 +2173,10 @@ the adapter preserves the driver's result objects.</p>
 <p>Writes execute in order within each batch. Keep the default <code>concurrency=1</code> to
 serialize batches. On a write error, earlier successful requests retain their results,
 the failing request raises a PyMongo write error, and later requests in that batch
-raise <code>MongoDbNotExecutedError</code>. Subsequent batches can continue. Ordered batches
-are not transactions: earlier writes are not rolled back.</p>
+raise <code>MongoDbNotExecutedError</code>. Canceling a caller after dispatch cannot withdraw its
+write. If that write fails, later callers still receive <code>MongoDbNotExecutedError</code> with
+the original operation indexes. Subsequent batches can continue. Earlier successful
+writes are not rolled back.</p>
 <p>Network and write-concern errors fail the whole batch because individual outcomes
 may be uncertain. The source checkout also rejects inconsistent per-operation results,
 such as a delete result at an insert's index. The adapter adds no retries. PyMongo retains
@@ -2184,7 +2186,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/d9a1ce7475b6cfdd48864a6c2316bd797586cff5/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/5e88a02c98226b7912d3c2dfc282c01522f1862f/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
