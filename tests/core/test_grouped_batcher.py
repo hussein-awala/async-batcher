@@ -13,6 +13,24 @@ def echo_factory(key):
 
 
 @pytest.mark.asyncio
+async def test_synchronous_class_factory_can_create_an_async_callable_child():
+    class StreamingChild(AsyncBatcher):
+        def __init__(self, key):
+            super().__init__(max_batch_size=1)
+            self.key = key
+
+        async def __call__(self, items):
+            async for result in self.map(items):
+                yield result
+
+        async def process_batch(self, batch):
+            return [(self.key, item) for item in batch]
+
+    async with GroupedBatcher(StreamingChild, group_key=str) as grouped:
+        assert await asyncio.wait_for(grouped.process(1), 1) == ("1", 1)
+
+
+@pytest.mark.asyncio
 async def test_groups_separate_compatible_requests_and_route_results():
     batches = []
     children = []
@@ -523,3 +541,17 @@ async def test_group_shutdown_joins_child_restarted_by_an_owned_submission():
         await grouped.stop(force=True)
         await child.stop(force=True)
         await asyncio.gather(request, return_exceptions=True)
+
+
+def test_async_generator_callbacks_are_rejected_before_group_selection():
+    async def generate(item):
+        yield item
+
+    class Generator:
+        __call__ = staticmethod(generate)
+
+    for callback in (generate, Generator()):
+        with pytest.raises(TypeError, match="synchronous"):
+            GroupedBatcher(callback, group_key=str)
+        with pytest.raises(TypeError, match="synchronous"):
+            GroupedBatcher(echo_factory, group_key=callback)

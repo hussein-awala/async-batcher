@@ -16,7 +16,7 @@ from numbers import Integral, Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, Unpack, overload
 from weakref import ref
 
-from async_batcher._tasks import discard_callback_result
+from async_batcher._tasks import discard_callback_result, is_async_callback
 from async_batcher.exceptions import QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
 from async_batcher.observability import BatcherStats, BatchEvent, _BatchTiming
@@ -153,17 +153,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 raise TypeError(
                     f"{type(executor).__name__} is not supported; executor must run in the same interpreter"
                 )
-        if on_batch is not None:
-            if not callable(on_batch):
-                raise TypeError("on_batch must be a synchronous callable")
-            callback = on_batch.__call__
-            if (
-                inspect.iscoroutinefunction(on_batch)
-                or inspect.iscoroutinefunction(callback)
-                or inspect.isasyncgenfunction(on_batch)
-                or inspect.isasyncgenfunction(callback)
-            ):
-                raise TypeError("on_batch must be a synchronous callable")
+        if on_batch is not None and (not callable(on_batch) or is_async_callback(on_batch)):
+            raise TypeError("on_batch must be a synchronous callable")
         if not isinstance(log_exceptions, bool):
             raise TypeError("log_exceptions must be a boolean")
         self._log_exceptions = log_exceptions

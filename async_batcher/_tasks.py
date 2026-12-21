@@ -5,7 +5,7 @@ import inspect
 from typing import TYPE_CHECKING, Any, TypeVar
 
 if TYPE_CHECKING:
-    from collections.abc import Coroutine
+    from collections.abc import Callable, Coroutine
 
 T = TypeVar("T")
 
@@ -25,3 +25,13 @@ def discard_callback_result(value: object) -> None:
         value.close()
     elif isinstance(value, asyncio.Future):
         value.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+
+
+def is_async_callback(callback: Callable[..., object]) -> bool:
+    """Check both functions and instances with an asynchronous __call__."""
+    # Calling a class invokes its metaclass, regardless of how its instances are called.
+    call = type(callback).__call__ if inspect.isclass(callback) else callback.__call__
+    return any(
+        inspect.iscoroutinefunction(target) or inspect.isasyncgenfunction(target)
+        for target in (callback, call)
+    )
