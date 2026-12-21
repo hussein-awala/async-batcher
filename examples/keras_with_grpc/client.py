@@ -8,17 +8,23 @@ import predictor_pb2
 import predictor_pb2_grpc
 
 
-async def random_predict() -> None:
-    async with grpc.aio.insecure_channel("localhost:50051") as channel:
-        stub = predictor_pb2_grpc.KerasPredictorStub(channel)
-        response: predictor_pb2.PredictionResult = await stub.Predict(
-            predictor_pb2.Vector(data=[random.random() for _ in range(10)])
-        )
+async def _predict(stub) -> None:
+    response: predictor_pb2.PredictionResult = await stub.Predict(
+        predictor_pb2.Vector(data=[random.random() for _ in range(10)])
+    )
     print(f"Prediction result: {response.result}")
 
 
+async def random_predict() -> None:
+    async with grpc.aio.insecure_channel("localhost:50051") as channel:
+        await _predict(predictor_pb2_grpc.KerasPredictorStub(channel))
+
+
 async def arun() -> None:
-    await asyncio.gather(*[random_predict() for _ in range(1000)])
+    async with grpc.aio.insecure_channel("localhost:50051") as channel, asyncio.TaskGroup() as requests:
+        stub = predictor_pb2_grpc.KerasPredictorStub(channel)
+        for _ in range(1000):
+            requests.create_task(_predict(stub))
 
 
 if __name__ == "__main__":

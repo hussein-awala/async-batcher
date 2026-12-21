@@ -2,7 +2,8 @@
 
 [server.py](server.py) serves the bundled HDF5 model using `grpc.aio` and a batcher.
 [client.py](client.py) sends 1,000 concurrent requests to `localhost:50051`, each with ten random
-features, and prints one prediction per request. The demonstration uses an insecure local channel.
+features, and prints one prediction per request. All requests share one insecure local channel.
+If one RPC fails, the client cancels and waits for the remaining calls before closing the channel.
 The server returns `INVALID_ARGUMENT` before batching unless a request contains exactly ten
 finite values within the model's float32 input range.
 On shutdown, the server stops accepting RPCs and waits up to 30 seconds for handlers before
