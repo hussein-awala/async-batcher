@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="72844bda89211a6de1b1b0d6ab752cc0593cf33a">
+    <meta name="documentation-source" content="38f0422f43e4f25cc6f9c1bd7f4ec6eed325250b">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/72844bda89211a6de1b1b0d6ab752cc0593cf33a"><code>72844bda8921</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/38f0422f43e4f25cc6f9c1bd7f4ec6eed325250b"><code>38f0422f43e4</code></a>.
   
 
           </div>
@@ -2037,7 +2037,7 @@
 
 
 <h1 id="fastapi-lifespan-predictions-and-sqlite-writes">FastAPI lifespan, predictions, and SQLite writes<a class="headerlink" href="#fastapi-lifespan-predictions-and-sqlite-writes" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/72844bda89211a6de1b1b0d6ab752cc0593cf33a/examples/recipes/fastapi_app.py">This runnable app</a> creates one prediction batcher and one
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/38f0422f43e4f25cc6f9c1bd7f4ec6eed325250b/examples/recipes/fastapi_app.py">This runnable app</a> creates one prediction batcher and one
 SQLite writer during FastAPI startup. Lifespan closes intake before attempting graceful drain,
 with optional bounded escalation to force cleanup.
 It uses a deterministic weighted sum as a <strong>demo predictor, not a trained model</strong>, and real SQLite
@@ -2061,10 +2061,10 @@ curl<span class="w"> </span>--fail-with-body<span class="w"> </span>http://127.0
 The same ID updates its previous value. Each write batch has its own transaction; several HTTP
 requests are not one global transaction. The database path persists across restarts; choose a new
 path when you need an empty demo database.</p>
-<p>The input models require three finite numeric features between -1,000,000 and 1,000,000, and
-document IDs of 1–128 characters with text up to 4,096 characters. Invalid bodies return HTTP 422
-before reaching a batcher. These are demonstration bounds, not a limit on the entire HTTP body:
-set appropriate request-body and connection limits in your serving infrastructure too.</p>
+<p>Predictions require three finite JSON numbers between -1,000,000 and 1,000,000. Strings and
+booleans are rejected. Document IDs must contain 1–128 characters without NUL. Text may contain
+up to 4,096 characters. Invalid bodies return HTTP 422 before reaching a batcher.
+Configure request-body and connection limits separately in your serving infrastructure.</p>
 <h2 id="batch-concurrent-requests-and-inspect-measurements">Batch concurrent requests and inspect measurements<a class="headerlink" href="#batch-concurrent-requests-and-inspect-measurements" title="Permanent link">&para;</a></h2>
 <p>Sequential curl commands normally form single-item batches. This bounded cohort sends 32 requests
 concurrently and prints actual client elapsed time plus the server's aggregated batch sizes.
