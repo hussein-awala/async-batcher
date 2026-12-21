@@ -400,38 +400,54 @@ async def test_empty_flush_binds_loop_without_closing_or_creating_children():
 
 
 @pytest.mark.asyncio
-async def test_refused_flush_waiter_creation_closes_coroutine_without_cancelling_work(recwarn):
+@pytest.mark.parametrize("scheduled", [0, 1])
+async def test_refused_flush_waiter_creation_preserves_overlapping_flush_and_child_work(recwarn, scheduled):
     loop = asyncio.get_running_loop()
     previous = loop.get_task_factory()
     release = asyncio.Event()
+    waiters = []
 
     async def process(items):
         await release.wait()
         return items
 
-    child = AsyncBatcher.from_callable(process, max_batch_size=1)
-    grouped = GroupedBatcher(lambda key: child, group_key=str)
-    request = asyncio.create_task(grouped.process(1))
+    children = {item: AsyncBatcher.from_callable(process, max_batch_size=1) for item in (1, 2)}
+    grouped = GroupedBatcher(children.__getitem__, group_key=int)
+    requests = [asyncio.create_task(grouped.process(item)) for item in children]
+    original = None
 
     def refuse_waiter(loop, coroutine, **kwargs):
-        if coroutine.__name__ == "_flush_accepted":
+        waiter = coroutine.__name__ == "_flush_accepted"
+        if waiter and len(waiters) == scheduled:
             raise RuntimeError("waiter creation refused")
-        return asyncio.Task(coroutine, loop=loop, **kwargs)
+        task = asyncio.Task(coroutine, loop=loop, **kwargs)
+        if waiter:
+            waiters.append(task)
+        return task
 
     try:
-        await wait_until(lambda: child.stats().active_batches == 1)
+        await wait_until(lambda: all(child.stats().active_batches == 1 for child in children.values()))
+        original = asyncio.create_task(grouped.flush())
+        await wait_until(lambda: all(child._flush_targets for child in children.values()))
         loop.set_task_factory(refuse_waiter)
         with pytest.raises(RuntimeError, match="waiter creation refused"):
-            await grouped.flush()
+            await asyncio.wait_for(grouped.flush(), 1)
         loop.set_task_factory(previous)
         gc.collect()
         assert not [warning for warning in recwarn if issubclass(warning.category, RuntimeWarning)]
-        assert not request.done() and not child._flush_targets
+        assert len(waiters) == scheduled and all(waiter.cancelled() for waiter in waiters)
+        assert not original.done() and all(not request.done() for request in requests)
+        # Only the failed flush's reservation should have been removed.
+        assert all(child._flush_targets == {1: 1} for child in children.values())
         release.set()
+        await asyncio.wait_for(original, 1)
+        assert await asyncio.gather(*requests) == [1, 2]
+        assert all(not child._flush_targets for child in children.values())
         await grouped.flush()
-        assert await request == 1
     finally:
         loop.set_task_factory(previous)
         release.set()
         await grouped.stop(force=True)
-        await asyncio.gather(request, return_exceptions=True)
+        if original is not None:
+            requests.append(original)
+        await asyncio.gather(*requests, *waiters, return_exceptions=True)
