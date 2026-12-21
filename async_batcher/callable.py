@@ -50,6 +50,16 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
             raise
         # Decorators and regular callable objects can return awaitables without
         # being recognized as coroutine functions. Await them on the event loop.
+        if isinstance(results, asyncio.Future) and results.get_loop() is not loop:
+            # A shield would leave a callback on the foreign loop even after
+            # our wait fails. Completed futures need no callback.
+            if results.done():
+                return await results
+            raise RuntimeError("The returned Future is attached to a different loop")
+        if isinstance(results, asyncio.Future):
+            # An existing Future or Task may also have other consumers.
+            # Cancellation stops our wait without cancelling their work.
+            return await asyncio.shield(results)
         if inspect.isawaitable(results):
             return await results
         return results
