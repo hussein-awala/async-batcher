@@ -28,9 +28,9 @@ def _validate_operation(op: WriteOperation) -> ValueError | None:
         return ValueError(f"Invalid operation: {op.operation}")
     if op.operation == "INSERT" and op.data is None:
         return ValueError("data must be provided for INSERT operations")
-    if op.operation == "UPDATE" and (op.key is None or op.data is None):
+    if op.operation == "UPDATE" and (not op.key or not op.data):
         return ValueError("key and data must be provided for UPDATE operations")
-    if op.operation == "DELETE" and op.key is None:
+    if op.operation == "DELETE" and not op.key:
         return ValueError("key must be provided for DELETE operations")
     return None
 

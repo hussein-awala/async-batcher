@@ -98,8 +98,9 @@ async def insert_rows(model):
         await batcher.stop()
 ```
 
-`INSERT` requires `data`; `UPDATE` requires both `key` and `data`; `DELETE` requires `key`.
-Successful requests return `None`. Invalid operation names or missing required dictionaries fail
+`INSERT` requires `data`. Both `UPDATE` and `DELETE` require a nonempty `key`, and `UPDATE`
+also requires nonempty `data`. Successful requests return `None`.
+Invalid operation names or missing required values fail
 their individual requests while valid operations can still execute. Other model/driver failures
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
 non-counter models; counter models use a COUNTER batch.

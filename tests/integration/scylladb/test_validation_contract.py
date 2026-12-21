@@ -10,7 +10,8 @@ from cassandra.cqlengine import ValidationError
 pytestmark = [pytest.mark.asyncio, pytest.mark.integration, pytest.mark.integration_scylladb]
 
 
-async def test_request_validation_error_does_not_discard_valid_neighbors(scylladb_tables):
+@pytest.mark.parametrize("key", [None, {}])
+async def test_request_validation_error_does_not_discard_valid_neighbors(scylladb_tables, key):
     first, second = scylladb_tables
     ids = [uuid4(), uuid4()]
     batcher = AsyncScyllaDbWriteBatcher(max_batch_size=3)
@@ -20,7 +21,7 @@ async def test_request_validation_error_does_not_discard_valid_neighbors(scyllad
                 batcher.process(
                     WriteOperation(operation="INSERT", model=first, data={"id": ids[0], "attr2": 0})
                 ),
-                batcher.process(WriteOperation(operation="DELETE", model=first)),
+                batcher.process(WriteOperation(operation="DELETE", model=first, key=key)),
                 batcher.process(
                     WriteOperation(operation="INSERT", model=second, data={"id": ids[1], "attr2": 2})
                 ),
