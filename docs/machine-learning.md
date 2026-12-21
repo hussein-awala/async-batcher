@@ -86,7 +86,8 @@ asyncio.run(main())
 
 Dense feature rows are passed as a batch. If any input is a SciPy sparse vector or single-row
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
-into that batch. Each input must represent exactly one sample. Sparse predictions remain CSR
+into that batch. The source checkout treats dense tuples such as `(1, 2)` as feature values
+even in a sparse batch. Each input must represent exactly one sample. Sparse predictions remain CSR
 rows with shape `(1, n_outputs)`; dense predictions follow the estimator's per-sample output shape.
 Missing `predict`, invalid shapes, and prediction errors fail the batch. In the source checkout,
 a bare `None` from `predict` also fails the batch. Individual predictions can still be `None`.
