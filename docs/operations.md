@@ -64,6 +64,8 @@ asyncio.run(main())
 
 Choose positive finite timeout values from your own backend and deployment budgets. `None` disables
 the intake/backend/shutdown timeout; the telemetry exporter instead requires finite positive budgets.
+Only expiry of the graceful drain deadline triggers forced cleanup. A `TimeoutError` raised by the
+batcher during drain propagates to the caller without cancelling accepted work.
 If force cleanup also times out, `Intake.shutdown` raises and keeps intake closed. Cleanup can still
 be running. Keep references to the batcher and its resources; retry `stop(force=True)` when
 appropriate, or let the process supervisor enforce its separate termination policy. Do not

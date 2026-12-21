@@ -68,9 +68,13 @@ class Intake:
         Neither timeout can interrupt a synchronous backend thread.
         """
         self.close()
+        grace = asyncio.timeout(grace_timeout)
         try:
-            await self.batcher.stop(timeout=grace_timeout)
+            async with grace:
+                await self.batcher.stop()
         except TimeoutError:
+            if not grace.expired():
+                raise
             await self.batcher.stop(force=True, timeout=force_timeout)
             return True
         return False

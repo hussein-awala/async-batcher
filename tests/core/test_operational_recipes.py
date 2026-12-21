@@ -116,6 +116,26 @@ async def test_intake_stays_closed_when_grace_and_forced_cleanup_budgets_expire(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("grace_timeout", [None, 5])
+async def test_cleanup_timeout_error_does_not_trigger_forced_shutdown(grace_timeout):
+    error = TimeoutError("cleanup failed")
+    stops = []
+
+    class Batcher:
+        async def stop(self, *, force=False, timeout=None):
+            stops.append(force)
+            if not force:
+                raise error
+
+    intake = Intake(Batcher())
+    with pytest.raises(TimeoutError) as caught:
+        await intake.shutdown(grace_timeout=grace_timeout, force_timeout=1)
+    assert caught.value is error
+    assert stops == [False]
+    assert not intake.accepting
+
+
+@pytest.mark.asyncio
 async def test_multiple_groups_share_one_async_backend_concurrency_budget():
     release = asyncio.Event()
     active = peak = 0
