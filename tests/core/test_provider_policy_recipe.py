@@ -211,8 +211,16 @@ async def test_last_throttled_attempt_still_defers_other_shared_calls(clock):
 
 
 @pytest.mark.asyncio
-async def test_total_budget_expires_during_backoff_without_another_attempt(monkeypatch):
+async def test_total_budget_expires_during_backoff_without_another_attempt(clock, monkeypatch):
+    now, waits = clock
+    loop = asyncio.get_running_loop()
+    origin = loop.time()
+    monkeypatch.setattr(loop, "time", lambda: origin + now[0])
+
     async def stalled_sleep(seconds):
+        # Expire the real asyncio timer only after the first rejection enters backoff.
+        waits.append(seconds)
+        now[0] += seconds
         await asyncio.Future()
 
     monkeypatch.setattr(policy, "sleep", stalled_sleep)
@@ -222,7 +230,8 @@ async def test_total_budget_expires_during_backoff_without_another_attempt(monke
         raise policy.Throttled("1")
 
     with pytest.raises(TimeoutError):
-        await limiter.run(throttled, total_timeout=0.01)
+        await limiter.run(throttled, total_timeout=0.5)
+    assert waits == [1]
     assert limiter.attempts == 1 and limiter.retry_attempts == 0
 
 
