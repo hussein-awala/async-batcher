@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="6781f60ddb4bb1dc486bb0ed48cc4346431fe124">
+    <meta name="documentation-source" content="6d3baebaa818b011f13b9c284de87ac342dedf2f">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/6781f60ddb4bb1dc486bb0ed48cc4346431fe124"><code>6781f60ddb4b</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/6d3baebaa818b011f13b9c284de87ac342dedf2f"><code>6d3baebaa818</code></a>.
   
 
           </div>
@@ -2075,12 +2075,15 @@ are outside this batch API. Repeated operations on the same item in a write batc
 and can be rejected by DynamoDB.</p>
 <h2 id="limits-ownership-and-retries">Limits, ownership, and retries<a class="headerlink" href="#limits-ownership-and-retries" title="Permanent link">&para;</a></h2>
 <p>Read <code>max_batch_size</code> defaults to 100 and accepts 1–100; write defaults to 25 and accepts 1–25.
-The count applies across all tables in the dispatch. Other <a href="../api/#configuration">core options</a>
-are available. AWS can also reject requests for byte limits or invalid keys.</p>
+The count applies across all tables in the dispatch. In the source checkout, a direct
+<code>process_batch()</code> call with more than 100 distinct read keys or 25 write operations fails
+before opening a resource. Duplicate reads count once per table. Other
+<a href="../api/#configuration">core options</a> are available. AWS can also reject requests for byte
+limits or invalid keys.</p>
 <p>Both adapters accept <code>region_name</code>, <code>endpoint_url</code>, <code>use_ssl</code>, <code>verify</code>, <code>config</code>, and an optional
 <code>aioboto3_session</code>. TLS is enabled by default. Each dispatch opens and closes its own DynamoDB
 resource context from that session; there is no client for the caller to close through the batcher.
-Use the <a href="https://github.com/hussein-awala/async-batcher/blob/6781f60ddb4bb1dc486bb0ed48cc4346431fe124/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
+Use the <a href="https://github.com/hussein-awala/async-batcher/blob/6d3baebaa818b011f13b9c284de87ac342dedf2f/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
 <p>Unprocessed keys/items are retried up to <code>max_retries</code> times after the first request (default 5;
 0 disables retries). Backoff starts at 0.1 seconds and caps at 5 seconds. Exhaustion raises
 <code>DynamoDBRetryError</code>, available from <code>async_batcher.aws.dynamodb.exceptions</code>, for the whole
