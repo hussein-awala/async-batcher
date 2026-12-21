@@ -200,6 +200,33 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                 self.database.unlink()
                 self.assertEqual(asyncio.all_tasks(), before)
 
+    async def test_rejected_warmup_task_releases_started_siblings(self):
+        started = []
+        refused = []
+        create = asyncio.create_task
+
+        def schedule(coroutine):
+            if started:
+                refused.append(coroutine)
+                raise RuntimeError("no tasks")
+            task = create(coroutine)
+            started.append(task)
+            return task
+
+        try:
+            with patch("asyncio.create_task", side_effect=schedule):
+                with self.assertRaisesRegex(RuntimeError, "no tasks"):
+                    await trial(self.config, "direct", "burst", self.database)
+            self.assertEqual(len(started), 1)
+            self.assertTrue(started[0].done())
+            self.assertIsNone(refused[0].cr_frame)
+        finally:
+            for task in started:
+                task.cancel()
+            await asyncio.gather(*started, return_exceptions=True)
+            for coroutine in refused:
+                coroutine.close()
+
     async def test_cancelled_trial_cleans_up_pending_warmup(self):
         before = asyncio.all_tasks()
         started = asyncio.Event()

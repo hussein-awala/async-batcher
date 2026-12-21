@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher._tasks import start_task
 
 from benchmarks.core import metadata, percentiles, sample_lag
 
@@ -163,7 +164,7 @@ class ApplicationBatcher:
         self.writer = writer
         self.config = config
         self.queue = asyncio.Queue()
-        self.worker = asyncio.create_task(self.run())
+        self.worker = start_task(self.run())
 
     async def process(self, row):
         future = asyncio.get_running_loop().create_future()
@@ -291,15 +292,13 @@ async def trial(config, mode, profile, database):
                 if identifier != row.identifier:
                     raise RuntimeError("processor returned the wrong warmup request ID")
 
-            pending = {
-                asyncio.create_task(warmup(Row(-index - 1, index % config.keys, payload)))
-                for index in range(config.warmup)
-            }
+            for index in range(config.warmup):
+                pending.add(start_task(warmup(Row(-index - 1, index % config.keys, payload))))
             await asyncio.gather(*pending)
             pending.clear()
             writer.calls.clear()
             ready = asyncio.Event()
-            sampler = asyncio.create_task(sample_lag(0.005, lag, ready))
+            sampler = start_task(sample_lag(0.005, lag, ready))
             await ready.wait()
             origin = time.perf_counter()
 
@@ -344,7 +343,7 @@ async def trial(config, mode, profile, database):
                 row = Row(identifier, key, payload)
                 expected_rows[identifier] = (key, payload)
                 record["status"] = "pending"
-                pending.add(asyncio.create_task(execute(row, record)))
+                pending.add(start_task(execute(row, record)))
                 peak = max(peak, len(pending))
             await wait_until_due(origin + config.duration)
             if pending:
