@@ -195,7 +195,8 @@ It does not do network I/O, wait for capacity, or create a task per event. One w
 their final completion callbacks can still enqueue.
 
 - `sent` counts successful callback returns, not an independently verified durable delivery.
-- `failed` counts send exceptions and send deadlines; the worker continues with later events.
+- `failed` counts send exceptions, send deadlines, and cancelled futures awaited by the callback.
+  The worker continues with later events unless the worker itself is cancelled.
 - `dropped` counts overflow, events offered outside its active lifetime, and unsent events discarded
   when shutdown expires. Counted loss is intentional: these diagnostics are not a durable audit log.
 
