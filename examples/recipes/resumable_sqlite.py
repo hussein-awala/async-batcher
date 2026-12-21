@@ -196,8 +196,6 @@ async def import_jsonl(
     loop = asyncio.get_running_loop()
     source = await loop.run_in_executor(executor, Source.inspect, source_path)
     writer = CheckpointWriter(database, job_id, source)
-    offset, previous_rows = await loop.run_in_executor(executor, writer.initialize)
-    started = time.perf_counter()
     measurements = BatchMeasurements()
 
     async def records():
@@ -223,6 +221,10 @@ async def import_jsonl(
     )
     completed = 0
     async with batcher, aclosing(batcher.map(records(), max_pending=max_pending)) as results:
+        # Constructing the batcher and map validates both limits. Bind the job
+        # only after those checks and before the lazy source reads its offset.
+        offset, previous_rows = await loop.run_in_executor(executor, writer.initialize)
+        started = time.perf_counter()
         async for _ in results:
             completed += 1
     final_offset, processed_rows = await loop.run_in_executor(executor, writer.initialize)
