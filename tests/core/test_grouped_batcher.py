@@ -484,3 +484,42 @@ async def test_invalid_callback_future_is_observed_without_cancelling(callback):
             # The original owner can still inspect its failure.
             with pytest.raises(ValueError, match="borrowed failure"):
                 await borrowed
+
+
+@pytest.mark.asyncio
+async def test_group_shutdown_joins_child_restarted_by_an_owned_submission():
+    preparing = asyncio.Event()
+    release = asyncio.Event()
+    stopped = asyncio.Event()
+
+    class PreparingChild(AsyncBatcher):
+        async def process(self, item, **kwargs):
+            preparing.set()
+            await release.wait()
+            return await super().process(item, **kwargs)
+
+        async def process_batch(self, batch):
+            return batch
+
+        async def stop(self, *args, **kwargs):
+            await super().stop(*args, **kwargs)
+            stopped.set()
+
+    child = PreparingChild(max_batch_size=1)
+    grouped = GroupedBatcher(lambda key: child, group_key=str)
+    request = asyncio.create_task(grouped.process(1))
+    try:
+        await asyncio.wait_for(preparing.wait(), 1)
+        closing = asyncio.create_task(grouped.stop())
+        await asyncio.wait_for(stopped.wait(), 1)
+        assert not closing.done()
+        release.set()
+        assert await asyncio.wait_for(request, 1) == 1
+        await asyncio.wait_for(closing, 1)
+        assert grouped.pending_items == grouped.group_count == 0
+        assert not await child.is_running()
+    finally:
+        release.set()
+        await grouped.stop(force=True)
+        await child.stop(force=True)
+        await asyncio.gather(request, return_exceptions=True)
