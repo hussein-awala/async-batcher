@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="0b18688919bebd9e5a9aff1200aa8e93414712f7">
+    <meta name="documentation-source" content="6781f60ddb4bb1dc486bb0ed48cc4346431fe124">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0b18688919bebd9e5a9aff1200aa8e93414712f7"><code>0b18688919be</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/6781f60ddb4bb1dc486bb0ed48cc4346431fe124"><code>6781f60ddb4b</code></a>.
   
 
           </div>
@@ -2129,6 +2129,9 @@ but partial batches may wait for the collection delay before dispatching.</p>
 step as soon as it is observed, even if an earlier ordered result is still pending. This can
 omit successful results already buffered. A per-request <code>CancelledError</code> cancels iteration.
 Use <code>map_outcomes()</code> when ordinary item failures should be returned alongside successes.</p>
+<p>In the source checkout, a terminal request failure stops further source reads even while
+the consumer is paused. A read already in progress may complete, but its item is discarded.
+Previously submitted work can still run.</p>
 <p>When iteration finishes, fails, is cancelled during an iteration step, or is explicitly closed,
 map cancels and joins its own feeder/request tasks and closes the source iterator if it exposes
 <code>close()</code> or <code>aclose()</code>. It does not stop the shared batcher or cancel unrelated callers.
