@@ -76,6 +76,10 @@ for cleanup. A later forced call can escalate an ongoing graceful stop. Timeouts
 and cancellation of stop waiters leave shutdown running; await `stop()` again to
 join it. Running thread functions retain the core's cancellation limitations.
 
+If a child overrides `process()` to prepare an input asynchronously, a pending call
+can restart its dispatcher after the first child stop. The source checkout drains
+that dispatcher before releasing the group.
+
 The async context manager drains on exit, including after a body exception, and
 does not suppress that exception. Nested entry is rejected. Unlike an individual
 batcher, a stopped group manager cannot restart: create a new manager. Factories

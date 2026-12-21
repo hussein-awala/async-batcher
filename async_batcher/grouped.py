@@ -148,6 +148,10 @@ class GroupedBatcher(Generic[K, T, S]):
         await group.batcher.stop()
         if group.pending:
             await asyncio.gather(*group.pending, return_exceptions=True)
+            # A custom process() may await preparation before calling the
+            # core. Such an owned request can restart a child after stop().
+            if await group.batcher.is_running():
+                await group.batcher.stop()
         if self._groups.get(group.key) is group:
             del self._groups[group.key]
 
