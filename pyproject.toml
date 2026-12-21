@@ -35,7 +35,7 @@ scylla = ["scylla-driver>=3.29.13,<4"]
 keras = ["keras>=3.15.1,<4", "pygments>=2.20,<3"]
 sklearn = ["scikit-learn>=1.9.1,<2"]
 sqlalchemy = ["sqlalchemy[asyncio]>=2.0.10,<3"]
-pinecone = ["pinecone>=10.3,<11"]
+pinecone = ["pinecone>=10.3,<12"]
 mongodb = ["pymongo>=4.19,<5"]
 
 [dependency-groups]
@@ -64,10 +64,10 @@ lint = [
     "pre-commit>=4.7,<5",
     "virtualenv>=21.14.9,<22",
     "filelock>=4.2.1,<5",
-    "ruff==0.17.4",
+    "ruff==0.17.8",
 ]
 typing = ["types-aioboto3[dynamodb]>=15.5,<16"]
-typecheck = ["mypy==2.4.1"]
+typecheck = ["mypy==2.5.0"]
 
 [tool.uv]
 required-version = ">=0.13.7"
