@@ -21,6 +21,7 @@ from examples.recipes.support import (
     BatchMeasurements,
     Document,
     JSONLRecordError,
+    check_sqlite_output,
     decode_jsonl,
     valid_document_id,
 )
@@ -130,6 +131,7 @@ class CheckpointWriter:
 
     def initialize(self) -> tuple[int, int]:
         self.source.check()
+        check_sqlite_output(self.source.path, self.database)
         with closing(self._connect()) as connection, connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(

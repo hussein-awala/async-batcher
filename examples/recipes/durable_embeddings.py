@@ -23,6 +23,7 @@ from examples.recipes.embedding_vectors import (
     validated_vector,
 )
 from examples.recipes.resumable_sqlite import Source, read_chunk
+from examples.recipes.support import check_sqlite_output
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,7 @@ class Spool:
             raise
 
     def initialize(self, source: Source):
+        check_sqlite_output(source.path, self.database)
         with closing(self.connect()) as connection, connection:
             connection.executescript(
                 "CREATE TABLE IF NOT EXISTS embedding_jobs (job_id TEXT PRIMARY KEY, "
@@ -295,6 +297,7 @@ def main():
     parser.add_argument("--sink", required=True, type=Path)
     parser.add_argument("--job-id", required=True)
     args = parser.parse_args()
+    check_sqlite_output(args.input, args.sink)
     with ThreadPoolExecutor(max_workers=2) as executor:
         report = asyncio.run(demo(args, executor))
     print(json.dumps(report, indent=2))

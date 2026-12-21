@@ -15,7 +15,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 from async_batcher import AsyncBatcher
-from examples.recipes.support import BatchMeasurements, Document, demo_documents, read_jsonl
+from examples.recipes.support import (
+    BatchMeasurements,
+    Document,
+    check_sqlite_output,
+    demo_documents,
+    read_jsonl,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterable, Iterable
@@ -170,6 +176,8 @@ def main():
     args = parser.parse_args()
     if args.rows < 0:
         parser.error("--rows must be nonnegative")
+    if args.input:
+        check_sqlite_output(args.input, args.database)
     source = read_jsonl(args.input) if args.input else demo_documents(args.rows)
     report = asyncio.run(
         demo(source, args.database, max_pending=args.max_pending, batch_size=args.batch_size)
