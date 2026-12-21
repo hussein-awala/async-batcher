@@ -155,6 +155,8 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                 tables_keys[item.table_name] = key_names
             key = self._item_key(item.table_name, item.key, tables_keys[item.table_name])
             if key not in indexed_items:
+                if len(indexed_items) == 100:
+                    raise ValueError("DynamoDB BatchGetItem accepts at most 100 distinct keys")
                 request_items[item.table_name]["Keys"].append(item.key)
                 indexed_items[key] = []
             indexed_items[key].append(ind)
