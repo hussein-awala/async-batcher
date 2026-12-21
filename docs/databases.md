@@ -73,6 +73,8 @@ SQLAlchemy's mapped ORM insert behavior can omit explicit `None` values on colum
 it does not always mean SQL NULL. Core `Table` inserts preserve explicit `None` as NULL.
 
 Updates require a mapped ORM class and every primary-key value in each input dictionary.
+For a composite key such as `(tenant, id)`, include both fields on every row. If SQLAlchemy
+rejects an incomplete key, the other updates in the same transaction also roll back.
 Core `Table` updates and UPDATE RETURNING are rejected. Each successful update returns `None`;
 the adapter does not expose per-item matched-row counts. Driver or commit errors fail the batch.
 See SQLAlchemy's [bulk DML contracts](https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html).
