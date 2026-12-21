@@ -383,3 +383,108 @@ async def test_refused_exporter_startup_closes_the_sender_and_allows_retry():
         exporter.observe(event)
     assert sent == [event]
     assert exporter.sent == 1
+
+
+async def assert_rejected_thread_processor(processor):
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        async with thread_groups(processor, group_key=str, executor=pool, batch_size=1) as groups:
+            with pytest.raises(TypeError, match="synchronous"):
+                await groups.process("tenant")
+        assert pool.submit(lambda: "open").result(timeout=2) == "open"
+
+
+def test_thread_groups_leave_a_scheduled_coroutine_with_its_owner_on_another_loop():
+    async def work():
+        return ["finished"]
+
+    with asyncio.Runner() as runner:
+        loop = runner.get_loop()
+        result = work()
+        owner = loop.create_task(result)
+        # Keep the owning loop paused until the worker has rejected the result.
+        asyncio.run(assert_rejected_thread_processor(lambda key, rows: result))
+        assert loop.run_until_complete(owner) == ["finished"]
+
+
+@pytest.mark.asyncio
+async def test_thread_groups_leave_a_suspended_coroutine_with_its_owner():
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def work():
+        started.set()
+        await release.wait()
+        return ["finished"]
+
+    result = work()
+    owner = asyncio.create_task(result)
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        await assert_rejected_thread_processor(lambda key, rows: result)
+    finally:
+        release.set()
+        assert await asyncio.wait_for(owner, 2) == ["finished"]
+
+
+@pytest.mark.asyncio
+async def test_thread_groups_observe_late_future_errors_on_the_owner_loop():
+    observed = asyncio.Event()
+
+    class Borrowed(asyncio.Future):
+        def add_done_callback(self, callback, **kwargs):
+            assert asyncio.get_running_loop() is self.get_loop()
+            super().add_done_callback(callback, **kwargs)
+
+        def exception(self):
+            observed.set()
+            return super().exception()
+
+    result = Borrowed()
+    await assert_rejected_thread_processor(lambda key, rows: result)
+    assert not result.done()
+    result.set_exception(RuntimeError("late failure"))
+    try:
+        await asyncio.wait_for(observed.wait(), 2)
+    finally:
+        with pytest.raises(RuntimeError, match="late failure"):
+            await result
+
+
+@pytest.mark.asyncio
+async def test_thread_groups_still_reject_a_future_from_a_closed_loop():
+    loop = asyncio.new_event_loop()
+    try:
+        result = loop.create_future()
+        result.set_result(["done"])
+    finally:
+        loop.close()
+    await assert_rejected_thread_processor(lambda key, rows: result)
+    assert result.result() == ["done"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wrapped", [False, True])
+async def test_thread_groups_cannot_run_awaitable_work_outside_the_shared_pool(wrapped):
+    calls, coroutines = [], []
+
+    async def backend(key, rows):
+        calls.append(key)
+        return rows
+
+    def wrapper(key, rows):
+        result = backend(key, rows)
+        coroutines.append(result)
+        return result
+
+    if wrapped:
+        try:
+            await assert_rejected_thread_processor(wrapper)
+            assert inspect.getcoroutinestate(coroutines[0]) == inspect.CORO_CREATED
+        finally:
+            for coroutine in coroutines:
+                coroutine.close()
+    else:
+        with ThreadPoolExecutor(max_workers=1) as pool, pytest.raises(TypeError, match="synchronous"):
+            thread_groups(backend, group_key=str, executor=pool)
+    assert calls == []
+    if wrapped:
+        assert inspect.getcoroutinestate(coroutines[0]) == inspect.CORO_CLOSED

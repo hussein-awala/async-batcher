@@ -155,8 +155,14 @@ inside the backend section, not the number of waiting producer tasks or per-grou
 Each child queue here holds at most 64 waiting items and `max_groups` bounds children. A semaphore
 is a concurrency limit, not a rate limiter. It does not itself implement fairness between tenants.
 
-For synchronous processors, share a bounded **caller-owned executor** instead. Keep its context
-outside `asyncio.run`, so its actual threads join before the surrounding client resources close:
+For synchronous processors, share a bounded **caller-owned executor**. The thread recipe rejects
+awaitable results because the pool cannot limit work that runs later on the event loop. Use
+`async_groups` for that work. `thread_groups` rejects async processors at construction.
+If a synchronous wrapper returns a coroutine, the recipe rejects it and leaves cleanup
+to its owner. A task on another loop may already own the coroutine before its first step.
+The recipe observes late failures from returned asyncio futures without cancelling them.
+Keep the executor outside `asyncio.run` so its threads join before the surrounding client
+resources close.
 
 ```python
 import asyncio
