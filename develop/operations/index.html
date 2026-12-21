@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="6d3baebaa818b011f13b9c284de87ac342dedf2f">
+    <meta name="documentation-source" content="af4fbbe2dee135c0573cba7dbe4a989978d30d25">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/6d3baebaa818b011f13b9c284de87ac342dedf2f"><code>6d3baebaa818</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/af4fbbe2dee135c0573cba7dbe4a989978d30d25"><code>af4fbbe2dee1</code></a>.
   
 
           </div>
@@ -2081,7 +2081,7 @@
 
 
 <h1 id="deadlines-shared-capacity-and-telemetry">Deadlines, shared capacity, and telemetry<a class="headerlink" href="#deadlines-shared-capacity-and-telemetry" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/6d3baebaa818b011f13b9c284de87ac342dedf2f/examples/recipes/operations.py">operational helpers</a> are application recipes in the
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/af4fbbe2dee135c0573cba7dbe4a989978d30d25/examples/recipes/operations.py">operational helpers</a> are application recipes in the
 repository, outside the installed package. They use the standard library and core contracts.
 Set up the matching <a href="../installation/#run-the-repository-recipes">recipe checkout</a>, then run the examples with
 <code>uv run --no-sync python</code> from its root.</p>
@@ -2172,7 +2172,7 @@ be running. Keep references to the batcher and its resources; retry <code>stop(f
 appropriate, or let the process supervisor enforce its separate termination policy. Do not
 silently reopen intake or close a client while surviving work still needs it.</p>
 <h2 id="apply-the-policy-to-http">Apply the policy to HTTP<a class="headerlink" href="#apply-the-policy-to-http" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/6d3baebaa818b011f13b9c284de87ac342dedf2f/examples/recipes/fastapi_app.py">FastAPI app</a> exposes separate response and shutdown settings:</p>
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/af4fbbe2dee135c0573cba7dbe4a989978d30d25/examples/recipes/fastapi_app.py">FastAPI app</a> exposes separate response and shutdown settings:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">examples.recipes.fastapi_app</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_app</span>
@@ -2280,7 +2280,8 @@ It does not do network I/O, wait for capacity, or create a task per event. One w
 their final completion callbacks can still enqueue.</p>
 <ul>
 <li><code>sent</code> counts successful callback returns, not an independently verified durable delivery.</li>
-<li><code>failed</code> counts send exceptions and send deadlines; the worker continues with later events.</li>
+<li><code>failed</code> counts send exceptions, send deadlines, and cancelled futures awaited by the callback.
+  The worker continues with later events unless the worker itself is cancelled.</li>
 <li><code>dropped</code> counts overflow, events offered outside its active lifetime, and unsent events discarded
   when shutdown expires. Counted loss is intentional: these diagnostics are not a durable audit log.</li>
 </ul>
