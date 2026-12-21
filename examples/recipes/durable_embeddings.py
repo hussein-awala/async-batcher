@@ -6,7 +6,6 @@ import argparse
 import asyncio
 import hashlib
 import json
-import math
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import aclosing, closing
@@ -21,6 +20,7 @@ from examples.recipes.embedding_vectors import (
     SQLiteVectorSink,
     VectorRecord,
     upsert_checked,
+    validated_vector,
 )
 from examples.recipes.resumable_sqlite import Source, read_chunk
 
@@ -51,15 +51,7 @@ def validated_vectors(rows, count, dimension):
     for row in rows:
         if not isinstance(row, list | tuple) or len(row) != dimension:
             raise ValueError("Embedding dimension does not match the job identity")
-        if any(isinstance(value, bool) or not isinstance(value, int | float) for value in row):
-            raise ValueError("Embeddings must contain finite numeric values")
-        try:
-            values = [float(value) for value in row]
-        except (ValueError, OverflowError):
-            raise ValueError("Embeddings must contain finite numeric values") from None
-        if not all(math.isfinite(value) for value in values):
-            raise ValueError("Embeddings must contain finite numeric values")
-        result.append(values)
+        result.append(validated_vector(row))
     return result
 
 

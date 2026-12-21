@@ -39,6 +39,20 @@ class VectorSink(Protocol):
         ...
 
 
+def validated_vector(row) -> list[float]:
+    if not isinstance(row, list | tuple) or not row:
+        raise ValueError("Embedding model must return nonempty vectors")
+    if any(isinstance(value, bool) or not isinstance(value, int | float) for value in row):
+        raise ValueError("Embeddings must contain finite numeric values")
+    try:
+        values = [float(value) for value in row]
+    except (ValueError, OverflowError):
+        raise ValueError("Embeddings must contain finite numeric values") from None
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("Embeddings must contain finite numeric values")
+    return values
+
+
 async def upsert_checked(sink: VectorSink, records: list[VectorRecord]) -> list[str]:
     # The sink may reorder or consume its input list while writing.
     expected = [record.id for record in records]
@@ -98,9 +112,7 @@ async def embed_and_store(
         vectors = await model.embed([document.text for document in documents])
         records = []
         for document, vector in zip(documents, vectors, strict=True):
-            if not vector or not all(math.isfinite(value) for value in vector):
-                raise ValueError("Embedding model must return nonempty finite vectors")
-            records.append(VectorRecord(document.id, vector))
+            records.append(VectorRecord(document.id, validated_vector(vector)))
         return records
 
     embedding_measurements = BatchMeasurements()
