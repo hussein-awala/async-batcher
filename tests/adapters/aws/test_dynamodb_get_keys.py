@@ -103,3 +103,26 @@ async def test_get_rejects_empty_keys_before_opening_resource(dynamodb_session):
     with pytest.raises(ValueError, match="at least one attribute"):
         await batcher.process_batch([GetItem(table_name="table", key={})])
     session.resource.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"table": [{"id": "a", "value": 1}, {"id": "a", "value": 2}]},
+        {"table": [{"id": "unexpected-key"}]},
+        {"other": [{"id": "a"}]},
+        {"table": [{"value": "missing key"}]},
+        {"table": [{"id": []}]},
+    ],
+)
+async def test_invalid_result_keys_cannot_overwrite_or_misroute_reads(dynamodb_session, reply):
+    session, resource = dynamodb_session
+    resource.batch_get_item.return_value = {"Responses": reply}
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    item = GetItem(table_name="table", key={"id": "a"})
+    with pytest.raises(ValueError, match="response key") as caught:
+        await batcher.process_batch([item, item])
+    assert "unexpected-key" not in str(caught.value)
+    resource.batch_get_item.assert_awaited_once()
+    session.resource.return_value.__aexit__.assert_awaited_once()

@@ -180,7 +180,12 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
             ):
                 for table, items in response.get("Responses", {}).items():
                     for item in items:
-                        key = self._item_key(table, item, tables_keys[table])
-                        for index in indexed_items[key]:
+                        try:
+                            key = self._item_key(table, item, tables_keys[table])
+                            # One service row satisfies every duplicate request exactly once.
+                            indexes = indexed_items.pop(key)
+                        except (KeyError, TypeError):
+                            raise ValueError("Invalid or duplicate DynamoDB response key") from None
+                        for index in indexes:
                             result[index] = item
             return result
