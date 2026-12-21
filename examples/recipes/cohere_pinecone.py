@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 import httpx2
 from async_batcher import AsyncBatcher
 from async_batcher.pinecone import AsyncPineconeUpsertBatcher
-from examples.recipes.support import BatchMeasurements, Document, read_jsonl
+from examples.recipes.support import BatchMeasurements, Document, read_jsonl, unique_json_fields
 from pinecone import AsyncIndex, Vector
 
 if TYPE_CHECKING:
@@ -51,6 +51,10 @@ def vector_cost(vector: Vector) -> int:
     return 32 * len(vector.values) + len(json.dumps(vector.id).encode()) + 128
 
 
+def _reject_json_constant(value: str):
+    raise ValueError(f"{value} is not a JSON number")
+
+
 class CohereEmbedder:
     def __init__(self, client: httpx2.AsyncClient, *, model: str, dimension: int):
         if not isinstance(model, str) or not model.strip():
@@ -82,7 +86,12 @@ class CohereEmbedder:
             },
         )
         response.raise_for_status()
-        payload = response.json()
+        try:
+            payload = response.json(
+                object_pairs_hook=unique_json_fields, parse_constant=_reject_json_constant
+            )
+        except (ValueError, RecursionError):
+            raise ValueError("Invalid or ambiguous Cohere JSON response") from None
         embeddings = payload.get("embeddings") if isinstance(payload, dict) else None
         rows = embeddings.get("float") if isinstance(embeddings, dict) else None
         if not isinstance(rows, list) or len(rows) != len(identifiers):

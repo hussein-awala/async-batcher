@@ -75,7 +75,7 @@ async def providers():
                         response = {"upsertedCount": len(payload["vectors"])}
                 else:
                     raise AssertionError(f"Unexpected provider request: {path}")
-                encoded = json.dumps(response).encode()
+                encoded = response if isinstance(response, bytes) else json.dumps(response).encode()
                 writer.write(
                     f"HTTP/1.1 {status}\r\nContent-Type: application/json\r\n"
                     f"Content-Length: {len(encoded)}\r\nConnection: close\r\n\r\n".encode()
@@ -525,3 +525,23 @@ async def test_duplicate_ids_in_one_embedding_request_never_reach_cohere(provide
         assert providers["requests"] == []
         assert (await embedder.embed([Document("same", "retry")]))[0].id == "same"
     assert [request[1] for request in providers["requests"]] == ["/v2/embed"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reply",
+    [
+        b'{"embeddings": null, "embeddings": {"float": [[1, 2, 3]]}}',
+        b'{"embeddings": {"float": [[4, 5, 6]], "float": [[1, 2, 3]]}}',
+        b'{"embeddings":',
+        b'{"embeddings":{"float":[[1,2,3]]},"metadata":NaN}',
+        b'{"embeddings":{"float":[[1,2,3]]},"metadata":Infinity}',
+        b'{"embeddings":{"float":[[1,2,3]]},"metadata":-Infinity}',
+    ],
+)
+async def test_ambiguous_or_incomplete_cohere_json_prevents_upsert(providers, reply):
+    providers["reply"] = reply
+    with pytest.raises(ValueError, match="Cohere"):
+        await pipeline(providers, [Document("one", "first")])
+    assert [r[1] for r in providers["requests"]] == ["/describe_index_stats", "/v2/embed"]
+    assert providers["stored"] == {}

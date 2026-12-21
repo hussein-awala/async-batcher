@@ -70,10 +70,11 @@ The [Cohere request](https://docs.cohere.com/v2/reference/embed) uses `texts`,
 
 The response must contain exactly one finite numeric vector per input, with the configured
 dimension. Every row is validated before any vector from that response is returned to storage.
-Malformed output fails that entire embedding dispatch. `CohereEmbedder.embed` captures the IDs
-in request order before sending the texts. Reordering the input list while awaiting the response
-cannot reassign vectors to different IDs. The write stage sends only IDs and values, without raw
-text metadata.
+Malformed JSON, duplicate response fields and nonstandard numeric constants such as
+`NaN` or `Infinity` anywhere in the response fail the entire embedding dispatch.
+`CohereEmbedder.embed` captures the IDs in request order before sending the texts. Reordering
+the input list while awaiting the response cannot reassign vectors to different IDs. The write
+stage sends only IDs and values, without raw text metadata.
 
 Two bounded maps each retain at most 64 submitted-but-unconsumed items by default. The JSONL
 reader adds one chunk of up to 32 lines, each at most 64 KiB. Embedding batches also have a
