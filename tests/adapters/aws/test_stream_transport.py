@@ -11,7 +11,7 @@ web = pytest.importorskip("aiohttp.web")
 
 from aiobotocore.config import AioConfig  # noqa: E402
 from async_batcher.aws.firehose import AsyncFirehoseBatcher  # noqa: E402
-from async_batcher.aws.kinesis import AsyncKinesisBatcher, KinesisRecord  # noqa: E402
+from async_batcher.aws.kinesis import AsyncKinesisBatcher, KinesisRecord, RecordBatchError  # noqa: E402
 from botocore.exceptions import ConnectionClosedError  # noqa: E402
 
 pytestmark = pytest.mark.asyncio
@@ -192,3 +192,35 @@ async def test_error_message_without_code_cannot_confirm_a_write(service):
         assert isinstance(results[0], ValueError)
         assert results[1] == acknowledgement(service, "1")
         assert requests == [["0", "1"]]
+
+
+@pytest.mark.parametrize("service", ["kinesis", "firehose"])
+async def test_lost_retry_reply_preserves_both_success_and_permanent_rejection(service):
+    retryable = (
+        "ProvisionedThroughputExceededException" if service == "kinesis" else "ServiceUnavailableException"
+    )
+
+    async def reply(request, values, attempt):
+        if attempt == 1:
+            return response(
+                service,
+                [
+                    acknowledgement(service, values[0]),
+                    {"ErrorCode": retryable, "ErrorMessage": "retry"},
+                    {"ErrorCode": "InvalidArgumentException", "ErrorMessage": "invalid record"},
+                ],
+            )
+        request.transport.abort()
+        return web.Response()
+
+    async with transport(service, reply, max_batch_size=3) as (batcher, requests):
+        async with asyncio.timeout(10):
+            results = await asyncio.gather(
+                *(batcher.process(item) for item in inputs(service, 3)), return_exceptions=True
+            )
+        assert results[0] == acknowledgement(service, "0")
+        assert isinstance(results[1], ConnectionClosedError)
+        assert isinstance(results[2], RecordBatchError)
+        assert results[2].code == "InvalidArgumentException"
+        assert results[2].attempts == 1
+        assert requests == [["0", "1", "2"], ["1"]]
