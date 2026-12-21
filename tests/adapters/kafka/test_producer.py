@@ -492,3 +492,32 @@ async def test_cancelled_serializer_input_preserves_pending_and_later_records(pr
     assert [results[0].offset, results[2].offset] == [0, 1]
     assert len(deliveries) == 1
     assert [record.value for record in decoded(deliveries[0])] == [b"first", b"last"]
+
+
+@pytest.mark.asyncio
+async def test_cancelled_native_delivery_keeps_other_batches_in_the_same_partition(producer_factory, harness):
+    offsets = iter([40, None, 45])
+
+    def complete(message):
+        offset = next(offsets)
+        if offset is None:
+            message.future.cancel()
+        else:
+            message.done(offset, timestamp=-1)
+
+    producer, deliveries = producer_factory(max_batch_size=90, complete=complete)
+    batcher = harness.create(AsyncKafkaBatcher, producer=producer, max_batch_size=3, max_queue_time=1)
+    records = [
+        KafkaRecord(topic="events", partition=0, value=value * 15, timestamp_ms=timestamp)
+        for value, timestamp in [(b"a", 100), (b"b", 200), (b"c", 300)]
+    ]
+    async with asyncio.timeout(5):
+        results = await asyncio.gather(
+            *(batcher.process(record) for record in records), return_exceptions=True
+        )
+
+    assert isinstance(results[1], asyncio.CancelledError)
+    assert [(results[i].offset, results[i].timestamp) for i in (0, 2)] == [(40, 100), (45, 300)]
+    assert [message.record_count for message in deliveries] == [1, 1, 1]
+    assert [decoded(message)[0].value for message in deliveries] == [record.value for record in records]
+    assert batcher.stats().cancelled == 1
