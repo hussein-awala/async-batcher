@@ -101,7 +101,7 @@ class CoalescingBatcher(Generic[K, T, S]):
         self._waiters += 1
         try:
             key = self._key(item)
-            if inspect.isawaitable(key):
+            if inspect.isawaitable(key) or inspect.isasyncgen(key):
                 discard_callback_result(key)
                 raise TypeError("key must return a hashable key directly")
             hash(key)

@@ -5,7 +5,7 @@ import gc
 import inspect
 
 import pytest
-from async_batcher import AsyncBatcher, CoalescingBatcher, QueueFullException
+from async_batcher import AsyncBatcher, CoalescingBatcher, GroupedBatcher, QueueFullException
 
 from tests.core_helpers import GatedBatcher, wait_until
 
@@ -465,3 +465,33 @@ def test_async_generator_keys_cannot_silently_prevent_coalescing():
     for callback in (key, Key()):
         with pytest.raises(TypeError, match="synchronous"):
             CoalescingBatcher(batcher, key=callback)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("grouped", [False, True])
+async def test_synchronous_key_returning_a_borrowed_async_generator_is_rejected(harness, grouped):
+    async def labels():
+        yield "first"
+        yield "second"
+
+    borrowed = labels()
+
+    def key(item):
+        return borrowed if item == 1 else item
+
+    child = harness.create(max_batch_size=1)
+    if grouped:
+        wrapper = GroupedBatcher(lambda _: child, group_key=key, max_groups=1, max_pending_items=1)
+    else:
+        wrapper = CoalescingBatcher(child, key=key, max_keys=1, max_waiters=1)
+
+    try:
+        assert await anext(borrowed) == "first"
+        async with wrapper:
+            with pytest.raises(TypeError, match="hashable key directly"):
+                await wrapper.process(1)
+            assert child.stats().accepted == 0
+            assert await anext(borrowed) == "second"
+            assert await wrapper.process(2) == 4
+    finally:
+        await borrowed.aclose()
