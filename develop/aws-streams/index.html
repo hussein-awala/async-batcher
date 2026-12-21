@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="4ad7045973895bf599b3d0e9d85ce8592c6f6989">
+    <meta name="documentation-source" content="beddea257eadffb7c0480d6098d52d9d19c28d2d">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4ad7045973895bf599b3d0e9d85ce8592c6f6989"><code>4ad704597389</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/beddea257eadffb7c0480d6098d52d9d19c28d2d"><code>beddea257ead</code></a>.
   
 
           </div>
@@ -1931,8 +1931,10 @@ for Python requirements and release availability:</p>
 <p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.0'</span>
 </code></pre></div>
 These adapters accept an asynchronous client from
-aioboto3 or aiobotocore. You own the client: keep it open until the batcher has
-stopped. One batcher targets one stream.</p>
+aioboto3 or aiobotocore. The source checkout rejects a synchronous boto3 client at
+construction because a blocking call could send records before the await fails.
+You own the client and must keep it open until the batcher has stopped.
+One batcher targets one stream.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">aioboto3</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.aws.kinesis</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncKinesisBatcher</span><span class="p">,</span> <span class="n">KinesisRecord</span>
