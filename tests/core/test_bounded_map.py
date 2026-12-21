@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from contextlib import aclosing
 
 import pytest
@@ -456,3 +457,56 @@ async def test_failure_while_consumer_pauses_precedes_buffered_successes(harness
     assert batcher.stats().pending_items == 0
     batcher.release(9)
     assert await batcher.process(9) == 18
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["map", "map_outcomes"])
+@pytest.mark.parametrize("failure", ["feed", "request", "cancel_feed"])
+async def test_stream_startup_failure_closes_source_and_unstarted_coroutines(harness, method, failure):
+    class Source:
+        closed = False
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            return 1
+
+        def close(self):
+            self.closed = True
+
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    refused = []
+
+    def factory(loop, coroutine, **kwargs):
+        if coroutine.__name__ == failure:
+            refused.append(coroutine)
+            raise RuntimeError("task creation refused")
+        task = asyncio.Task(coroutine, loop=loop, **kwargs)
+        if failure == "cancel_feed" and coroutine.__name__ == "feed":
+            task.cancel()
+        return task
+
+    source = Source()
+    batcher = harness.create(max_batch_size=1)
+    stream = getattr(batcher, method)(source, max_pending=1)
+    try:
+        loop.set_task_factory(factory)
+        if failure == "cancel_feed":
+            with pytest.raises(asyncio.CancelledError):
+                async with asyncio.timeout(1):
+                    await anext(stream)
+        else:
+            with pytest.raises(RuntimeError, match="task creation refused"):
+                async with asyncio.timeout(1):
+                    await anext(stream)
+            assert len(refused) == 1
+            assert inspect.getcoroutinestate(refused[0]) == inspect.CORO_CLOSED
+    finally:
+        loop.set_task_factory(previous)
+        for coroutine in refused:
+            coroutine.close()
+    assert source.closed
+    assert batcher.stats().accepted == 0
+    assert await asyncio.wait_for(batcher.process(4), 1) == 8
