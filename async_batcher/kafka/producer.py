@@ -125,6 +125,8 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
             builder = self.producer.create_batch()
             pending = []
             for index, record, headers in records:
+                # append runs synchronously. A serializer can read a cancelled
+                # future without the partition worker itself being cancelled.
                 try:
                     metadata = builder.append(
                         timestamp=record.timestamp_ms,
@@ -132,7 +134,7 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
                         value=record.value,
                         headers=headers,
                     )
-                except Exception as error:
+                except (Exception, asyncio.CancelledError) as error:
                     results[index] = error
                     continue
                 if metadata is None:
@@ -146,7 +148,7 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
                             value=record.value,
                             headers=headers,
                         )
-                    except Exception as error:
+                    except (Exception, asyncio.CancelledError) as error:
                         results[index] = error
                         continue
                 if metadata is None:
