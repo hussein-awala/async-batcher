@@ -61,7 +61,7 @@ def document_cost(document: Document, *, include_id: bool = True) -> int:
     return len(document.text.encode("utf-8")) + (id_size if include_id else 0)
 
 
-def _unique_fields(pairs):
+def unique_json_fields(pairs):
     # The default JSON decoder silently keeps only the last value for each key.
     fields = dict(pairs)
     if len(fields) != len(pairs):
@@ -70,7 +70,7 @@ def _unique_fields(pairs):
 
 
 def decode_jsonl(line: bytes):
-    value = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_fields)
+    value = json.loads(line.decode("utf-8"), object_pairs_hook=unique_json_fields)
     # JSON escapes can produce lone surrogates even from entirely ASCII input.
     # Catch them before the document reaches SQLite or a model client.
     if isinstance(value, dict):
