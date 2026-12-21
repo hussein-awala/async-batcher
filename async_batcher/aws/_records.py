@@ -34,9 +34,9 @@ def validate_options(max_batch_size: int, max_retries: int, retry_jitter: bool =
 def _record_error(entry: Any, success_keys: tuple[str, ...]) -> ValueError | None:
     if not isinstance(entry, dict):
         return ValueError("record response must be a mapping")
-    if "ErrorCode" in entry:
+    if "ErrorCode" in entry or "ErrorMessage" in entry:
         if (
-            not isinstance(entry["ErrorCode"], str)
+            not isinstance(entry.get("ErrorCode"), str)
             or not entry["ErrorCode"]
             or not isinstance(entry.get("ErrorMessage", ""), str)
         ):

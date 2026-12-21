@@ -74,7 +74,8 @@ error codes, and cancellation behavior are unchanged. This follows AWS's
 Only explicitly rejected records with retryable service error codes are retried.
 A response with both acknowledgement fields and an error code is ambiguous. The batcher
 reports a `ValueError` for that record without retrying it. In the source checkout,
-when the response contains one entry per record, malformed entries leave neighboring
+the same rule applies if an acknowledgement includes an `ErrorMessage` without an
+`ErrorCode`. When the response contains one entry per record, malformed entries leave neighboring
 acknowledgements and retryable rejections intact. A response with the wrong number of
 entries fails all pending records in that request because their positions are uncertain.
 Successful records are never deliberately resent by the batcher. Exhausted or
