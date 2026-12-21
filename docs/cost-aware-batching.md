@@ -51,6 +51,8 @@ collection deadline expires, or graceful shutdown flushes it. Concurrent batches
 out of order, while each caller still receives its own result.
 
 Zero-cost items are valid. Use a count limit if they should not accumulate into a large batch.
+The source checkout converts integral item costs to Python integers before adding them so
+fixed-width counters cannot wrap and admit an oversized batch.
 Costs use normal Python numeric arithmetic: floating-point rounding can split a batch earlier
 than expected, so integer byte/token counts are preferable when available. This is an additive
 budget for submitted items, not automatic serialization sizing or a limit on total concurrent

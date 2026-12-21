@@ -316,3 +316,18 @@ async def test_force_stop_cancels_retained_item_after_it_moves_into_partial_coll
         assert batcher.batches == [[4], [6]]
     finally:
         await cleanup(batcher, tasks)
+
+
+@pytest.mark.asyncio
+async def test_fixed_width_integer_costs_cannot_wrap_past_the_budget():
+    class ByteCost(int):
+        # Model a fixed-width scalar without requiring a numerical library.
+        def __add__(self, other):
+            return ByteCost((int(self) + int(other)) % 256)
+
+        __radd__ = __add__
+
+    async with RecordingBatcher(max_batch_cost=250, item_cost=ByteCost, max_queue_time=0) as batcher:
+        values = [200, 100, 150]
+        assert await asyncio.gather(*(batcher.process(value) for value in values)) == values
+        assert batcher.batches == [[200], [100, 150]]
