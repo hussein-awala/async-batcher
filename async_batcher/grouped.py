@@ -137,7 +137,9 @@ class GroupedBatcher(Generic[K, T, S]):
     def _schedule_idle_close(self, group: _Group[K, T, S]) -> None:
         if not group.pending and not group.closing and not self._closed:
             group.idle_since = self._loop.time()
-            group.timer = self._loop.call_later(self.idle_timeout, self._close_idle, group)
+            group.timer = self._loop.call_later(
+                self.idle_timeout, self._close_idle, group, **group.batcher._context_options()
+            )
 
     async def _close_group(self, group: _Group[K, T, S]) -> None:
         # A failed custom stop must not release capacity while its work may
