@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="9104aaf8a5e6c2c6b0aa46842e9b6ef655c9b3f5">
+    <meta name="documentation-source" content="d4eb46e7f86046890c3752e2ed84fd47d1a8321c">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9104aaf8a5e6c2c6b0aa46842e9b6ef655c9b3f5"><code>9104aaf8a5e6</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d4eb46e7f86046890c3752e2ed84fd47d1a8321c"><code>d4eb46e7f860</code></a>.
   
 
           </div>
@@ -1966,6 +1966,8 @@ not schema-based document indexes. They batch upserts, fetches and deletes; simi
 queries and partial updates remain direct SDK operations.</p>
 <p>Each dispatch makes one native SDK call. <code>max_batch_size</code> defaults to 100 and must be
 between 1 and 1,000. All three batchers require IDs of 1–512 ASCII characters without NUL.
+Pass IDs and namespaces exactly as stored. The SDK handles URL encoding for fetches, so
+<code>a+b</code>, <code>a b</code> and <code>a%2Bb</code> identify three distinct vectors in both fetches and deletes.
 Upserts also have a <a href="https://docs.pinecone.io/reference/api/database-limits/operation-limits">2 MB request limit</a>;
 large vectors or metadata need a smaller batch size. SDK validation, size and service errors
 fail that dispatch, with no extra adapter retries or rollback. A short upsert count also
@@ -1982,7 +1984,7 @@ Cancelling one caller after an upsert was sent cannot retract its vector. Other 
 still wait for the shared acknowledgement, so avoid blindly resubmitting the cancelled write.
 The caller owns the index and must keep it open until every batcher using it has stopped.
 The adapters never create, enter, or close the index.</p>
-<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/9104aaf8a5e6c2c6b0aa46842e9b6ef655c9b3f5/CONTRIBUTING.md#adapter-tests">test setup</a>.</p>
+<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/d4eb46e7f86046890c3752e2ed84fd47d1a8321c/CONTRIBUTING.md#adapter-tests">test setup</a>.</p>
 
 
 
