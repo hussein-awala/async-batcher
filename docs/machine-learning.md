@@ -45,8 +45,9 @@ sample with consistent shape, not an already batched array. Multiple-input, ragg
 input structures require a custom `process_batch` implementation.
 
 Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
-retain their nested structure for each caller; every tensor leaf must have one row per input.
-A malformed output fails the entire batch.
+retain their nested structure for each caller. In the source checkout, a named tuple also
+keeps its field names, so callers can access prediction heads by name. Every tensor leaf
+must have one row per input. A malformed output fails the entire batch.
 
 Keras also supports TensorFlow and PyTorch; follow its [backend installation guide](https://keras.io/getting_started/)
 and validate your model on the chosen backend. Keras 2 is unsupported. Prefer the native `.keras`
