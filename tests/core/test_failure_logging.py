@@ -120,3 +120,40 @@ async def test_late_callable_cleanup_respects_log_policy(caplog, details):
     assert "Error closing a late callable result" in caplog.text
     assert (SECRET in caplog.text) is details
     assert bool(caplog.records[-1].exc_info) is details
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("details", [False, True])
+async def test_refused_idle_cleanup_obeys_log_policy_and_remains_retryable(caplog, details):
+    loop = asyncio.get_running_loop()
+    previous_factory = loop.get_task_factory()
+    previous_handler = loop.get_exception_handler()
+    refused = asyncio.Event()
+    unhandled = []
+
+    def refuse_cleanup(loop, coroutine, **kwargs):
+        if coroutine.__name__ == "_close_group":
+            refused.set()
+            raise RuntimeError(SECRET)
+        return asyncio.Task(coroutine, loop=loop, **kwargs)
+
+    async def echo(items):
+        return items
+
+    child = AsyncBatcher.from_callable(echo, max_batch_size=1)
+    grouped = GroupedBatcher(lambda key: child, group_key=str, idle_timeout=0, log_exceptions=details)
+    try:
+        loop.set_exception_handler(lambda loop, context: unhandled.append(context))
+        loop.set_task_factory(refuse_cleanup)
+        assert await grouped.process(1) == 1
+        await asyncio.wait_for(refused.wait(), 1)
+        assert grouped.group_count == 1
+        assert not unhandled
+        assert "Error stopping an idle batch group" in caplog.text
+        assert (SECRET in caplog.text) is details
+    finally:
+        loop.set_task_factory(previous_factory)
+        loop.set_exception_handler(previous_handler)
+        await asyncio.wait_for(grouped.stop(), 1)
+    assert grouped.group_count == 0
+    assert not await child.is_running()

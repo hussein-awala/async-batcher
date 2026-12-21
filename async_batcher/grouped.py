@@ -140,7 +140,7 @@ class GroupedBatcher(Generic[K, T, S]):
     def _schedule_idle_close(self, group: _Group[K, T, S]) -> None:
         if not group.pending and not group.closing and not self._closed:
             group.idle_since = self._loop.time()
-            group.timer = self._loop.call_later(self.idle_timeout, self._begin_close, group)
+            group.timer = self._loop.call_later(self.idle_timeout, self._close_idle, group)
 
     async def _close_group(self, group: _Group[K, T, S]) -> None:
         # A failed custom stop must not release capacity while its work may
@@ -159,11 +159,22 @@ class GroupedBatcher(Generic[K, T, S]):
     def _failed(task: asyncio.Task[None] | None) -> bool:
         return task is not None and task.done() and (task.cancelled() or task.exception() is not None)
 
+    def _log_cleanup_error(self, error: BaseException) -> None:
+        self.logger.error(
+            "Error stopping an idle batch group", exc_info=error if self._log_exceptions else None
+        )
+
+    def _close_idle(self, group: _Group[K, T, S]) -> None:
+        try:
+            self._begin_close(group)
+        except Exception as error:
+            # A timer has no waiting caller. Keep the group for a later retry
+            # and apply the same logging policy as a failed cleanup task.
+            self._log_cleanup_error(error)
+
     def _cleanup_done(self, task: asyncio.Task[None]) -> None:
         if not task.cancelled() and (error := task.exception()) is not None:
-            self.logger.error(
-                "Error stopping an idle batch group", exc_info=error if self._log_exceptions else None
-            )
+            self._log_cleanup_error(error)
 
     def _begin_close(self, group: _Group[K, T, S]) -> asyncio.Task[None]:
         if group.close_task is None or self._failed(group.close_task):
