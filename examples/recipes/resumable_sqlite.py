@@ -21,6 +21,7 @@ from examples.recipes.support import (
     BatchMeasurements,
     Document,
     JSONLRecordError,
+    check_reader_limits,
     check_sqlite_output,
     decode_jsonl,
     valid_document_id,
@@ -90,8 +91,7 @@ class Record:
 def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_bytes: int = 65536):
     if not 0 <= offset <= source.size:
         raise ValueError("Offset must be within the source")
-    if chunk_size < 1 or max_line_bytes < 1:
-        raise ValueError("Chunk size and line limit must be positive")
+    check_reader_limits(chunk_size, max_line_bytes)
     records = []
     with source.open_checked() as stream:
         stream.seek(offset)

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import sys
 import traceback
 
 import pytest
+from examples.recipes.rejected_import import read_rows
 from examples.recipes.resumable_sqlite import Source, read_chunk
 from examples.recipes.support import JSONLRecordError, read_jsonl
 
@@ -98,3 +100,29 @@ def test_sqlite_outputs_cannot_overwrite_the_jsonl_input(tmp_path, monkeypatch, 
     with pytest.raises(ValueError, match="JSONL input"):
         import_module(f"examples.recipes.{recipe}").main()
     assert source.read_bytes() == b""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("chunk_size", True),
+        ("chunk_size", 1.5),
+        ("chunk_size", 0),
+        ("max_line_bytes", True),
+        ("max_line_bytes", 1.5),
+        ("max_line_bytes", 0),
+        ("max_line_bytes", sys.maxsize),
+    ],
+)
+async def test_invalid_reader_limits_fail_before_opening_the_input(tmp_path, name, value):
+    path = tmp_path / "input.jsonl"
+    path.write_bytes(b'{"id":"a","text":"valid"}\n')
+    source = Source.inspect(path)
+    path.unlink()
+    options = {name: value}
+    with pytest.raises(ValueError, match=name):
+        await anext(read_jsonl(path, **options))
+    for reader in (read_chunk, read_rows):
+        with pytest.raises(ValueError, match=name):
+            reader(source, 0, **options)
