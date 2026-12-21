@@ -77,3 +77,41 @@ async def test_timed_stop_propagates_cancellation_as_shutdown_finishes(grouped):
             await stopping
     finally:
         await asyncio.wait_for(batcher.stop(), timeout=1)
+
+
+@pytest.mark.asyncio
+async def test_repeated_run_cancellation_does_not_interrupt_worker_cleanup(harness):
+    started = asyncio.Event()
+    cleaning = asyncio.Event()
+    release = asyncio.Event()
+    cleaned = asyncio.Event()
+
+    class Processor(RecordingBatcher):
+        async def process_batch(self, batch):
+            if batch == [1]:
+                started.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    cleaning.set()
+                    await release.wait()
+                    cleaned.set()
+            return await super().process_batch(batch)
+
+    batcher = harness.create(Processor, max_batch_size=1)
+    owner = harness.spawn(batcher.run())
+    try:
+        await asyncio.wait_for(batcher._is_running.wait(), 1)
+        request = harness.submit(batcher, 1)[0]
+        await asyncio.wait_for(started.wait(), 1)
+        owner.cancel()
+        await asyncio.wait_for(cleaning.wait(), 1)
+        owner.cancel()
+    finally:
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(asyncio.shield(owner), 1)
+    assert cleaned.is_set()
+    assert request.cancelled()
+    assert batcher.stats().state == "stopped"
+    assert await asyncio.wait_for(batcher.process(2), 1) == 4
