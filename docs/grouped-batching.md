@@ -40,6 +40,10 @@ callbacks must be synchronous and quick. Reusing a child across keys is rejected
 Groups isolate batches, not credentials or authorization; choose keys that fully
 capture compatibility requirements.
 
+In the source checkout, returning a future or task from a synchronous key, factory or
+item-cost callback rejects the submission. The batcher observes a late failure without
+cancelling the future or preventing its owner from awaiting it.
+
 ## Resource bounds
 
 `max_groups` is a positive integer (default 128). It counts children that are

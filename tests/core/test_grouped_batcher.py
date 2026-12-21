@@ -446,3 +446,41 @@ async def test_completed_child_frees_capacity_before_its_callback_runs(harness, 
             assert await grouped.process(2) == 2
             assert await first == 1
         assert grouped.pending_items == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("callback", ["factory", "group_key", "item_cost"])
+async def test_invalid_callback_future_is_observed_without_cancelling(callback):
+    observed = asyncio.Event()
+
+    class Borrowed(asyncio.Future):
+        def exception(self):
+            observed.set()
+            return super().exception()
+
+    borrowed = Borrowed()
+
+    def factory(key):
+        if callback == "factory":
+            return borrowed
+        if callback == "item_cost":
+            return AsyncBatcher.from_callable(
+                lambda items: items, max_batch_cost=1, item_cost=lambda _: borrowed
+            )
+        return echo_factory(key)
+
+    def group_key(item):
+        return borrowed if callback == "group_key" else item
+
+    async with GroupedBatcher(factory, group_key=group_key) as grouped:
+        with pytest.raises(ValueError if callback == "item_cost" else TypeError):
+            await grouped.process(1)
+        assert not borrowed.done()
+        assert grouped.pending_items == 0
+        borrowed.set_exception(ValueError("borrowed failure"))
+        try:
+            await asyncio.wait_for(observed.wait(), 1)
+        finally:
+            # The original owner can still inspect its failure.
+            with pytest.raises(ValueError, match="borrowed failure"):
+                await borrowed
