@@ -22,13 +22,16 @@ class ExampleApp:
 
         return register
 
+    def exception_handler(self, error):
+        return lambda handler: handler
+
     def post(self, path):
         return lambda handler: handler
 
 
 def shutdown_handler(monkeypatch, example):
     # Keep this lifecycle test independent of model backends and the web server.
-    monkeypatch.setitem(sys.modules, "fastapi", SimpleNamespace(FastAPI=ExampleApp, HTTPException=Exception))
+    monkeypatch.setitem(sys.modules, "fastapi", Mock(FastAPI=ExampleApp, HTTPException=Exception))
     monkeypatch.setitem(sys.modules, "pydantic", SimpleNamespace(BaseModel=object))
     monkeypatch.setitem(sys.modules, "keras", Mock())
     monkeypatch.setitem(sys.modules, "aioboto3", Mock())
