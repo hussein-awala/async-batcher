@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="48a854878ce4952c965b76a0c09fc69cd93aa7e9">
+    <meta name="documentation-source" content="76e1d72bb1c8f2090a33b5dfaa5ceb011cc6cf50">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/48a854878ce4952c965b76a0c09fc69cd93aa7e9"><code>48a854878ce4</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/76e1d72bb1c8f2090a33b5dfaa5ceb011cc6cf50"><code>76e1d72bb1c8</code></a>.
   
 
           </div>
@@ -2052,6 +2052,10 @@ sample per request. When sample shapes differ and NumPy cannot stack them, every
 that batch receives an error before prediction. The batcher can still process the next group
 of consistent samples. Pad variable-length samples to a common shape or implement a custom
 <code>process_batch</code> for ragged, multiple-input or other custom structures.</p>
+<p>Keras <code>predict</code> runs synchronously in an executor. In the source checkout, an async
+<code>predict</code> method fails the batch with <code>ValueError</code> before the adapter calls it.
+If a synchronous wrapper returns a coroutine, the adapter rejects the result and leaves
+cleanup to its owner. A task may already be scheduled to run that coroutine.</p>
 <p>Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
 retain their nested structure for each caller. In the source checkout, a named tuple also
 keeps its field names, so callers can access prediction heads by name. Every tensor leaf
@@ -2061,8 +2065,8 @@ and validate your model on the chosen backend. Keras 2 is unsupported. Prefer th
 model format for new models. The bundled legacy HDF5 example loads with <code>compile=False</code>, and
 its inference path is tested with JAX; custom layers and other backends need separate validation.
 See the <a href="https://keras.io/guides/migrating_to_keras_3/">Keras 3 migration guide</a>.</p>
-<p>Runnable application examples: <a href="https://github.com/hussein-awala/async-batcher/blob/48a854878ce4952c965b76a0c09fc69cd93aa7e9/examples/keras/README.md">FastAPI</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/48a854878ce4952c965b76a0c09fc69cd93aa7e9/examples/keras_with_grpc/README.md">gRPC</a>.</p>
+<p>Runnable application examples: <a href="https://github.com/hussein-awala/async-batcher/blob/76e1d72bb1c8f2090a33b5dfaa5ceb011cc6cf50/examples/keras/README.md">FastAPI</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/76e1d72bb1c8f2090a33b5dfaa5ceb011cc6cf50/examples/keras_with_grpc/README.md">gRPC</a>.</p>
 <h2 id="scikit-learn">scikit-learn<a class="headerlink" href="#scikit-learn" title="Permanent link">&para;</a></h2>
 <p>Install <code>python -m pip install 'async-batcher[sklearn]==0.3.0'</code>.
 Supply a fitted estimator with a <code>predict</code> method:</p>
