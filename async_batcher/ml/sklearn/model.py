@@ -56,7 +56,7 @@ class SklearnAsyncBatcher(AsyncBatcher):
         self.model = model
 
     def process_batch(self, batch):
-        if not batch:
+        if len(batch) == 0:
             return []
         if not hasattr(self.model, "predict"):
             raise AttributeError("Model does not have a predict method")

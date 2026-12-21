@@ -86,7 +86,10 @@ async def main():
 asyncio.run(main())
 ```
 
-Dense feature rows are passed as a batch. If any input is a SciPy sparse vector or single-row
+Dense feature rows are passed as a batch. In the source checkout, a direct `process_batch`
+call checks a dense NumPy batch by row count. A single zero-valued sample still produces
+a prediction, while zero rows skip the estimator.
+If any input is a SciPy sparse vector or single-row
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
 into that batch. The source checkout treats dense tuples such as `(1, 2)` as feature values
 even in a sparse batch. Each input must represent exactly one sample. Sparse predictions remain CSR
