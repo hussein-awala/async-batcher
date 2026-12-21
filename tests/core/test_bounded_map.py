@@ -510,3 +510,62 @@ async def test_stream_startup_failure_closes_source_and_unstarted_coroutines(har
     assert source.closed
     assert batcher.stats().accepted == 0
     assert await asyncio.wait_for(batcher.process(4), 1) == 8
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method,error", [("map", ValueError), ("map_outcomes", asyncio.CancelledError)])
+async def test_paused_stream_stops_feeding_after_terminal_failure(harness, method, error):
+    fail = asyncio.Event()
+    failed = asyncio.Event()
+    read_finished = asyncio.Event()
+    consumed = []
+
+    class FailingRequest(AsyncBatcher):
+        async def process(self, item, **kwargs):
+            if item == 2:
+                await fail.wait()
+                failed.set()
+                raise error()
+            return await super().process(item, **kwargs)
+
+        async def process_batch(self, batch):
+            return batch
+
+    async def source():
+        yield 1
+        yield 2
+        # The pending read completes after the failure while the consumer is paused.
+        await failed.wait()
+        read_finished.set()
+        for item in (3, 4):
+            consumed.append(item)
+            yield item
+
+    batcher = harness.create(FailingRequest, max_batch_size=1)
+    async with aclosing(getattr(batcher, method)(source(), max_pending=4)) as stream:
+        await asyncio.wait_for(anext(stream), 1)
+        fail.set()
+        await asyncio.wait_for(read_finished.wait(), 1)
+        with pytest.raises(error):
+            await asyncio.wait_for(anext(stream), 1)
+    assert consumed == [3]
+    assert batcher.stats().accepted == 1
+    assert await batcher.process(5) == 5
+
+
+@pytest.mark.asyncio
+async def test_eager_admission_failure_stops_before_reading_next_item(harness):
+    if not hasattr(asyncio, "eager_task_factory"):
+        pytest.skip("Requires Python 3.12+")
+    source = iter([2, 1])
+    batcher = harness.create(max_batch_cost=1, item_cost=lambda item: item)
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    try:
+        loop.set_task_factory(asyncio.eager_task_factory)
+        with pytest.raises(ValueError, match="exceeds max_batch_cost"):
+            await anext(batcher.map(source, max_pending=2))
+    finally:
+        loop.set_task_factory(previous)
+    assert list(source) == [1]
+    assert batcher.stats().accepted == 0

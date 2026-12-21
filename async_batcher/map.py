@@ -122,11 +122,15 @@ async def _map_items(submit, source, *, max_pending, ordered):
             # A slot covers source consumption, admission, processing, and
             # any completed result still waiting to be yielded.
             await capacity.acquire()
+            if failure is not None:
+                break
             try:
                 item = await anext(iterator) if asynchronous else next(iterator)
             except exhausted:
                 break
-            if closing:
+            # A pending source read can finish after a request failed while
+            # the consumer was paused. Do not start new work in that window.
+            if closing or failure is not None:
                 break
             task = start_task(request(index, item))
             index += 1
