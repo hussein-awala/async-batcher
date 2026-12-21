@@ -4,7 +4,7 @@
 [client.py](client.py) sends 1,000 concurrent requests to `localhost:50051`, each with ten random
 features, and prints one prediction per request. The demonstration uses an insecure local channel.
 On shutdown, the server stops accepting RPCs and waits up to 30 seconds for handlers before
-stopping the batcher.
+stopping the batcher. A failed or cancelled server start also runs both cleanup steps.
 
 Use Python 3.12 on a platform with a TensorFlow wheel. The requirements select TensorFlow 2.21+
 and Keras 3.15.1+; TensorFlow 2.21's [published wheels](https://pypi.org/project/tensorflow/2.21.0/#files)
