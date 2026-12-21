@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="8c8e099c9f87b2a2cec59ccbd016bb06c9e0c8ad">
+    <meta name="documentation-source" content="c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/8c8e099c9f87b2a2cec59ccbd016bb06c9e0c8ad"><code>8c8e099c9f87</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75"><code>c91e6cf49b6d</code></a>.
   
 
           </div>
@@ -2064,7 +2064,7 @@ dependencies; install an adapter extra only when you use that backend.</p>
 <h2 id="check-the-backend-contract-first">Check the backend contract first<a class="headerlink" href="#check-the-backend-contract-first" title="Permanent link">&para;</a></h2>
 <p>Batching helps when a bulk call amortizes network, transaction, or model overhead. A function that
 simply performs the same independent calls in sequence may add latency without reducing that work.
-Measure your own end-to-end latency and throughput; the included <a href="https://github.com/hussein-awala/async-batcher/blob/8c8e099c9f87b2a2cec59ccbd016bb06c9e0c8ad/BENCHMARK.md">benchmarks</a> do
+Measure your own end-to-end latency and throughput; the included <a href="https://github.com/hussein-awala/async-batcher/blob/c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75/BENCHMARK.md">benchmarks</a> do
 not predict a particular database or model's performance.</p>
 <p>Before choosing limits, identify:</p>
 <ul>
@@ -2074,7 +2074,7 @@ not predict a particular database or model's performance.</p>
 <li>Which effects can already have happened when a request fails or its caller is cancelled.</li>
 <li>Who owns the client, model, executor, and any durable replay/checkpoint state.</li>
 </ul>
-<p>Use a built-in <a href="https://github.com/hussein-awala/async-batcher/blob/8c8e099c9f87b2a2cec59ccbd016bb06c9e0c8ad/README.md#optional-adapters">adapter</a> when its operation and failure contract fit.
+<p>Use a built-in <a href="https://github.com/hussein-awala/async-batcher/blob/c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75/README.md#optional-adapters">adapter</a> when its operation and failure contract fit.
 Otherwise, wrap a bulk function with <a href="../functions/"><code>from_callable</code></a>, return one result per item,
 and use <a href="../bulk-processing/"><code>map</code></a> for bounded producers. A batcher does not make a backend
 transactional, enforce a request-rate limit, or persist queued work across a process crash.</p>
@@ -2114,6 +2114,9 @@ or interactive service before adding composition options.</p>
 <p>Keep <code>max_pending</code> large enough for the intended batch if latency allows. Smaller windows still
 work, but normally dispatch partial batches at the collection deadline. Queue and pending limits
 count items; they do not bound each item's size or all upstream HTTP handlers.</p>
+<p>In the source checkout, an idle dispatcher releases the previous batch's inputs and
+results after cleanup. Callers, processors, and context variables can still retain
+their own references. Avoid storing large payloads in long-lived contexts.</p>
 <p>Set a backend-safe count limit first. Add a conservative <a href="../cost-aware-batching/">cost budget</a>
 when item sizes vary, then choose finite queue/pending limits and backend concurrency. Observe
 <a href="../observability/">actual batch sizes and outcomes</a> before tuning. <code>max_queue_time</code> measures
