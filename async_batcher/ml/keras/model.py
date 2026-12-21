@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from typing import TYPE_CHECKING
 
 from async_batcher.batcher import AsyncBatcher
@@ -60,7 +61,13 @@ class KerasAsyncBatcher(AsyncBatcher):
 
         import numpy as np
 
-        predictions = self.model.predict(np.asarray(batch), batch_size=len(batch))
+        predict = self.model.predict
+        if inspect.iscoroutinefunction(predict) or inspect.iscoroutinefunction(predict.__call__):
+            raise ValueError("Keras predict must be synchronous")
+        predictions = predict(np.asarray(batch), batch_size=len(batch))
+        if inspect.iscoroutine(predictions):
+            # Even an unstarted coroutine can belong to a task scheduled on another loop.
+            raise ValueError("Keras predict must return synchronous outputs with a leading batch dimension")
         return self._split_predictions(predictions, len(batch))
 
     @classmethod

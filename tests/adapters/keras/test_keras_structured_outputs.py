@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import namedtuple
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -105,3 +105,50 @@ def test_prediction_heads_retain_names_in_nested_keras_outputs():
         assert isinstance(result["scores"], Heads)
         np.testing.assert_allclose(result["scores"].double, [2 * value])
         np.testing.assert_allclose(result["scores"].triple, [3 * value])
+
+
+@pytest.mark.asyncio
+async def test_async_predict_is_rejected_before_it_creates_a_coroutine_and_next_batch_recovers():
+    model = MagicMock()
+    model.predict = AsyncMock()
+    async with KerasAsyncBatcher(model=model, max_batch_size=2, max_queue_time=1) as batcher:
+        async with asyncio.timeout(5):
+            errors = await asyncio.gather(
+                batcher.process([1.0]), batcher.process([2.0]), return_exceptions=True
+            )
+            model.predict.assert_not_called()
+            assert all(isinstance(error, ValueError) and "synchronous" in str(error) for error in errors)
+
+            model.predict = MagicMock(return_value=np.asarray([[3.0], [4.0]]))
+            predictions = await asyncio.gather(batcher.process([3.0]), batcher.process([4.0]))
+            np.testing.assert_array_equal(predictions, [[3.0], [4.0]])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("suspended", [False, True], ids=["scheduled", "suspended"])
+async def test_sync_predict_returning_a_borrowed_coroutine_does_not_close_it(suspended):
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def prediction():
+        started.set()
+        await release.wait()
+        return "finished"
+
+    model = MagicMock()
+    coroutine = prediction()
+    model.predict.return_value = coroutine
+    batcher = KerasAsyncBatcher(model=model)
+    owner = asyncio.create_task(coroutine)
+    try:
+        async with asyncio.timeout(5):
+            if suspended:
+                await started.wait()
+            # Call directly so a newly scheduled owner cannot start before validation.
+            with pytest.raises(ValueError, match="synchronous"):
+                batcher.process_batch([[1.0]])
+            release.set()
+            assert await owner == "finished"
+    finally:
+        release.set()
+        await asyncio.gather(owner, return_exceptions=True)

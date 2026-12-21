@@ -46,6 +46,11 @@ that batch receives an error before prediction. The batcher can still process th
 of consistent samples. Pad variable-length samples to a common shape or implement a custom
 `process_batch` for ragged, multiple-input or other custom structures.
 
+Keras `predict` runs synchronously in an executor. In the source checkout, an async
+`predict` method fails the batch with `ValueError` before the adapter calls it.
+If a synchronous wrapper returns a coroutine, the adapter rejects the result and leaves
+cleanup to its owner. A task may already be scheduled to run that coroutine.
+
 Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
 retain their nested structure for each caller. In the source checkout, a named tuple also
 keeps its field names, so callers can access prediction heads by name. Every tensor leaf
