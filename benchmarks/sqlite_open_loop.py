@@ -285,8 +285,14 @@ async def trial(config, mode, profile, database):
         async with asyncio.timeout(config.duration + config.drain_timeout + 5):
             await writer.call(writer.initialize)
             batcher = strategy(mode, writer, config)
+
+            async def warmup(row):
+                identifier, _, _ = await batcher.process(row)
+                if identifier != row.identifier:
+                    raise RuntimeError("processor returned the wrong warmup request ID")
+
             pending = {
-                asyncio.create_task(batcher.process(Row(-index - 1, index % config.keys, payload)))
+                asyncio.create_task(warmup(Row(-index - 1, index % config.keys, payload)))
                 for index in range(config.warmup)
             }
             await asyncio.gather(*pending)

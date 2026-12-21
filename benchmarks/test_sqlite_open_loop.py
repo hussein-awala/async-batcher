@@ -170,6 +170,26 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                 finally:
                     await batcher.stop()
 
+    async def test_misrouted_warmup_stops_before_measured_writes(self):
+        original = SQLiteWriter.write
+        before = asyncio.all_tasks()
+        measured = []
+
+        def misroute(writer, rows):
+            results = original(writer, rows)
+            if rows[0].identifier < 0:
+                return [(identifier - 1, started, finished) for identifier, started, finished in results]
+            measured.append(rows)
+            return results
+
+        for mode in ("direct", "application", "library", "grouped"):
+            with self.subTest(mode=mode), patch.object(SQLiteWriter, "write", misroute):
+                with self.assertRaisesRegex(RuntimeError, "warmup"):
+                    await trial(self.config, mode, "burst", self.database)
+                self.assertEqual(measured, [])
+                self.assertEqual(asyncio.all_tasks(), before)
+            self.database.unlink()
+
     async def test_warmup_failure_closes_worker_connection_and_tasks(self):
         before = asyncio.all_tasks()
         for mode in ("direct", "application", "library", "grouped"):
