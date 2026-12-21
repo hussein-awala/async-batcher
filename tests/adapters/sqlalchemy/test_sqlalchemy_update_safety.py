@@ -62,3 +62,47 @@ async def test_orm_update_requires_and_uses_each_items_primary_key(database, inc
         assert rows == [(1, "changed" if include_primary_key else "One"), (2, "Two")]
     finally:
         mapper_registry.dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "invalid, error",
+    [
+        ({"id": 7, "name": "missing tenant"}, InvalidRequestError),
+        ({"tenant": "absent", "id": 7, "name": "missing row"}, StaleDataError),
+    ],
+)
+async def test_composite_key_update_rolls_back_peers_and_allows_reuse(database, invalid, error):
+    engine, _ = database
+    table = Table(
+        "tenant_records",
+        MetaData(),
+        Column("tenant", String, primary_key=True),
+        Column("id", Integer, primary_key=True),
+        Column("name", String),
+    )
+    async with engine.begin() as connection:
+        await connection.run_sync(table.create)
+        await connection.execute(
+            table.insert(), [{"tenant": tenant, "id": 7, "name": "original"} for tenant in ("a", "b")]
+        )
+
+    class Record:
+        pass
+
+    mapper_registry = registry()
+    mapper_registry.map_imperatively(Record, table)
+    try:
+        batcher = AsyncSqlalchemyWriteBatcher(model=Record, async_engine=engine, operation="update")
+        valid = {"tenant": "a", "id": 7, "name": "changed"}
+        rows = select(table).order_by(table.c.tenant)
+        with pytest.raises(error):
+            await batcher.process_batch([valid, invalid])
+        async with engine.connect() as connection:
+            assert (await connection.execute(rows)).all() == [("a", 7, "original"), ("b", 7, "original")]
+
+        assert await batcher.process_batch([valid]) is None
+        async with engine.connect() as connection:
+            assert (await connection.execute(rows)).all() == [("a", 7, "changed"), ("b", 7, "original")]
+    finally:
+        mapper_registry.dispose()
