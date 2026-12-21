@@ -53,6 +53,8 @@ async def test_diagnostics_keep_absolute_byte_offsets_across_chunks_and_no_final
         b'{"id":"\\udc00","text":"DO-NOT-LOG"}',
         b'{"id":"a","text":"DO-NOT-LOG\\ud800"}',
         b'{"id":"","text":"DO-NOT-LOG"}',
+        b'{"id":"a","\\u0069d":"b","text":"DO-NOT-LOG"}',
+        b'{"id":"a","text":"DO-NOT-LOG","text":"b"}',
         b'{"id":"\\u0000bad","text":"DO-NOT-LOG"}',
         b"[" * 2000 + b'"DO-NOT-LOG"',
     ],

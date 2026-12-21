@@ -169,6 +169,8 @@ def test_cli_reports_real_accepted_and_rejected_counts(tmp_path, monkeypatch, ca
         b'{"id":"\\udc00","text":"private"}\n',
         b'{"id":"bad","text":"\\ud800"}\n',
         b"[" * 2000 + b'"private"\n',
+        b'{"id":"a","id":"b","text":"private"}\n',
+        b'{"id":"a","text":"x","text":"private"}\n',
     ],
 )
 async def test_invalid_json_cannot_roll_back_neighboring_documents(tmp_path, bad):

@@ -18,6 +18,9 @@ fields, and lines above 64 KiB become one rejection each. An oversized line is d
 pieces through its real newline; its suffix is never treated as another record. Offsets are zero-based
 UTF-8 byte positions, including line endings. A final line need not end in a newline.
 
+Repeated field names in one object are classified as `invalid_utf8_or_json` so conflicting IDs
+or text cannot silently overwrite one another during decoding.
+
 A rejection stores `run_id`, starting/ending byte offsets, and one of `invalid_utf8_or_json`,
 `invalid_document_fields`, or `line_too_large`. It does not store the rejected payload or decoder
 exception. The run stores the source path and SHA-256 digest; valid documents retain their text.

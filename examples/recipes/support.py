@@ -47,8 +47,16 @@ def valid_document_id(value: object) -> bool:
     return isinstance(value, str) and bool(value) and "\x00" not in value
 
 
+def _unique_fields(pairs):
+    # The default JSON decoder silently keeps only the last value for each key.
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate JSON field")
+    return fields
+
+
 def decode_jsonl(line: bytes):
-    value = json.loads(line.decode("utf-8"))
+    value = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_fields)
     # JSON escapes can produce lone surrogates even from entirely ASCII input.
     # Catch them before the document reaches SQLite or a model client.
     if isinstance(value, dict):
