@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="e5e6db3f041b782a52ba3afcd0635f7bd2ee2107">
+    <meta name="documentation-source" content="43ab3e3107f752eb592dfb9213a3025fd7d26d02">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e5e6db3f041b782a52ba3afcd0635f7bd2ee2107"><code>e5e6db3f041b</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/43ab3e3107f752eb592dfb9213a3025fd7d26d02"><code>43ab3e3107f7</code></a>.
   
 
           </div>
@@ -2117,6 +2117,9 @@ for each key. It can return an adapter or use <code>from_callable()</code> as ab
 callbacks must be synchronous and quick. Reusing a child across keys is rejected.
 Groups isolate batches, not credentials or authorization; choose keys that fully
 capture compatibility requirements.</p>
+<p>In the source checkout, returning a future or task from a synchronous key, factory or
+item-cost callback rejects the submission. The batcher observes a late failure without
+cancelling the future or preventing its owner from awaiting it.</p>
 <h2 id="resource-bounds">Resource bounds<a class="headerlink" href="#resource-bounds" title="Permanent link">&para;</a></h2>
 <p><code>max_groups</code> is a positive integer (default 128). It counts children that are
 processing, idle, or still shutting down. When the cap is reached, the least
