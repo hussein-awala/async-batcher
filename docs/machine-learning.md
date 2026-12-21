@@ -87,8 +87,9 @@ Dense feature rows are passed as a batch. If any input is a SciPy sparse vector 
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
 into that batch. Each input must represent exactly one sample. Sparse predictions remain CSR
 rows with shape `(1, n_outputs)`; dense predictions follow the estimator's per-sample output shape.
-Missing `predict`, invalid shapes, and prediction errors fail the batch. Training and model
-mutation remain application responsibilities; finish them before submitting predictions.
+Missing `predict`, invalid shapes, and prediction errors fail the batch. In the source checkout,
+a bare `None` from `predict` also fails the batch. Individual predictions can still be `None`.
+Finish training and model changes before submitting predictions.
 
 Both prediction wrappers forward additional [core options](api.md), including
 `max_batch_cost`, `item_cost`, and `on_batch`. A cost function receives each original sample

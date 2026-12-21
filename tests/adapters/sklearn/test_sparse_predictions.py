@@ -112,3 +112,18 @@ def test_sparse_output_requires_a_sample_axis_even_when_lengths_match():
     model.predict.return_value = sparse.csr_array([0, 1])
     with pytest.raises(ValueError, match="2 predictions as rows of a sparse matrix"):
         SklearnAsyncBatcher(model=model).process_batch([[1, 2], [3, 4]])
+
+
+@pytest.mark.asyncio
+async def test_missing_predictions_fail_the_batch_and_preserve_explicit_none_labels():
+    model = Mock()
+    model.predict.side_effect = [None, [None, 1]]
+    async with SklearnAsyncBatcher(model=model, max_batch_size=2, max_queue_time=1) as batcher:
+        async with asyncio.timeout(5):
+            failures = await asyncio.gather(
+                batcher.process([1]), batcher.process([2]), return_exceptions=True
+            )
+            assert all(isinstance(error, ValueError) and "predict" in str(error) for error in failures)
+            assert await asyncio.gather(batcher.process([3]), batcher.process([4])) == [None, 1]
+    assert batcher.stats().failed == batcher.stats().succeeded == 2
+    assert model.predict.call_count == 2

@@ -75,6 +75,9 @@ class SklearnAsyncBatcher(AsyncBatcher):
                 rows.append(row)
             inputs = sparse.vstack(rows, format="csr")
         predictions = self.model.predict(inputs)
+        # Core batchers treat None as success for side-effect-only operations.
+        if predictions is None:
+            raise ValueError("predict must return one prediction per sample")
         if sparse.issparse(predictions):
             if predictions.ndim != 2 or predictions.shape[0] != len(batch):
                 raise ValueError(f"Expected {len(batch)} predictions as rows of a sparse matrix")
