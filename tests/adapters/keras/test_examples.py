@@ -15,8 +15,8 @@ np = pytest.importorskip("numpy")
 
 
 class ExampleApp:
-    def on_event(self, name):
-        return lambda handler: handler
+    def __init__(self, *, lifespan):
+        self.lifespan = lifespan
 
     def exception_handler(self, error):
         return lambda handler: handler
