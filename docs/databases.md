@@ -26,7 +26,9 @@ Disabling it can leave failed SQLite writes visible to the next user of the conn
 The adapter does not dispose the engine and does not join an application-owned transaction.
 In the source checkout, a deferred constraint error at commit rolls back the transaction
 before the connection returns to the pool. Callers receive the error even when each
-`INSERT RETURNING` statement produced a row.
+`INSERT RETURNING` statement produced a row. Cancelling one caller after its insert has
+executed does not roll back the shared transaction. Its row can still commit alongside
+the other rows, so check the outcome before submitting the insert again.
 
 This runnable example uses an in-memory SQLite database:
 
