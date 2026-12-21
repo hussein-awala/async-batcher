@@ -498,3 +498,19 @@ async def test_run_constructs_real_clients_and_closes_them_after_pipeline(
             assert headers[b"authorization"] == b"Bearer dummy-cohere"
         else:
             assert headers[b"api-key"] == b"dummy-pinecone"
+
+
+@pytest.mark.asyncio
+async def test_embed_keeps_original_ids_when_the_input_list_changes_in_flight(providers):
+    documents = [Document("one", "x"), Document("two", "longer")]
+
+    async def reorder_after_serialization(request):
+        documents.reverse()
+
+    async with clients(providers) as (client, _):
+        client.event_hooks["request"].append(reorder_after_serialization)
+        embedder = CohereEmbedder(client, model="chosen-v4", dimension=3)
+        vectors = await embedder.embed(documents)
+
+    assert providers["requests"][0][2]["texts"] == ["x", "longer"]
+    assert [(vector.id, vector.values[0]) for vector in vectors] == [("one", 1.0), ("two", 6.0)]
