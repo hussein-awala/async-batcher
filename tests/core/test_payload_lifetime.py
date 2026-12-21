@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import gc
+from contextvars import Context, ContextVar
 from weakref import ref
 
 import pytest
-from async_batcher import AsyncBatcher
+from async_batcher import AsyncBatcher, GroupedBatcher
 
 from tests.core_helpers import wait_until
 
@@ -95,3 +96,27 @@ async def test_slow_stream_does_not_keep_previously_yielded_payloads(method, ord
             release.set()
             with pytest.raises(StopAsyncIteration):
                 await asyncio.wait_for(next_item, 1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("grouped", [False, True])
+async def test_service_context_releases_first_caller_metadata_while_idle(grouped):
+    metadata = ContextVar("request_metadata", default=None)
+
+    async def process(batch):
+        assert metadata.get() is None
+        return batch
+
+    child = AsyncBatcher.from_callable(process, max_batch_size=1, processor_context=Context())
+    batcher = GroupedBatcher(lambda _: child, group_key=str, idle_timeout=3600) if grouped else child
+    async with batcher:
+        token = metadata.set(Payload())
+        try:
+            caller_data = ref(metadata.get())
+            assert await batcher.process(1) == 1
+        finally:
+            metadata.reset(token)
+        await asyncio.wait_for(batcher.flush(), 1)
+        gc.collect()
+        assert caller_data() is None
+        assert await child.is_running()

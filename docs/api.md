@@ -235,6 +235,8 @@ Pass `processor_context=contextvars.Context()` for an empty service context, or 
 context prepared during application startup for explicit service-level values. The
 batcher snapshots it at construction and copies it for each worker; changing the
 original context later or rebinding a value inside one worker does not affect another.
+In the source checkout, dispatcher completion callbacks and grouped idle timers also
+use the explicit service context to avoid retaining the initiating request's metadata.
 Context copies do not deep-copy their values; mutable objects remain caller-owned.
 Internal ancestry used to reject self-shutdown remains intact. Admission callbacks
 such as `item_cost` still execute in their caller's context.

@@ -4,7 +4,7 @@ import asyncio
 from contextvars import Context, ContextVar
 
 import pytest
-from async_batcher import AsyncBatcher
+from async_batcher import AsyncBatcher, GroupedBatcher
 
 from tests.core_helpers import wait_until
 
@@ -78,6 +78,35 @@ async def test_service_context_preserves_nested_shutdown_ancestry(harness):
     with pytest.raises(RuntimeError, match="stop.*process_batch"):
         await asyncio.wait_for(parent.process(1), timeout=1)
     assert not parent._stop.is_set()
+
+
+@pytest.mark.asyncio
+async def test_group_idle_cleanup_keeps_parent_guard_without_inheriting_request_context():
+    idle_started = asyncio.Event()
+
+    class Child(AsyncBatcher):
+        async def process_batch(self, batch):
+            return batch
+
+        async def stop(self, *args, **kwargs):
+            await super().stop(*args, **kwargs)
+            idle_started.set()
+            assert value.get() == "empty"
+            with pytest.raises(RuntimeError, match="flush.*process_batch"):
+                await parent.flush(timeout=1)
+
+    async def process(items):
+        value.set("request")
+        result = await grouped.process(items[0])
+        await idle_started.wait()
+        await grouped.stop()
+        return [result]
+
+    child = Child(max_batch_size=1, processor_context=Context())
+    grouped = GroupedBatcher(lambda _: child, group_key=str, idle_timeout=0)
+    async with AsyncBatcher.from_callable(process, max_batch_size=1) as parent:
+        assert await asyncio.wait_for(parent.process(1), 2) == 1
+        assert grouped.group_count == 0
 
 
 @pytest.mark.asyncio

@@ -266,6 +266,14 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             return {}
         return {"context": self._processor_context.copy()}
 
+    def _context_options(self):
+        # A cleanup callback can still be a descendant of a live processor.
+        # Keep the guard's weak references without copying request metadata.
+        options = self._task_options()
+        if "context" in options:
+            options["context"].run(_processing_ancestors.set, _processing_ancestors.get())
+        return options
+
     @staticmethod
     def _validate_cost(value, name, *, positive=False):
         valid = isinstance(value, Real) and not isinstance(value, bool)
@@ -415,7 +423,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         except BaseException:
             dispatcher.close()
             raise
-        self._current_task.add_done_callback(self._dispatcher_done)
+        # A long-lived done callback also captures context at registration.
+        self._current_task.add_done_callback(self._dispatcher_done, **self._context_options())
         return self._current_task
 
     def _dispatcher_done(self, dispatcher: asyncio.Task) -> None:
