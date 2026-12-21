@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import tempfile
+import threading
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -260,6 +261,26 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                     await trial(self.config, mode, "burst", self.database)
             self.database.unlink()
             self.assertEqual(asyncio.all_tasks(), before)
+
+    async def test_verification_consumes_rows_on_the_database_thread(self):
+        original = SQLiteWriter.contents
+        owner = None
+
+        def stream(writer):
+            nonlocal owner
+            owner = threading.get_ident()
+            rows = original(writer)
+
+            def read():
+                self.assertEqual(threading.get_ident(), owner)
+                yield from rows
+
+            return read()
+
+        with patch.object(SQLiteWriter, "contents", stream):
+            report = await trial(self.config, "direct", "burst", self.database)
+        self.assertNotEqual(owner, threading.get_ident())
+        self.assertEqual(report["persisted_rows_verified"], 8)
 
     async def test_persisted_row_mismatch_fails_instead_of_reporting_performance(self):
         with patch.object(SQLiteWriter, "contents", return_value=[]):
