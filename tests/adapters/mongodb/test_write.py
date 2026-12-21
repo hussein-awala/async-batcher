@@ -216,3 +216,42 @@ async def test_boolean_write_error_index_does_not_identify_a_failed_operation(cl
             await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
     assert raised.value is error
     bulk_write.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_caller_does_not_shift_ordered_write_errors(client):
+    started = asyncio.Event()
+    release = asyncio.Event()
+    operations = [InsertOne({"_id": index}, namespace="db.items") for index in range(3)]
+    inserted = InsertOneResult(0, True)
+
+    async def write(*args, **kwargs):
+        started.set()
+        await release.wait()
+        raise ClientBulkWriteException(
+            bulk_details(
+                insertResults={0: inserted}, writeErrors=[{"idx": 1, "code": 11000, "errmsg": "duplicate"}]
+            ),
+            verbose=True,
+        )
+
+    batcher = AsyncMongoDbWriteBatcher(client=client, max_batch_size=3, max_queue_time=1)
+    with patch.object(client, "bulk_write", AsyncMock(side_effect=write)) as bulk_write:
+        tasks = [asyncio.create_task(batcher.process(operation)) for operation in operations]
+        try:
+            async with asyncio.timeout(5):
+                await started.wait()
+                tasks[1].cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await tasks[1]
+                release.set()
+                assert await tasks[0] is inserted
+                with pytest.raises(MongoDbNotExecutedError) as skipped:
+                    await tasks[2]
+                assert skipped.value.index == 2
+                assert skipped.value.failed_index == 1
+                bulk_write.assert_awaited_once_with(operations, ordered=True, verbose_results=True)
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(*tasks, return_exceptions=True)
