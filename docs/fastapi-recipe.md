@@ -118,6 +118,10 @@ models/clients in lifespan before entering the batcher contexts, then close them
 finish. The example does not close a separately supplied model/client callable on the caller's behalf.
 Each SQLite operation owns and closes its own connection in its worker thread.
 
+Both batchers use an empty `contextvars.Context` for their workers. This keeps the first HTTP
+caller's request ID and other context variables out of later batches, including SQLite worker
+threads. Pass any required per-item metadata explicitly and authorize each request before admission.
+
 These limits and metrics apply **per application process**. Multiple Uvicorn workers create separate
 batchers, while SQLite still serializes database writes. Use the single-worker command above for the
 demo; choose a database and worker configuration appropriate to the deployment. The

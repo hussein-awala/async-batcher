@@ -7,6 +7,7 @@ import math
 import os
 import tempfile
 from contextlib import asynccontextmanager
+from contextvars import Context
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -112,6 +113,7 @@ def create_app(
             max_queue_size=queue_size,
             max_queue_time=max_queue_time,
             concurrency=1,
+            processor_context=Context(),
             on_batch=prediction_measurements.observe,
         )
         documents = AsyncBatcher.from_callable(
@@ -120,6 +122,7 @@ def create_app(
             max_queue_size=queue_size,
             max_queue_time=max_queue_time,
             concurrency=1,
+            processor_context=Context(),
             max_batch_cost=65536,
             item_cost=lambda document: len(document.id.encode()) + len(document.text.encode()),
             on_batch=document_measurements.observe,
