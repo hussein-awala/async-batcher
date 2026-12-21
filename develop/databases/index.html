@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="4d7addc98d39c851eb8bc977fd8111f92a8825a3">
+    <meta name="documentation-source" content="07b479961aaaa8cf3073905ccd27e118cbb206ca">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4d7addc98d39c851eb8bc977fd8111f92a8825a3"><code>4d7addc98d39</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/07b479961aaaa8cf3073905ccd27e118cbb206ca"><code>07b479961aaa</code></a>.
   
 
           </div>
@@ -2131,10 +2131,12 @@ valid operations can still execute. The source checkout also checks that require
 are mappings with string field names before selecting a connection. Other model/driver failures
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
 non-counter models; counter models use a COUNTER batch.</p>
-<p>The synchronous cqlengine <code>BatchQuery</code> runs in the core executor. You own its connection and
-cluster; keep them open through shutdown, including any synchronous work that continues after a
-forced stop. The adapter adds no retries. Scylla batches do not provide SQL transaction isolation
-or ordering for dependent writes; consult the driver's <a href="https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html">batch semantics</a>.</p>
+<p>The synchronous cqlengine <code>BatchQuery</code> runs in the <a href="../api/#synchronous-processors-and-executors">core executor</a>.
+A forced stop can cancel the caller while a write is still running. Keep the connection and
+cluster open until the write finishes. If you supply a thread pool, stop the batcher and
+wait for the pool to shut down before closing the connection. The adapter adds no retries.
+Scylla batches do not provide SQL transaction isolation or ordering for dependent writes.
+See the driver's <a href="https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html">batch semantics</a>.</p>
 <h2 id="mongodb">MongoDB<a class="headerlink" href="#mongodb" title="Permanent link">&para;</a></h2>
 <p>Install <code>python -m pip install 'async-batcher[mongodb]==0.3.0'</code> to use
 <code>AsyncMongoDbWriteBatcher</code> with <strong>PyMongo 4.19+ and MongoDB Server 8.0+</strong>. It uses PyMongo's
@@ -2182,7 +2184,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/4d7addc98d39c851eb8bc977fd8111f92a8825a3/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/07b479961aaaa8cf3073905ccd27e118cbb206ca/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
