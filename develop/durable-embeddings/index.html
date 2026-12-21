@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="223cd38e56d7f852378911c2de2027691589ed14">
+    <meta name="documentation-source" content="ac5efce1f8c0e1ed534f1fe34e0e04f7d4fb150d">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/223cd38e56d7f852378911c2de2027691589ed14"><code>223cd38e56d7</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ac5efce1f8c0e1ed534f1fe34e0e04f7d4fb150d"><code>ac5efce1f8c0</code></a>.
   
 
           </div>
@@ -2081,7 +2081,7 @@
 
 
 <h1 id="save-embeddings-before-delivering-vectors">Save embeddings before delivering vectors<a class="headerlink" href="#save-embeddings-before-delivering-vectors" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/223cd38e56d7f852378911c2de2027691589ed14/examples/recipes/durable_embeddings.py">durable handoff recipe</a> separates two operations:</p>
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ac5efce1f8c0e1ed534f1fe34e0e04f7d4fb150d/examples/recipes/durable_embeddings.py">durable handoff recipe</a> separates two operations:</p>
 <ol>
 <li>Read an immutable JSONL file, obtain embeddings, validate each entire model response, and commit
    the vectors to a local SQLite spool.</li>
@@ -2141,6 +2141,9 @@ have separate local rows; destinations can still conflict if those jobs use the 
 <li>Sink failure, lost response, or crash before the local acknowledgement update: vectors remain pending.
   Stage 2 may replay a write the sink already committed. Stable upserts converge; exactly-once delivery
   and a transaction spanning local/remote systems are not provided.</li>
+<li>If SQLite skips a spool insert, vector upsert or acknowledgement, that transaction rolls back.
+  Retry from the last committed stage. A committed upsert can be replayed after an acknowledgement
+  failure.</li>
 <li>Cancellation: map intake closes and accepted work drains. It can commit more vectors/acknowledgements
   than the caller observed. Keep clients open through drain, and join worker threads.</li>
 <li>Invalid model output: wrong counts, dimensions, nonnumeric or nonfinite values fail the entire
