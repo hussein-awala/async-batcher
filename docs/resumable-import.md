@@ -73,7 +73,8 @@ Their messages and normal traceback chains omit record contents and decoder exce
 Paths themselves can be sensitive; apply your application logging policy.
 
 Offsets count UTF-8 **bytes**, including line endings, so multibyte text and a final line without a
-newline resume correctly. Blank lines, invalid UTF-8/JSON, extra fields, and invalid IDs are rejected.
+newline resume correctly. Blank lines, invalid UTF-8/JSON, duplicate or extra fields, and
+invalid IDs are rejected.
 The reader buffers at most 32 records, each limited to 64 KiB including its newline, beyond the
 map's default 64 pending items. Parsing a later invalid line may discard that unsubmitted chunk;
 the saved checkpoint still identifies the last committed prefix. Reading ahead never advances it.
