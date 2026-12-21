@@ -126,3 +126,32 @@ async def test_invalid_result_keys_cannot_overwrite_or_misroute_reads(dynamodb_s
     assert "unexpected-key" not in str(caught.value)
     resource.batch_get_item.assert_awaited_once()
     session.resource.return_value.__aexit__.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "empty", ["", b"", bytearray(), get_module.Binary(b"")], ids=["string", "bytes", "bytearray", "binary"]
+)
+async def test_empty_sort_key_rejects_the_read_before_opening_a_resource(dynamodb_session, empty):
+    session, resource = dynamodb_session
+    resource.batch_get_item.return_value = {"Responses": {}}
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    valid = "valid" if isinstance(empty, str) else b"valid"
+    with pytest.raises(ValueError, match="nonempty"):
+        await batcher.process_batch(
+            [
+                GetItem(table_name="table", key={"id": 0, "sort": valid}),
+                GetItem(table_name="table", key={"id": 0, "sort": empty}),
+            ]
+        )
+    session.resource.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_zero_and_single_space_are_valid_dynamodb_keys(dynamodb_session):
+    session, resource = dynamodb_session
+    key = {"id": 0, "sort": " "}
+    resource.batch_get_item.return_value = {"Responses": {"table": [key]}}
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    assert await batcher.process_batch([GetItem(table_name="table", key=key)]) == [key]
+    resource.batch_get_item.assert_awaited_once()
