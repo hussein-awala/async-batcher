@@ -111,10 +111,12 @@ are mappings with string field names before selecting a connection. Other model/
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
 non-counter models; counter models use a COUNTER batch.
 
-The synchronous cqlengine `BatchQuery` runs in the core executor. You own its connection and
-cluster; keep them open through shutdown, including any synchronous work that continues after a
-forced stop. The adapter adds no retries. Scylla batches do not provide SQL transaction isolation
-or ordering for dependent writes; consult the driver's [batch semantics](https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html).
+The synchronous cqlengine `BatchQuery` runs in the [core executor](api.md#synchronous-processors-and-executors).
+A forced stop can cancel the caller while a write is still running. Keep the connection and
+cluster open until the write finishes. If you supply a thread pool, stop the batcher and
+wait for the pool to shut down before closing the connection. The adapter adds no retries.
+Scylla batches do not provide SQL transaction isolation or ordering for dependent writes.
+See the driver's [batch semantics](https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html).
 
 ## MongoDB
 

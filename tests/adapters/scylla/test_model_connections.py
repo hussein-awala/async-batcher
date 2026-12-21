@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
@@ -105,3 +108,42 @@ def test_invalid_write_arguments_do_not_discard_valid_neighbors(invalid):
     query = execute.call_args.args[0]
     assert query.count("INSERT INTO") == 2
     assert "DELETE" not in query and "UPDATE" not in query
+
+
+@pytest.mark.asyncio
+async def test_forced_stop_can_return_before_a_scylla_write_finishes():
+    loop = asyncio.get_running_loop()
+    started = asyncio.Event()
+    release = threading.Event()
+    completed = []
+
+    def execute(*args, **kwargs):
+        loop.call_soon_threadsafe(started.set)
+        if not release.wait(timeout=10):
+            raise TimeoutError("Scylla write was never released")
+        completed.append((threading.get_ident(), kwargs["connection"]))
+        return []
+
+    with (
+        patch("cassandra.cqlengine.query.conn.execute", side_effect=execute) as write,
+        ThreadPoolExecutor(max_workers=1) as executor,
+    ):
+        batcher = scylla_module.AsyncScyllaDbWriteBatcher(executor=executor, max_batch_size=1)
+        request = asyncio.create_task(batcher.process(make_operation(ArchiveRecord, "INSERT")))
+        try:
+            async with asyncio.timeout(5):
+                await started.wait()
+                await batcher.stop(force=True)
+                with pytest.raises(asyncio.CancelledError):
+                    await request
+                assert completed == []
+
+                # A second job on this single worker runs after the original write.
+                release.set()
+                worker_id = await loop.run_in_executor(executor, threading.get_ident)
+                assert completed == [(worker_id, "archive")]
+                write.assert_called_once()
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(request, return_exceptions=True)
