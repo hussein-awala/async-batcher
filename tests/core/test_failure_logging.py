@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 
 import pytest
 from async_batcher import AsyncBatcher, GroupedBatcher
@@ -81,3 +82,41 @@ def test_invalid_logging_policy_is_rejected(value):
         AsyncBatcher.from_callable(lambda batch: batch, log_exceptions=value)
     with pytest.raises(TypeError, match="log_exceptions"):
         GroupedBatcher(lambda key: None, group_key=lambda item: item, log_exceptions=value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("details", [False, True])
+async def test_late_callable_cleanup_respects_log_policy(caplog, details):
+    started = threading.Event()
+    release = threading.Event()
+    closed = asyncio.Event()
+
+    class BrokenCleanup:
+        def __await__(self):
+            raise AssertionError("late result must not be started")
+
+        def close(self):
+            closed.set()
+            raise ValueError(SECRET)
+
+    def process(items):
+        started.set()
+        assert release.wait(5)
+        return BrokenCleanup()
+
+    batcher = AsyncBatcher.from_callable(process, max_batch_size=1, log_exceptions=details)
+    request = asyncio.create_task(batcher.process(1))
+    try:
+        await wait_until(started.is_set)
+        await asyncio.wait_for(batcher.stop(force=True), 1)
+        with pytest.raises(asyncio.CancelledError):
+            await request
+    finally:
+        release.set()
+        await batcher.stop(force=True)
+        await asyncio.gather(request, return_exceptions=True)
+
+    await asyncio.wait_for(closed.wait(), 1)
+    assert "Error closing a late callable result" in caplog.text
+    assert (SECRET in caplog.text) is details
+    assert bool(caplog.records[-1].exc_info) is details
