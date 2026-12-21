@@ -159,3 +159,24 @@ def test_cli_reports_real_accepted_and_rejected_counts(tmp_path, monkeypatch, ca
         "rejected_records": 1,
     }
     assert saved(database)[1] == [("ok", "x")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'{"id":"\\udc00","text":"private"}\n',
+        b'{"id":"bad","text":"\\ud800"}\n',
+        b"[" * 2000 + b'"private"\n',
+    ],
+)
+async def test_invalid_json_cannot_roll_back_neighboring_documents(tmp_path, bad):
+    good = b'{"id":"ok","text":"\\ud83c\\udf0e"}'
+    path = source_file(tmp_path, bad + good)
+    database = tmp_path / "rows.sqlite"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        report = await import_file(path, database, "run", executor=pool)
+    assert report == {"run_id": "run", "accepted_records": 1, "rejected_records": 1}
+    rows, documents = saved(database)
+    assert documents == [("ok", "🌎")]
+    assert rows == [(0, len(bad), "invalid_utf8_or_json"), (len(bad), len(bad + good), None)]

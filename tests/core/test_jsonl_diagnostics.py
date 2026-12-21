@@ -43,3 +43,31 @@ async def test_diagnostics_keep_absolute_byte_offsets_across_chunks_and_no_final
     with pytest.raises(JSONLRecordError, match="must be strings") as caught:
         await anext(source)
     assert caught.value.offset == len(prefix)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resumable", [False, True])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'{"id":"\\udc00","text":"DO-NOT-LOG"}',
+        b'{"id":"a","text":"DO-NOT-LOG\\ud800"}',
+        b'{"id":"","text":"DO-NOT-LOG"}',
+        b"[" * 2000 + b'"DO-NOT-LOG"',
+    ],
+)
+async def test_invalid_document_fails_at_its_byte_offset_before_storage(tmp_path, resumable, bad):
+    path = tmp_path / "documents.jsonl"
+    prefix = '{"id":"one","text":"été 🌎"}\r\n'.encode()
+    path.write_bytes(prefix + bad)
+    with pytest.raises(JSONLRecordError) as caught:
+        if resumable:
+            read_chunk(Source.inspect(path), 0)
+        else:
+            await anext(read_jsonl(path))
+    assert caught.value.offset == len(prefix)
+    assert caught.value.path == path
+    rendered = "".join(traceback.format_exception(caught.value))
+    assert "DO-NOT-LOG" not in rendered
+    assert "UnicodeEncodeError" not in rendered
+    assert "RecursionError" not in rendered

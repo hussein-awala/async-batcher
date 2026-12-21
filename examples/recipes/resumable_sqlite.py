@@ -17,7 +17,7 @@ from functools import partial
 from pathlib import Path
 
 from async_batcher import AsyncBatcher
-from examples.recipes.support import BatchMeasurements, Document, JSONLRecordError
+from examples.recipes.support import BatchMeasurements, Document, JSONLRecordError, decode_jsonl
 
 
 class SourceChanged(ValueError):
@@ -87,8 +87,8 @@ def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_by
             if len(line) > max_line_bytes:
                 raise JSONLRecordError(source.path, start, "JSONL record exceeds the line limit")
             try:
-                value = json.loads(line.decode("utf-8"))
-            except (ValueError, UnicodeError):
+                value = decode_jsonl(line)
+            except (ValueError, RecursionError):
                 raise JSONLRecordError(source.path, start, "Invalid UTF-8 JSON record") from None
             if not isinstance(value, dict) or set(value) != {"id", "text"}:
                 raise JSONLRecordError(source.path, start, "Record must contain exactly id and text")

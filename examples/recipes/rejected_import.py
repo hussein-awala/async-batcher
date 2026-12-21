@@ -15,7 +15,7 @@ from pathlib import Path
 
 from async_batcher import AsyncBatcher
 from examples.recipes.resumable_sqlite import Source
-from examples.recipes.support import Document
+from examples.recipes.support import Document, decode_jsonl
 
 
 @dataclass(frozen=True)
@@ -50,8 +50,8 @@ def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_byt
                         break
             else:
                 try:
-                    value = json.loads(line.decode("utf-8"))
-                except (ValueError, UnicodeError):
+                    value = decode_jsonl(line)
+                except (ValueError, RecursionError):
                     reason = "invalid_utf8_or_json"
                 else:
                     if (
