@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from async_batcher import AsyncBatcher
+from async_batcher._tasks import start_task
 
 
 @dataclass(frozen=True)
@@ -178,24 +179,26 @@ async def trial(config, case, requests, executor=None, *, memory=False):
         raise RuntimeError("Memory trials require tracemalloc to be inactive")
     if memory:
         tracemalloc.start()
-    sampler = asyncio.create_task(sample_lag(config.lag_interval, lag, ready))
+    sampler = None
     tasks = []
     succeeded = False
     try:
+        sampler = start_task(sample_lag(config.lag_interval, lag, ready))
         await ready.wait()
         started = time.perf_counter()
-        tasks = [asyncio.create_task(worker()) for _ in range(min(requests, config.outstanding))]
+        for _ in range(min(requests, config.outstanding)):
+            tasks.append(start_task(worker()))
         async with asyncio.timeout(config.timeout):
             await asyncio.gather(*tasks)
         duration = time.perf_counter() - started
         peak = tracemalloc.get_traced_memory()[1] if memory else None
         succeeded = True
     finally:
-        sampler.cancel()
-        for task in tasks:
+        owned = [*tasks, sampler] if sampler is not None else tasks
+        for task in owned:
             if not task.done():
                 task.cancel()
-        await asyncio.gather(sampler, *tasks, return_exceptions=True)
+        await asyncio.gather(*owned, return_exceptions=True)
         try:
             if batcher is not None:
                 await batcher.stop(force=not succeeded)

@@ -105,6 +105,39 @@ class WorkloadTests(unittest.IsolatedAsyncioTestCase):
         for sample in samples:
             self.assertAlmostEqual(sample, 3.0)
 
+    async def test_refused_trial_task_closes_coroutines_and_stops_tracing(self):
+        for refusal in (1, 3):  # sampler, then a worker after its sibling started
+            with self.subTest(refusal=refusal):
+                await self.check_refusal(refusal)
+
+    async def check_refusal(self, refusal):
+        scheduled = []
+        rejected = []
+        create = asyncio.create_task
+
+        def schedule(coroutine):
+            if len(scheduled) + 1 == refusal:
+                rejected.append(coroutine)
+                raise RuntimeError("refused")
+            task = create(coroutine)
+            scheduled.append(task)
+            return task
+
+        try:
+            with patch("asyncio.create_task", side_effect=schedule):
+                with self.assertRaisesRegex(RuntimeError, "refused"):
+                    await trial(self.config, Case("async", 2, None), 12, memory=True)
+            self.assertFalse(tracemalloc.is_tracing())
+            self.assertIsNone(rejected[0].cr_frame)
+            self.assertTrue(all(task.done() for task in scheduled))
+        finally:
+            tracemalloc.stop()
+            for coroutine in rejected:
+                coroutine.close()
+            for task in scheduled:
+                task.cancel()
+            await asyncio.gather(*scheduled, return_exceptions=True)
+
     async def test_failure_does_not_leave_worker_or_sampler_tasks(self):
         before = set(asyncio.all_tasks())
         with patch.object(Operation, "asynchronous", side_effect=RuntimeError("operation failed")):
