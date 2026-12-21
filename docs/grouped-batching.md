@@ -77,8 +77,11 @@ direct `AsyncBatcher.process()` caller, which cancels its result future.
 
 `await grouped.stop()` permanently closes the manager, rejects new submissions,
 and drains all children. A custom child shutdown failure leaves its group tracked
-and keeps its capacity occupied; a later `stop()` can retry cleanup. `stop(force=True)` requests child cancellation and waits
-for cleanup. A later forced call can escalate an ongoing graceful stop. Timeouts
+and keeps its capacity occupied. A later `stop()` can retry cleanup. In the source
+checkout, if the loop refuses to schedule one child's close, the manager drains
+the other children before reporting the scheduling error.
+`stop(force=True)` requests child cancellation and waits for cleanup.
+A later forced call can escalate an ongoing graceful stop. Timeouts
 and cancellation of stop waiters leave shutdown running; await `stop()` again to
 join it. Running thread functions retain the core's cancellation limitations.
 

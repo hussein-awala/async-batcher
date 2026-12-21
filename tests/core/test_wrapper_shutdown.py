@@ -72,3 +72,39 @@ async def test_cancelled_drain_before_first_step_can_be_retried(harness):
     await asyncio.wait_for(joined.aclose(), 1)
     assert await request == 2
     assert joined.in_flight_keys == 0
+
+
+@pytest.mark.asyncio
+async def test_refusing_one_group_close_still_drains_all_schedulable_siblings():
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    failure = RuntimeError("second group cleanup refused")
+    scheduled = 0
+
+    def refuse_second_close(loop, coroutine, **kwargs):
+        nonlocal scheduled
+        if coroutine.__name__ == "_close_group":
+            scheduled += 1
+            if scheduled == 2:
+                raise failure
+        return asyncio.Task(coroutine, loop=loop, **kwargs)
+
+    async def echo(items):
+        return items
+
+    children = [AsyncBatcher.from_callable(echo, max_batch_size=1) for _ in range(3)]
+    manager = GroupedBatcher(children.__getitem__, group_key=int)
+    try:
+        for index in range(3):
+            assert await manager.process(index) == index
+        loop.set_task_factory(refuse_second_close)
+        with pytest.raises(RuntimeError, match="second group cleanup refused") as caught:
+            await asyncio.wait_for(manager.stop(), 1)
+        assert caught.value is failure
+        assert manager.group_count == 1
+        assert [await child.is_running() for child in children] == [False, True, False]
+    finally:
+        loop.set_task_factory(previous)
+        await asyncio.wait_for(manager.stop(), 1)
+    assert manager.group_count == 0
+    assert not await children[1].is_running()
