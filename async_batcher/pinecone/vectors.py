@@ -99,6 +99,8 @@ class AsyncPineconeFetchBatcher(_PineconeBatcher[str, Vector | None]):
         if not batch:
             return []
         response = await self.index.fetch(ids=self._unique_ids(batch), namespace=self.namespace)
+        if any(vector.id != identifier for identifier, vector in response.vectors.items()):
+            raise RuntimeError("Pinecone returned a vector ID that differs from its fetch key")
         return [response.vectors.get(identifier) for identifier in batch]
 
 
