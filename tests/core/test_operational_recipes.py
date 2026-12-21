@@ -269,3 +269,23 @@ def test_exporter_rejects_an_unbounded_queue_or_deadline():
         BoundedExporter(None, send_timeout=None)
     with pytest.raises(ValueError):
         BoundedExporter(None, drain_timeout=float("inf"))
+
+
+@pytest.mark.asyncio
+async def test_cancelled_send_future_does_not_stop_the_exporter():
+    cancelled = asyncio.get_running_loop().create_future()
+    cancelled.cancel()
+    attempts = []
+
+    async def send(event):
+        attempts.append(event)
+        if len(attempts) == 1:
+            await cancelled
+
+    first = BatchEvent(1, 1, 0, 0, 1, 0, 0)
+    second = BatchEvent(2, 2, 0, 0, 2, 0, 0)
+    async with BoundedExporter(send, max_events=2, drain_timeout=0.1) as exporter:
+        exporter.observe(first)
+        exporter.observe(second)
+    assert attempts == [first, second]
+    assert exporter.failed == 1 and exporter.sent == 1 and exporter.dropped == 0

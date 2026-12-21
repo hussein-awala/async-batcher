@@ -168,8 +168,11 @@ class BoundedExporter:
                     await self.send(event)
                 self.sent += 1
             except asyncio.CancelledError:
-                self.dropped += 1
-                raise
+                if asyncio.current_task().cancelling():
+                    self.dropped += 1
+                    raise
+                # A cancelled dependency affects only this send.
+                self.failed += 1
             except Exception:
                 self.failed += 1
             finally:
