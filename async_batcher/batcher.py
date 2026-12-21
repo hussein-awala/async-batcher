@@ -623,6 +623,12 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 raise ValueError(f"Expected to get {len(batch)} results, but got {len(results)}.")
         except Exception as error:
             self.logger.error("Error processing batch", exc_info=self._log_exceptions)
+            if isinstance(error, StopIteration):
+                # A collection can raise from __len__ or __iter__ before
+                # iteration begins. Futures cannot carry StopIteration.
+                wrapped = RuntimeError("Result validation raised StopIteration")
+                wrapped.__cause__ = error
+                error = wrapped
             for q_item in batch:
                 if not q_item.future.done():
                     q_item.future.set_exception(error)

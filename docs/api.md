@@ -82,7 +82,9 @@ The complete collection is validated before any request succeeds.
 | Return the wrong count or an invalid collection | The entire batch fails. |
 
 `StopIteration` results and a synchronous processor raising `StopIteration` become `RuntimeError`
-with the original exception as their cause. When inspecting partial outcomes, use
+with the original exception as their cause. In the source checkout, the same rule applies
+if a result collection raises `StopIteration` while reporting its length or creating its
+iterator. That validation error fails the entire batch. When inspecting partial outcomes, use
 `asyncio.gather(..., return_exceptions=True)` and handle the returned exceptions explicitly.
 Adapter failures can occur after external side effects; a failed batch is not an automatic rollback.
 

@@ -43,3 +43,30 @@ async def test_stop_iteration_does_not_strand_requests_or_fail_batch_peers(
     await asyncio.wait_for(batcher.stop(), timeout=1)
     assert not batcher._running_batches
     assert await asyncio.wait_for(batcher.process(3), timeout=1) == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["length", "iteration"])
+async def test_stop_iteration_from_result_validation_fails_the_batch_consistently(harness, stage):
+    failure = StopIteration("broken result collection")
+
+    class BrokenResults:
+        def __len__(self):
+            if stage == "length":
+                raise failure
+            return 2
+
+        def __iter__(self):
+            raise failure
+
+    class Processor(AsyncBatcher):
+        async def process_batch(self, batch):
+            return BrokenResults() if len(batch) == 2 else batch
+
+    batcher = harness.create(Processor, max_batch_size=2, max_queue_time=0)
+    requests = harness.submit(batcher, 1, 2)
+    first, second = await asyncio.wait_for(asyncio.gather(*requests, return_exceptions=True), 1)
+    assert isinstance(first, RuntimeError)
+    assert first is second
+    assert first.__cause__ is failure
+    assert await asyncio.wait_for(batcher.process(3), 1) == 3
