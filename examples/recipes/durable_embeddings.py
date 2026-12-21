@@ -65,6 +65,7 @@ class Spool:
             raise
 
     def initialize(self, source: Source):
+        source.check()
         check_sqlite_output(source.path, self.database)
         with closing(self.connect()) as connection, connection:
             connection.executescript(
@@ -85,6 +86,8 @@ class Spool:
             ).fetchone()
             if row != (self.configuration, source.sha256, source.size):
                 raise ValueError("Job identity or source contents changed; use the original job inputs")
+            # A source change while opening SQLite must roll back a new job binding.
+            source.check()
 
     def _check(self, connection):
         row = connection.execute(

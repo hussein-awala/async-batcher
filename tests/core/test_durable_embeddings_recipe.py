@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from examples.recipes.durable_embeddings import Identity, Spool, deliver_pending, stage_file
 from examples.recipes.embedding_vectors import SQLiteVectorSink
-from examples.recipes.resumable_sqlite import Source
+from examples.recipes.resumable_sqlite import Source, SourceChanged
 
 
 def source_file(tmp_path, rows=None):
@@ -452,3 +452,35 @@ with ThreadPoolExecutor(max_workers=2) as pool:
     assert result["acknowledged_vectors"] == 3 and result["pending_vectors"] == 0
     with closing(sqlite3.connect(sink.database)) as connection:
         assert connection.execute("SELECT COUNT(*) FROM vectors").fetchone() == (3,)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("when", ["before", "during"])
+async def test_changed_source_cannot_bind_an_empty_spool_to_a_stale_digest(tmp_path, monkeypatch, when):
+    path = source_file(tmp_path)
+    source = Source.inspect(path)
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    original_connect = spool.connect
+
+    def change_source():
+        source_file(tmp_path, [("new", "replacement")])
+
+    def connect():
+        change_source()
+        return original_connect()
+
+    with monkeypatch.context() as patch:
+        if when == "before":
+            change_source()
+        else:
+            patch.setattr(spool, "connect", connect)
+        with pytest.raises(SourceChanged):
+            spool.initialize(source)
+        if when == "before":
+            assert not spool.database.exists()
+
+    model = Model()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        report = await stage_file(path, spool, model, executor=pool)
+    assert model.texts == ["replacement"]
+    assert report["pending_vectors"] == 1

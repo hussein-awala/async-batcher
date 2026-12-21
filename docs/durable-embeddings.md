@@ -34,7 +34,9 @@ scans the source for identity/reuse checks but sends neither new model calls nor
 input type, vector dimension, and destination identity. Use a destination identifier that includes
 index/namespace/tenant as appropriate; never put credentials in it. Initialization binds the job to
 that complete configuration plus the immutable file's SHA-256 and byte length. A configuration or
-source mismatch fails before any embedding call. An identical source copy can use a different path.
+source mismatch fails before any embedding call. The spool rechecks the inspected file before
+opening SQLite and before committing the job. A change during initialization leaves a fresh job ID
+available for a new attempt. An identical source copy can use a different path.
 
 Each spool row also stores its source byte offset, document ID, text digest, validated vector, and
 acknowledgement state. There is no cross-job cache, eviction policy, or raw-text copy in the spool.
