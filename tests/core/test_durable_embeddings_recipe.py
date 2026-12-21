@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
@@ -39,6 +41,20 @@ class Model:
     async def embed(self, texts):
         self.texts.extend(texts)
         return [[float(len(text)), 1.0] for text in texts]
+
+
+def test_spool_counts_writes_from_one_shot_iterators(tmp_path):
+    from examples.recipes.resumable_sqlite import read_chunk
+
+    source = Source.inspect(source_file(tmp_path))
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    spool.initialize(source)
+    records = read_chunk(source, 0)
+    spool.save(iter(records), iter([[1.0, 2.0], [3.0, 4.0]]))
+    pending = spool.pending(-1, 2)
+    assert [record.id for _, record in pending] == ["a", "b"]
+    spool.acknowledge(offset for offset, _ in pending)
+    assert spool.counts() == {"persisted_embeddings": 2, "acknowledged_vectors": 2, "pending_vectors": 0}
 
 
 @pytest.mark.asyncio
@@ -342,3 +358,44 @@ async def test_sink_mutation_cannot_mark_unacknowledged_vectors_delivered(tmp_pa
         await deliver_pending(spool, RetrySink(), executor=pool)
     assert replayed == ["a"]
     assert spool.counts()["pending_vectors"] == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "target,trigger,persisted,stored",
+    [
+        ("spool", "INSERT ON embedding_spool WHEN NEW.document_id = 'b'", 0, 0),
+        ("sink", "INSERT ON vectors WHEN NEW.id = 'b'", 2, 0),
+        ("spool", "UPDATE ON embedding_spool WHEN NEW.document_id = 'b'", 2, 2),
+    ],
+)
+async def test_skipped_sqlite_writes_roll_back_the_affected_stage_and_allow_replay(
+    tmp_path, target, trigger, persisted, stored
+):
+    path = source_file(tmp_path)
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    spool.initialize(Source.inspect(path))
+    sink = SQLiteVectorSink(tmp_path / "sink.sqlite")
+    sink.initialize()
+    database = spool.database if target == "spool" else sink.database
+    with closing(sqlite3.connect(database)) as connection:
+        connection.execute(f"CREATE TRIGGER skip_row BEFORE {trigger} BEGIN SELECT RAISE(IGNORE); END")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        with pytest.raises(sqlite3.IntegrityError, match="skipped"):
+            await stage_file(path, spool, Model(), executor=pool)
+            await deliver_pending(spool, sink, executor=pool)
+        assert spool.counts() == {
+            "persisted_embeddings": persisted,
+            "acknowledged_vectors": 0,
+            "pending_vectors": persisted,
+        }
+        with closing(sqlite3.connect(sink.database)) as connection:
+            assert connection.execute("SELECT COUNT(*) FROM vectors").fetchone() == (stored,)
+        with closing(sqlite3.connect(database)) as connection:
+            connection.execute("DROP TRIGGER skip_row")
+        await stage_file(path, spool, Model(), executor=pool)
+        result = await deliver_pending(spool, sink, executor=pool)
+        assert result["acknowledged_vectors"] == 2
+    with closing(sqlite3.connect(sink.database)) as connection:
+        assert connection.execute("SELECT id FROM vectors ORDER BY id").fetchall() == [("a",), ("b",)]

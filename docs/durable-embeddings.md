@@ -74,6 +74,9 @@ have separate local rows; destinations can still conflict if those jobs use the 
 - Sink failure, lost response, or crash before the local acknowledgement update: vectors remain pending.
   Stage 2 may replay a write the sink already committed. Stable upserts converge; exactly-once delivery
   and a transaction spanning local/remote systems are not provided.
+- If SQLite skips a spool insert, vector upsert or acknowledgement, that transaction rolls back.
+  Retry from the last committed stage. A committed upsert can be replayed after an acknowledgement
+  failure.
 - Cancellation: map intake closes and accepted work drains. It can commit more vectors/acknowledgements
   than the caller observed. Keep clients open through drain, and join worker threads.
 - Invalid model output: wrong counts, dimensions, nonnumeric or nonfinite values fail the entire
