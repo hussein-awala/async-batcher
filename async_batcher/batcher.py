@@ -622,6 +622,15 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 )
             if results is None:
                 results = [None] * len(batch)
+            elif inspect.iscoroutine(results):
+                # An async processor can accidentally return a coroutine
+                # instead of awaiting it. Never drive this invalid result.
+                # A task may already own the coroutine before taking its first step.
+                if inspect.getcoroutinestate(results) == inspect.CORO_CREATED and not any(
+                    task.get_coro() is results for task in asyncio.all_tasks()
+                ):
+                    results.close()
+                raise TypeError("process_batch must return an ordered result collection, not a coroutine")
             elif isinstance(results, (Mapping, Set, str, bytes, bytearray)):
                 raise TypeError(
                     "process_batch must return an ordered result collection, not a mapping, set or text"
