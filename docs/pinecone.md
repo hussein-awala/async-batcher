@@ -66,6 +66,8 @@ in a subsequent fetch or query, and deletion success does not establish that an 
 Cancelling one caller after an upsert was sent cannot retract its vector. Other callers
 still wait for the shared acknowledgement, so avoid blindly resubmitting the cancelled write.
 The caller owns the index and must keep it open until every batcher using it has stopped.
+A forced stop cancels pending callers and releases the interrupted HTTP request. The shared
+index remains usable, but the write may already have reached the service.
 The adapters never create, enter, or close the index.
 
 

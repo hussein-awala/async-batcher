@@ -46,10 +46,12 @@ async def pinecone_server(upsert_gate):
             elif "rejected" in identifiers:
                 status, response = "400 Bad Request", {"code": 3, "message": "test rejection"}
             elif url.path == "/vectors/upsert":
-                if "held" in identifiers:
+                if "held" in identifiers or "interrupted" in identifiers:
                     received, release = upsert_gate
                     received.set()
                     await release.wait()
+                    if "interrupted" in identifiers:
+                        return
                 count = 1 if "partial" in identifiers else len(payload["vectors"])
                 status, response = "200 OK", {"upsertedCount": count}
             elif "mismatched" in identifiers:
@@ -294,3 +296,33 @@ async def test_concurrent_upsert_failure_does_not_cancel_an_earlier_dispatch(pin
         ["held", "first-peer"],
         ["rejected", "second-peer"],
     ]
+
+
+@pytest.mark.asyncio
+async def test_forced_stop_releases_the_only_connection_on_a_borrowed_index(pinecone_server, upsert_gate):
+    host, requests = pinecone_server
+    received, release = upsert_gate
+    async with sdk.AsyncIndex(
+        host=host, api_key="local-test-key", timeout=15, connection_pool_maxsize=1
+    ) as index:
+        batcher = AsyncPineconeUpsertBatcher(index=index, max_batch_size=2, max_queue_time=1)
+        tasks = [
+            asyncio.create_task(batcher.process(sdk.Vector(id=identifier, values=[1.0])))
+            for identifier in ("interrupted", "peer")
+        ]
+        try:
+            async with asyncio.timeout(10):
+                await received.wait()
+                await batcher.stop(force=True)
+                results = await asyncio.gather(*tasks, return_exceptions=True)
+                assert all(isinstance(error, asyncio.CancelledError) for error in results)
+
+                # The server is still holding the first request. Reuse requires a free pool slot.
+                await index.delete(ids=["other"])
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    assert [request[1] for request in requests] == ["/vectors/upsert", "/vectors/delete"]
+    assert requests[1][3]["ids"] == ["other"]
