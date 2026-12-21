@@ -424,7 +424,16 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         except BaseException:
             dispatcher.close()
             raise
+        self._current_task.add_done_callback(self._dispatcher_done)
         return self._current_task
+
+    def _dispatcher_done(self, dispatcher: asyncio.Task) -> None:
+        # Cancellation before the first step bypasses _run's cleanup, including
+        # on automatic startup. An old callback must never abort a restart.
+        if dispatcher is self._current_task and dispatcher.cancelled() and not self._force_stopped:
+            self._force_stopped = True
+            self._begin_shutdown()
+            self._cancel_pending()
 
     async def process(
         self,
@@ -535,11 +544,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 if deadline is None:
                     await self._queue_changed.wait()
                 else:
-                    remaining = deadline - loop.time()
-                    if remaining <= 0:
+                    if deadline <= loop.time():
                         break
                     try:
-                        await asyncio.wait_for(self._queue_changed.wait(), timeout=remaining)
+                        # Keep the wait in the dispatcher task so a simultaneous
+                        # wakeup cannot swallow external cancellation on 3.11.
+                        async with asyncio.timeout_at(deadline):
+                            await self._queue_changed.wait()
                     except TimeoutError:
                         break
             else:
@@ -720,17 +731,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         loop = self._get_loop()
         if self._current_task is not None:
             raise RuntimeError("Batcher already has a dispatcher")
-        dispatcher = self._start_dispatcher(loop)
-        try:
-            await dispatcher
-        finally:
-            # Cancellation before the dispatcher's first step cannot enter
-            # _run's cleanup. Its public owner must settle that lifecycle too.
-            # A completed older owner must not stop a subsequent restart.
-            if dispatcher is self._current_task and dispatcher.cancelled() and not self._force_stopped:
-                self._force_stopped = True
-                self._begin_shutdown()
-                self._cancel_pending()
+        await self._start_dispatcher(loop)
 
     async def _run(self):
         current_task = asyncio.current_task()
@@ -778,7 +779,6 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 finally:
                     if semaphore_acquired:
                         self._concurrency_semaphore.release()
-            # A ready queue event can consume cancellation inside wait_for().
             # Enforce forced shutdown even when the dispatcher exits normally.
             if self._force_stopped:
                 for task in self._running_batches.values():
