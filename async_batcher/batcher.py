@@ -88,7 +88,9 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
     """
 
     logger = logging.getLogger(__name__)
-    QueueItem = namedtuple("QueueItem", ["item", "future", "enqueued_at", "cost"], defaults=[0])
+    QueueItem = namedtuple(
+        "QueueItem", ["item", "future", "enqueued_at", "cost", "ancestors"], defaults=[0, ()]
+    )
 
     def __init__(
         self,
@@ -270,10 +272,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
     def _task_options(self):
         if self._processor_context is None:
             return {}
-        context = self._processor_context.copy()
-        # Service context must not erase nested-batcher shutdown ownership.
-        context.run(_processing_ancestors.set, _processing_ancestors.get())
-        return {"context": context}
+        return {"context": self._processor_context.copy()}
 
     @staticmethod
     def _validate_cost(value, name, *, positive=False):
@@ -508,7 +507,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         accepted_at = loop.time()
         self._pending_since[future] = accepted_at
         future.add_done_callback(self._request_done)
-        self._queue.put_nowait(self.QueueItem(item, future, accepted_at, cost))
+        self._queue.put_nowait(self.QueueItem(item, future, accepted_at, cost, _processing_ancestors.get()))
         self._accepted += 1
         self._work_sequences[future] = self._accepted
         self._queue_changed.set()
@@ -591,7 +590,10 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             return
         task = asyncio.current_task()
         self._processing_tasks.add(task)
-        context_token = _processing_ancestors.set((*_processing_ancestors.get(), ref(task)))
+        # A long-lived dispatcher can serve several parent processors in one
+        # batch. Keep their weak references without inheriting caller context.
+        parents = {parent for item in batch for parent in item.ancestors if parent() is not None}
+        context_token = _processing_ancestors.set((*parents, ref(task)))
         loop = asyncio.get_running_loop()
         started_at = loop.time()
         timing.started_at = started_at
