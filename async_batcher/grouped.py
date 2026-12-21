@@ -242,6 +242,7 @@ class GroupedBatcher(Generic[K, T, S]):
         """
         self._get_loop()
         self._check_open()
+        AsyncBatcher._validate_admission_options(wait_for_space, enqueue_timeout)
         if self.max_pending_items is not None and self._pending_items >= self.max_pending_items:
             raise QueueFullException("GroupedBatcher aggregate pending-item limit reached")
         self._pending_items += 1

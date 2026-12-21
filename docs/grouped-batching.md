@@ -124,7 +124,9 @@ descendants cannot flush their own manager because that would wait for themselve
 ## Bounded grouped streams and child admission
 
 `grouped.process(item, wait_for_space=True, enqueue_timeout=0.5)` forwards those admission
-options to the selected child. The timeout covers that child's queue admission only, not group
+options to the selected child. In the source checkout the manager checks both arguments before
+key lookup, so an invalid call cannot create a child or evict an idle one.
+The timeout covers that child's queue admission only, not group
 eviction or processing. By default a full child queue still raises `QueueFullException`. If all
 group slots are busy, a new key still raises `GroupLimitError` immediately even when waiting
 admission is enabled; this option does not create a queue of unbounded new groups.
