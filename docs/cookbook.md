@@ -127,7 +127,8 @@ without paid services. `--input /tmp/documents.jsonl` accepts the same file form
 
 Replace the two small protocols with application-owned clients:
 
-- `EmbeddingModel.embed(texts)` must return one nonempty finite vector per input text, in order.
+- `EmbeddingModel.embed(texts)` must return a list or tuple of nonempty finite vectors, one per text
+  in input order. The pipeline rejects sets and mappings before writing a batch.
 - `VectorSink.upsert(records)` must persist records and return their IDs in input order. Define
   partial failure and retry behavior in that implementation; the pipeline does not retry it.
 

@@ -59,6 +59,17 @@ def validated_vector(row) -> list[float]:
     return values
 
 
+def validated_vectors(rows, count, dimension=None):
+    if not isinstance(rows, list | tuple) or len(rows) != count:
+        raise ValueError("Model must return exactly one vector per input")
+    result = []
+    for row in rows:
+        if dimension is not None and (not isinstance(row, list | tuple) or len(row) != dimension):
+            raise ValueError("Embedding dimension does not match the job identity")
+        result.append(validated_vector(row))
+    return result
+
+
 async def upsert_checked(sink: VectorSink, records: list[VectorRecord]) -> list[str]:
     # The sink may reorder or consume its input list while writing.
     expected = [record.id for record in records]
@@ -115,11 +126,12 @@ async def embed_and_store(
     """Own the two batchers; the caller owns and closes model/sink clients."""
 
     async def embed(documents):
-        vectors = await model.embed([document.text for document in documents])
-        records = []
-        for document, vector in zip(documents, vectors, strict=True):
-            records.append(VectorRecord(document.id, validated_vector(vector)))
-        return records
+        vectors = validated_vectors(
+            await model.embed([document.text for document in documents]), len(documents)
+        )
+        return [
+            VectorRecord(document.id, vector) for document, vector in zip(documents, vectors, strict=True)
+        ]
 
     embedding_measurements = BatchMeasurements()
     write_measurements = BatchMeasurements()
