@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="6ba6f5e726e525af694bfb18df83bd49ac4dbe59">
+    <meta name="documentation-source" content="d65c2ad069856e79d68817ad695cccc1b1903aae">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/6ba6f5e726e525af694bfb18df83bd49ac4dbe59"><code>6ba6f5e726e5</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d65c2ad069856e79d68817ad695cccc1b1903aae"><code>d65c2ad06985</code></a>.
   
 
           </div>
@@ -2015,11 +2015,11 @@
 
 
 <h1 id="resume-a-jsonl-import-after-a-crash">Resume a JSONL import after a crash<a class="headerlink" href="#resume-a-jsonl-import-after-a-crash" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/6ba6f5e726e525af694bfb18df83bd49ac4dbe59/examples/recipes/resumable_sqlite.py">This runnable recipe</a> extends the
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/d65c2ad069856e79d68817ad695cccc1b1903aae/examples/recipes/resumable_sqlite.py">This runnable recipe</a> extends the
 <a href="../cookbook/#import-a-file-or-async-stream-into-sqlite">basic SQLite writer</a> with a durable checkpoint.
 It requires only the core package and Python's standard library. It does not change the library's
 batching API or turn an entire import into one transaction.</p>
-<p>Each JSONL line must contain exactly a nonempty string <code>id</code> and a string <code>text</code>:</p>
+<p>Each JSONL line must contain exactly a nonempty, NUL-free string <code>id</code> and a string <code>text</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"document-1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"First document"</span><span class="p">}</span>
 <span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"document-2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"été 🌎"</span><span class="p">}</span>
 </code></pre></div>
