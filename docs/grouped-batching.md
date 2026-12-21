@@ -48,7 +48,9 @@ cancelling the future or preventing its owner from awaiting it.
 
 `max_groups` is a positive integer (default 128). It counts children that are
 processing, idle, or still shutting down. When the cap is reached, the least
-recently idle group is stopped before its slot is reused. If every group has
+recently idle group is stopped before its slot is reused. The source checkout
+tracks the order in which children became idle even when several completions
+share a clock reading. If every group has
 outstanding work, `process()` raises `GroupLimitError`; it does not queue an
 unbounded number of new groups. Applications can wait and resubmit or reject.
 

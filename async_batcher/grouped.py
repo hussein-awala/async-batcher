@@ -31,7 +31,7 @@ class _Group(Generic[K, T, S]):
     key: K
     batcher: AsyncBatcher[T, S]
     pending: set[asyncio.Task[S]] = field(default_factory=set)
-    idle_since: float = 0
+    idle_order: int = 0
     timer: asyncio.TimerHandle | None = None
     closing: bool = False
     close_task: asyncio.Task[None] | None = None
@@ -89,6 +89,7 @@ class GroupedBatcher(Generic[K, T, S]):
         self.max_groups = max_groups
         self.max_pending_items = max_pending_items
         self._pending_items = 0
+        self._idle_sequence = 0
         self.idle_timeout = idle_timeout
         self._groups: dict[K, _Group[K, T, S]] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -136,7 +137,9 @@ class GroupedBatcher(Generic[K, T, S]):
 
     def _schedule_idle_close(self, group: _Group[K, T, S]) -> None:
         if not group.pending and not group.closing and not self._closed:
-            group.idle_since = self._loop.time()
+            # Several groups can become idle within one event-loop clock tick.
+            self._idle_sequence += 1
+            group.idle_order = self._idle_sequence
             group.timer = self._loop.call_later(
                 self.idle_timeout, self._close_idle, group, **group.batcher._context_options()
             )
@@ -206,7 +209,7 @@ class GroupedBatcher(Generic[K, T, S]):
             idle = [group for group in self._groups.values() if not group.pending]
             if not idle:
                 raise GroupLimitError("All batch groups are busy; wait or increase max_groups")
-            oldest = min(idle, key=lambda group: group.idle_since)
+            oldest = min(idle, key=lambda group: group.idle_order)
             await asyncio.shield(self._begin_close(oldest))
 
     def map(
