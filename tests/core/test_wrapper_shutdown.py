@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+from contextvars import Context
 
 import pytest
 from async_batcher import AsyncBatcher, CoalescingBatcher, GroupedBatcher
@@ -108,3 +109,37 @@ async def test_refusing_one_group_close_still_drains_all_schedulable_siblings():
         await asyncio.wait_for(manager.stop(), 1)
     assert manager.group_count == 0
     assert not await children[1].is_running()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation", ["stop", "flush", "aclose"])
+async def test_nested_wrappers_reject_waits_on_an_active_parent_with_isolated_contexts(operation):
+    async def parent(items):
+        return [await inner.process(items[0])]
+
+    async def child(items):
+        if items == [1]:
+            await asyncio.create_task(getattr(outer, operation)())
+        return items
+
+    def make(processor):
+        return AsyncBatcher.from_callable(processor, max_batch_size=1, processor_context=Context())
+
+    # Swap the order so both wrappers can be the ancestor at risk of
+    # waiting on a request that needs this child to return first.
+    borrowed = make(parent if operation == "aclose" else child)
+    shared = CoalescingBatcher(borrowed, key=int)
+    grouped_child = make(child if operation == "aclose" else parent)
+    grouped = GroupedBatcher(lambda _: grouped_child, group_key=lambda _: 0)
+    outer, inner = (shared, grouped) if operation == "aclose" else (grouped, shared)
+    try:
+        # Start the inner dispatcher outside the parent processor's context.
+        assert await asyncio.wait_for(inner.process(0), 1) == 0
+        with pytest.raises(RuntimeError, match=rf"{operation}\(\).*processor"):
+            await asyncio.wait_for(outer.process(1), 1)
+        assert await asyncio.wait_for(outer.process(2), 1) == 2
+        assert grouped.pending_items == shared.waiting_callers == shared.in_flight_keys == 0
+    finally:
+        async with asyncio.timeout(2):
+            await asyncio.gather(borrowed.stop(force=True), grouped.stop(force=True))
+            await shared.aclose()
