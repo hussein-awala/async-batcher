@@ -20,6 +20,7 @@ from examples.recipes.support import (
     Document,
     check_sqlite_output,
     demo_documents,
+    document_cost,
     read_jsonl,
 )
 
@@ -142,7 +143,7 @@ async def embed_and_store(
         max_batch_size=batch_size,
         max_queue_size=max_pending,
         max_batch_cost=65536,
-        item_cost=lambda document: len(document.text.encode()),
+        item_cost=partial(document_cost, include_id=False),
         max_queue_time=0.01,
         on_batch=embedding_measurements.observe,
     )

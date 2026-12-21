@@ -17,6 +17,7 @@ from examples.recipes.support import (
     Document,
     check_sqlite_output,
     demo_documents,
+    document_cost,
     read_jsonl,
 )
 
@@ -61,7 +62,7 @@ async def write_stream(
         writer.write,
         max_batch_size=batch_size,
         max_batch_cost=max_batch_cost,
-        item_cost=lambda document: len(document.id.encode()) + len(document.text.encode()),
+        item_cost=document_cost,
         max_queue_size=max_pending,
         max_queue_time=0.01,
         concurrency=1,

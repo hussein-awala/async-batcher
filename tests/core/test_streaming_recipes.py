@@ -279,3 +279,43 @@ async def test_pipeline_rejects_misrouted_sink_acknowledgements(identifiers):
     documents = [Document("a", "first"), Document("b", "second")]
     with pytest.raises(ValueError, match="acknowledge"):
         await embed_and_store(documents, DemoEmbeddingModel(), BadSink(), batch_size=2)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "document",
+    [
+        Document("", "text"),
+        Document("a\x00b", "text"),
+        Document("\ud800", "text"),
+        Document(123, "text"),
+        Document("ok", None),
+        Document("ok", "\ud800"),
+    ],
+)
+async def test_invalid_streamed_documents_fail_before_embedding_or_writing(tmp_path, document):
+    class UnexpectedModel:
+        async def embed(self, texts):
+            pytest.fail("Invalid documents must not reach the model")
+
+    database = tmp_path / "records.sqlite"
+    sink = SQLiteVectorSink(database)
+    sink.initialize()
+    with pytest.raises(ValueError):
+        await embed_and_store([document], UnexpectedModel(), sink, batch_size=1)
+    with pytest.raises(ValueError):
+        await write_stream([document], database, batch_size=1)
+    assert read_rows(database, "documents") == {}
+    assert read_rows(database, "vectors") == {}
+
+
+@pytest.mark.asyncio
+async def test_only_document_writes_charge_id_bytes_to_the_batch_budget(tmp_path):
+    document = Document("item", "é" * 32768)  # Exactly 64 KiB of UTF-8 text.
+    database = tmp_path / "records.sqlite"
+    with pytest.raises(ValueError, match="max_batch_cost"):
+        await write_stream([document], database)
+    assert read_rows(database, "documents") == {}
+    report = await embedding_vectors.demo([document], database)
+    assert report["completed_items"] == 1
+    assert list(read_rows(database, "vectors")) == ["item"]

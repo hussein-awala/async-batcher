@@ -53,6 +53,14 @@ def valid_document_id(value: object) -> bool:
     return isinstance(value, str) and bool(value) and "\x00" not in value
 
 
+def document_cost(document: Document, *, include_id: bool = True) -> int:
+    # Validate direct streams before admission, even when only text counts toward the budget.
+    if not valid_document_id(document.id) or not isinstance(document.text, str):
+        raise ValueError("Document needs a nonempty string id without NUL and string text")
+    id_size = len(document.id.encode("utf-8"))
+    return len(document.text.encode("utf-8")) + (id_size if include_id else 0)
+
+
 def _unique_fields(pairs):
     # The default JSON decoder silently keeps only the last value for each key.
     fields = dict(pairs)

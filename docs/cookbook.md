@@ -64,7 +64,9 @@ uv run --no-sync python -m examples.recipes.sqlite_stream \
 ```
 
 Each record must contain exactly one string `id` and one string `text`. Duplicate fields in a
-single record are rejected. IDs must be nonempty and contain no NUL.
+single record are rejected. IDs must be nonempty and contain no NUL. The SQLite and embedding
+pipelines also check these field types, ID rules and UTF-8 encoding for application-supplied
+`Document` objects before sending them to a writer or model.
 Repeated IDs update existing rows in input order, including across batches. Running the demo again updates
 the same IDs; use a fresh database path when comparing measurements from fresh imports.
 
