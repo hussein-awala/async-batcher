@@ -10,7 +10,7 @@ import os
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import aclosing, closing
+from contextlib import aclosing, closing, contextmanager
 from contextvars import Context
 from dataclasses import dataclass
 from functools import partial
@@ -67,6 +67,18 @@ class Source:
         if stamp != self.stamp:
             raise SourceChanged("Source changed during import; restore the original immutable file")
 
+    @contextmanager
+    def open_checked(self):
+        """Check both the source path and the specific handle used to read a chunk."""
+        self.check()
+        with self.path.open("rb") as stream:
+            if _stamp(os.fstat(stream.fileno())) != self.stamp:
+                raise SourceChanged("Source was replaced before reading")
+            yield stream
+            if _stamp(os.fstat(stream.fileno())) != self.stamp:
+                raise SourceChanged("Source changed while reading")
+        self.check()
+
 
 @dataclass(frozen=True)
 class Record:
@@ -80,11 +92,8 @@ def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_by
         raise ValueError("Offset must be within the source")
     if chunk_size < 1 or max_line_bytes < 1:
         raise ValueError("Chunk size and line limit must be positive")
-    source.check()
     records = []
-    with source.path.open("rb") as stream:
-        if _stamp(os.fstat(stream.fileno())) != source.stamp:
-            raise SourceChanged("Source was replaced before reading")
+    with source.open_checked() as stream:
         stream.seek(offset)
         for _ in range(chunk_size):
             start = stream.tell()
@@ -104,9 +113,6 @@ def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_by
                     source.path, start, "Record needs a nonempty string id without NUL and string text"
                 )
             records.append(Record(start, stream.tell(), Document(**value)))
-        if _stamp(os.fstat(stream.fileno())) != source.stamp:
-            raise SourceChanged("Source changed while reading")
-    source.check()
     return records
 
 

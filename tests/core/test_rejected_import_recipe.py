@@ -6,10 +6,11 @@ import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 from examples.recipes.rejected_import import ImportStore, import_file, read_rows
-from examples.recipes.resumable_sqlite import Source, SourceChanged
+from examples.recipes.resumable_sqlite import Source, SourceChanged, read_chunk
 
 
 def source_file(tmp_path, content):
@@ -183,3 +184,21 @@ async def test_invalid_json_cannot_roll_back_neighboring_documents(tmp_path, bad
     rows, documents = saved(database)
     assert documents == [("ok", "🌎")]
     assert rows == [(0, len(bad), "invalid_utf8_or_json"), (len(bad), len(bad + good), None)]
+
+
+@pytest.mark.parametrize("reader", [read_rows, read_chunk])
+def test_readers_check_the_file_handle_even_if_the_path_is_restored(tmp_path, monkeypatch, reader):
+    path = source_file(tmp_path, b'{"id":"a","text":"original"}\n')
+    source = Source.inspect(path)
+    replacement = tmp_path / "replacement.jsonl"
+    replacement.write_bytes(b'{"id":"b","text":"replaced"}\n')
+    # Both path checks see the original file. Only the read opens its replacement.
+    files = iter((path, replacement, path))
+    original_open = Path.open
+
+    def open_file(self, *args, **kwargs):
+        return original_open(next(files) if self == path else self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_file)
+    with pytest.raises(SourceChanged):
+        reader(source, 0)

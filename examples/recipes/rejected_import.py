@@ -30,9 +30,8 @@ def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_byt
     """Turn known input errors into metadata; I/O/source-change errors still raise."""
     if chunk_size < 1 or max_line_bytes < 1 or not 0 <= offset <= source.size:
         raise ValueError("Invalid reader limits or source offset")
-    source.check()
     rows = []
-    with source.path.open("rb") as stream:
+    with source.open_checked() as stream:
         stream.seek(offset)
         for _ in range(chunk_size):
             start = stream.tell()
@@ -64,7 +63,6 @@ def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_byt
                     else:
                         document = Document(**value)
             rows.append(ImportRow(start, stream.tell(), document, reason))
-    source.check()
     return rows
 
 
