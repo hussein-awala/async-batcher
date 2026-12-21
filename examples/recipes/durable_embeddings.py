@@ -20,7 +20,7 @@ from examples.recipes.embedding_vectors import (
     SQLiteVectorSink,
     VectorRecord,
     upsert_checked,
-    validated_vector,
+    validated_vectors,
 )
 from examples.recipes.resumable_sqlite import Source, read_chunk
 from examples.recipes.support import check_sqlite_output
@@ -43,17 +43,6 @@ class Identity:
         if type(self.dimension) is not int or not 1 <= self.dimension <= 20000:
             raise ValueError("dimension must be an integer from 1 through 20000")
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
-
-
-def validated_vectors(rows, count, dimension):
-    if not isinstance(rows, list | tuple) or len(rows) != count:
-        raise ValueError("Model must return exactly one vector per input")
-    result = []
-    for row in rows:
-        if not isinstance(row, list | tuple) or len(row) != dimension:
-            raise ValueError("Embedding dimension does not match the job identity")
-        result.append(validated_vector(row))
-    return result
 
 
 class Spool:

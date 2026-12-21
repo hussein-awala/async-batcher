@@ -232,7 +232,10 @@ async def test_pipeline_cancellation_closes_both_maps_and_drains_accepted_sink_w
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("vectors", [[], [[float("nan")]], [[]], [[True]], [["1"]], [[10**400]], [None]])
+@pytest.mark.parametrize(
+    "vectors",
+    [[], [[float("nan")]], [[]], [[True]], [["1"]], [[10**400]], [None], None, {(1, 2): [3, 4]}, {(1, 2)}],
+)
 async def test_invalid_embedding_results_never_reach_storage(tmp_path, vectors):
     class InvalidModel:
         async def embed(self, texts):
