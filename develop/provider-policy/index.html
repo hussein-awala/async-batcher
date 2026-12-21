@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="0ba9adfd05581dfab0043decf58c6d71892dcee3">
+    <meta name="documentation-source" content="366c63848f4ff23789812a9faaae6801e7558d42">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0ba9adfd05581dfab0043decf58c6d71892dcee3"><code>0ba9adfd0558</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/366c63848f4ff23789812a9faaae6801e7558d42"><code>366c63848f4f</code></a>.
   
 
           </div>
@@ -2059,7 +2059,7 @@
 
 
 <h1 id="compose-provider-pacing-and-finite-retries">Compose provider pacing and finite retries<a class="headerlink" href="#compose-provider-pacing-and-finite-retries" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/0ba9adfd05581dfab0043decf58c6d71892dcee3/examples/recipes/provider_policy.py">provider-policy recipe</a> is application-owned policy around
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/366c63848f4ff23789812a9faaae6801e7558d42/examples/recipes/provider_policy.py">provider-policy recipe</a> is application-owned policy around
 an async bulk call. AsyncBatcher still owns count/cost collection, bounded producer admission, and
 batch concurrency. It does not gain automatic retry or rate-limit behavior.</p>
 <p>The example lives in the repository, outside the installed package. Run the local,
@@ -2142,7 +2142,9 @@ uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> <
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_provider_policy.py<span class="w"> </span>-q
 </code></pre></div>
 <p>The HTTP tests start local-only servers with dummy data. They exercise real 429 responses, identical
-retry payloads, server minimum delays, and cancellation during backoff without credentials or paid calls.</p>
+retry payloads, server minimum delays, and cancellation during backoff. They also verify that a
+disconnect or caller cancellation after the server reads a request body sends no automatic retry
+and leaves the borrowed client usable.</p>
 
 
 
