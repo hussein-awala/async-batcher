@@ -5,9 +5,21 @@ import runpy
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+
+
+def load_server(monkeypatch, grpc):
+    monkeypatch.setitem(sys.modules, "grpc", grpc)
+    monkeypatch.setitem(sys.modules, "predictor_pb2", SimpleNamespace(PredictionResult=SimpleNamespace))
+    monkeypatch.setitem(
+        sys.modules,
+        "predictor_pb2_grpc",
+        SimpleNamespace(KerasPredictorServicer=object, add_KerasPredictorServicer_to_server=Mock()),
+    )
+    monkeypatch.setitem(sys.modules, "keras", Mock())
+    return runpy.run_path(str(Path(__file__).parents[2] / "examples" / "keras_with_grpc" / "server.py"))
 
 
 @pytest.mark.asyncio
@@ -45,15 +57,7 @@ async def test_server_stops_rpcs_before_batcher_on_cancellation_or_startup_failu
         async def stop(self):
             order.append("batcher")
 
-    monkeypatch.setitem(sys.modules, "grpc", SimpleNamespace(aio=SimpleNamespace(server=Server)))
-    monkeypatch.setitem(sys.modules, "predictor_pb2", SimpleNamespace())
-    monkeypatch.setitem(
-        sys.modules,
-        "predictor_pb2_grpc",
-        SimpleNamespace(KerasPredictorServicer=object, add_KerasPredictorServicer_to_server=Mock()),
-    )
-    monkeypatch.setitem(sys.modules, "keras", Mock())
-    namespace = runpy.run_path(str(Path(__file__).parents[2] / "examples" / "keras_with_grpc" / "server.py"))
+    namespace = load_server(monkeypatch, SimpleNamespace(aio=SimpleNamespace(server=Server)))
     serve = namespace["serve"]
     serve.__globals__["PredictorGRPC"] = lambda: SimpleNamespace(batcher=Batcher())
 
@@ -79,3 +83,26 @@ async def test_server_stops_rpcs_before_batcher_on_cancellation_or_startup_failu
     with pytest.raises(expected_error):
         await asyncio.wait_for(serving, 1)
     assert order == ["server", "batcher"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "data", [[], [1.0] * 9, [1.0] * 11, [float("inf")] * 10, [float("nan")] * 10, [1e100] * 10]
+)
+async def test_invalid_grpc_features_never_join_a_prediction_batch(monkeypatch, data):
+    invalid_argument = object()
+    grpc = SimpleNamespace(StatusCode=SimpleNamespace(INVALID_ARGUMENT=invalid_argument))
+    predictor = load_server(monkeypatch, grpc)["PredictorGRPC"]()
+    process = AsyncMock(return_value=[42.0])
+    predictor.batcher = SimpleNamespace(process=process)
+    context = SimpleNamespace(abort=AsyncMock(side_effect=RuntimeError("aborted")))
+
+    with pytest.raises(RuntimeError, match="aborted"):
+        await predictor.Predict(SimpleNamespace(data=data), context)
+    assert context.abort.await_args.args[0] is invalid_argument
+    process.assert_not_awaited()
+
+    valid = [1.0] * 10
+    result = await predictor.Predict(SimpleNamespace(data=valid), context)
+    assert result.result == 42.0
+    process.assert_awaited_once_with(item=valid)
