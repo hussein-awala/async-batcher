@@ -42,6 +42,17 @@ class BatchMeasurements:
         }
 
 
+def decode_jsonl(line: bytes):
+    value = json.loads(line.decode("utf-8"))
+    # JSON escapes can produce lone surrogates even from entirely ASCII input.
+    # Catch them before the document reaches SQLite or a model client.
+    if isinstance(value, dict):
+        for key in ("id", "text"):
+            if isinstance(value.get(key), str):
+                value[key].encode("utf-8")
+    return value
+
+
 def _read_chunk(path: Path, offset: int, chunk_size: int, max_line_bytes: int):
     documents = []
     # Open, read and close on the same worker. Cancellation cannot close a handle
@@ -56,8 +67,8 @@ def _read_chunk(path: Path, offset: int, chunk_size: int, max_line_bytes: int):
             if len(line) > max_line_bytes:
                 raise JSONLRecordError(path, start, f"JSONL record exceeds {max_line_bytes} bytes")
             try:
-                value = json.loads(line.decode("utf-8"))
-            except (ValueError, UnicodeError):
+                value = decode_jsonl(line)
+            except (ValueError, RecursionError):
                 # Decoder exceptions may retain or display source contents. Do not
                 # expose them through the normal exception traceback chain.
                 raise JSONLRecordError(path, start, "Invalid UTF-8 JSON record") from None
@@ -65,6 +76,8 @@ def _read_chunk(path: Path, offset: int, chunk_size: int, max_line_bytes: int):
                 raise JSONLRecordError(path, start, "Each JSONL record must contain exactly id and text")
             if not isinstance(value["id"], str) or not isinstance(value["text"], str):
                 raise JSONLRecordError(path, start, "JSONL id and text must be strings")
+            if not value["id"]:
+                raise JSONLRecordError(path, start, "JSONL id must be nonempty")
             documents.append(Document(**value))
         return documents, stream.tell()
 
