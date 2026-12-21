@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="9a249dd9ad19a072837bc70685f445ecbd5bd948">
+    <meta name="documentation-source" content="69c022ff256060636a09f43f740abd0ec1d0d3d8">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9a249dd9ad19a072837bc70685f445ecbd5bd948"><code>9a249dd9ad19</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/69c022ff256060636a09f43f740abd0ec1d0d3d8"><code>69c022ff2560</code></a>.
   
 
           </div>
@@ -2099,6 +2099,8 @@ If a trigger skips an insert and fewer rows return than expected, the adapter ra
 SQLAlchemy's mapped ORM insert behavior can omit explicit <code>None</code> values on columns with defaults;
 it does not always mean SQL NULL. Core <code>Table</code> inserts preserve explicit <code>None</code> as NULL.</p>
 <p>Updates require a mapped ORM class and every primary-key value in each input dictionary.
+For a composite key such as <code>(tenant, id)</code>, include both fields on every row. If SQLAlchemy
+rejects an incomplete key, the other updates in the same transaction also roll back.
 Core <code>Table</code> updates and UPDATE RETURNING are rejected. Each successful update returns <code>None</code>;
 the adapter does not expose per-item matched-row counts. Driver or commit errors fail the batch.
 See SQLAlchemy's <a href="https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html">bulk DML contracts</a>.</p>
@@ -2180,7 +2182,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/9a249dd9ad19a072837bc70685f445ecbd5bd948/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/69c022ff256060636a09f43f740abd0ec1d0d3d8/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
