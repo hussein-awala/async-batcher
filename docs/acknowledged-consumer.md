@@ -20,6 +20,9 @@ The example applies integer increments to named counters. In one native batch tr
 3. For a new message, writes its receipt and counter increment together.
 4. Commits before returning successful results to the consumer.
 
+Each new delivery must affect one receipt and one counter row. A trigger that silently skips either
+operation fails the transaction and leaves the delivery available for retry.
+
 Reusing an identity with a different payload fails the transaction. An invalid item, database
 failure, or integer overflow rolls back the whole native batch, including earlier items in that
 batch. Previous batches stay committed. This recipe chooses all-or-nothing native batches;

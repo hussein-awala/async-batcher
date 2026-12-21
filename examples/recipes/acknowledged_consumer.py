@@ -108,15 +108,19 @@ class ReceiptStore:
                         raise ValueError("Message identity was reused with a different payload")
                     results.append(Receipt(message.identifier, replayed=True))
                     continue
-                connection.execute(
+                receipt = connection.execute(
                     "INSERT INTO consumer_receipts VALUES (?, ?, ?)",
                     (message.identifier, message.counter, message.increment),
                 )
-                connection.execute(
+                if receipt.rowcount != 1:
+                    raise sqlite3.IntegrityError("SQLite skipped the delivery receipt")
+                counter = connection.execute(
                     "INSERT INTO consumer_counters VALUES (?, ?) "
                     "ON CONFLICT(name) DO UPDATE SET total = total + excluded.total",
                     (message.counter, message.increment),
                 )
+                if counter.rowcount != 1:
+                    raise sqlite3.IntegrityError("SQLite skipped the counter update")
                 results.append(Receipt(message.identifier, replayed=False))
         return results
 
