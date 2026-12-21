@@ -70,3 +70,27 @@ async def test_stop_iteration_from_result_validation_fails_the_batch_consistentl
     assert first is second
     assert first.__cause__ is failure
     assert await asyncio.wait_for(batcher.process(3), 1) == 3
+
+
+@pytest.mark.asyncio
+async def test_sync_result_type_check_cannot_strand_the_executor_wait(harness):
+    failure = StopIteration("empty result proxy")
+
+    class ResultProxy:
+        @property
+        def __class__(self):
+            # isinstance() can invoke a lazy proxy's type lookup in the executor.
+            raise failure
+
+    class Processor(AsyncBatcher):
+        def process_batch(self, batch):
+            return ResultProxy() if len(batch) == 2 else batch
+
+    batcher = harness.create(Processor, max_batch_size=2, max_queue_time=0)
+    requests = harness.submit(batcher, 1, 2)
+    first, second = await asyncio.wait_for(asyncio.gather(*requests, return_exceptions=True), 1)
+    assert isinstance(first, RuntimeError)
+    assert str(first) == "Result validation raised StopIteration"
+    assert first is second
+    assert first.__cause__ is failure
+    assert await asyncio.wait_for(batcher.process(3), 1) == 3

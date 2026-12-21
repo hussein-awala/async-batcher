@@ -34,7 +34,9 @@ Other custom awaitables and already-running tasks remain processor-owned after
 cancellation: the wrapper does not invoke `__await__` or cancel borrowed tasks.
 In the source checkout, forced shutdown also leaves an existing `asyncio.Future`
 or task returned by a regular function running if the wrapper already started
-waiting for it. Its owner remains responsible for completion and cleanup.
+waiting for it. The wrapper observes late failures so the event loop does not
+report an unretrieved exception. Its owner can still await the original result
+or error and remains responsible for completion and cleanup.
 
 Return one result per input in order, or `None` for a write-only operation. Existing
 [error and result rules](api.md#results-and-errors) apply, including per-item exceptions.
