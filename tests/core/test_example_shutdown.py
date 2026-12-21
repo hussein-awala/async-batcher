@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-import inspect
 import runpy
 import sys
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -12,7 +12,8 @@ import pytest
 
 
 class ExampleApp:
-    def __init__(self):
+    def __init__(self, *, lifespan=None):
+        self.lifespan = lifespan
         self.handlers = {}
 
     def on_event(self, name):
@@ -29,16 +30,16 @@ class ExampleApp:
         return lambda handler: handler
 
 
-def shutdown_handler(monkeypatch, example):
+def load_example(monkeypatch, example):
     # Keep this lifecycle test independent of model backends and the web server.
+    monkeypatch.setattr("gc.freeze", Mock())
     monkeypatch.setitem(sys.modules, "fastapi", Mock(FastAPI=ExampleApp, HTTPException=Exception))
     monkeypatch.setitem(sys.modules, "pydantic", SimpleNamespace(BaseModel=object))
     monkeypatch.setitem(sys.modules, "keras", Mock())
     monkeypatch.setitem(sys.modules, "aioboto3", Mock())
     monkeypatch.setitem(sys.modules, "async_batcher.aws.dynamodb.get", Mock())
     monkeypatch.setitem(sys.modules, "async_batcher.aws.dynamodb.write", Mock())
-    namespace = runpy.run_path(str(Path(__file__).parents[2] / "examples" / example / "main.py"))
-    return namespace["app"].handlers["shutdown"]
+    return runpy.run_path(str(Path(__file__).parents[2] / "examples" / example / "main.py"))
 
 
 @pytest.mark.asyncio
@@ -46,32 +47,33 @@ def shutdown_handler(monkeypatch, example):
     "example,batcher_names", [("keras", ["batcher"]), ("dynamodb", ["get_batcher", "write_batcher"])]
 )
 async def test_shutdown_awaits_batchers_on_serving_loop(monkeypatch, example, batcher_names):
-    handler = shutdown_handler(monkeypatch, example)
+    namespace = load_example(monkeypatch, example)
+    app = namespace["app"]
     serving_loop = asyncio.get_running_loop()
     stopped = []
 
-    class Batcher:
-        async def stop(self):
-            assert asyncio.get_running_loop() is serving_loop
-            await asyncio.sleep(0)
-            stopped.append(self)
+    async def stop(batcher):
+        assert asyncio.get_running_loop() is serving_loop
+        await asyncio.sleep(0)
+        stopped.append(batcher)
 
-    batchers = [Batcher() for _ in batcher_names]
-    for name, batcher in zip(batcher_names, batchers, strict=True):
-        handler.__globals__[name] = batcher
+    batchers = [namespace[name] for name in batcher_names]
+    for batcher in batchers:
+        monkeypatch.setattr(batcher, "stop", partial(stop, batcher))
 
     # Shutdown hooks run while the serving event loop is active.
-    if inspect.iscoroutinefunction(handler):
-        await handler()
+    if example == "keras":
+        async with app.lifespan(app):
+            assert not stopped
     else:
-        handler()
+        await app.handlers["shutdown"]()
     assert stopped == batchers
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("write_fails", [False, True])
 async def test_dynamodb_shutdown_waits_for_both_batchers_before_reporting_errors(monkeypatch, write_fails):
-    handler = shutdown_handler(monkeypatch, "dynamodb")
+    handler = load_example(monkeypatch, "dynamodb")["app"].handlers["shutdown"]
     read_error = RuntimeError("read cleanup failed")
     write_error = RuntimeError("write cleanup failed")
     started, release, finished = asyncio.Event(), asyncio.Event(), asyncio.Event()

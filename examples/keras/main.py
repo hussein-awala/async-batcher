@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import gc
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import fastapi
@@ -24,21 +25,18 @@ class MlBatcher(AsyncBatcher[list[float], list[float]]):
         return self.model.predict(np.asarray(batch, dtype="float32"), verbose=0).tolist()
 
 
-app = fastapi.FastAPI()
 model = keras.models.load_model(Path(__file__).resolve().parents[1] / "diabetes_tf_model.h5", compile=False)
-
-
 batcher = MlBatcher(model=model, max_queue_time=0.001)
 
 
-@app.on_event("startup")
-async def startup_event():
+@asynccontextmanager
+async def lifespan(app: fastapi.FastAPI):
     gc.freeze()
+    async with batcher:
+        yield
 
 
-@app.on_event("shutdown")
-async def shutdown_event():
-    await batcher.stop()
+app = fastapi.FastAPI(lifespan=lifespan)
 
 
 @app.exception_handler(fastapi.exceptions.RequestValidationError)
