@@ -51,7 +51,9 @@ large vectors or metadata need a smaller batch size. SDK validation, size and se
 fail that dispatch, with no extra adapter retries or rollback. Duplicate upsert IDs within
 one dispatch are rejected before writing; use `concurrency=1` (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
-deletes deduplicate IDs within a dispatch.
+deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
+dispatch if a returned vector's ID differs from its key in the response. A missing key
+still returns `None`.
 
 Writes are eventually consistent: an acknowledgement does not guarantee immediate visibility
 in a subsequent fetch or query, and deletion success does not establish that an ID existed.

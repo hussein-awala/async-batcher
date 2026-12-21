@@ -42,6 +42,8 @@ async def pinecone_server():
                 status, response = "400 Bad Request", {"code": 3, "message": "test rejection"}
             elif url.path == "/vectors/upsert":
                 status, response = "200 OK", {"upsertedCount": len(payload["vectors"])}
+            elif "mismatched" in identifiers:
+                status, response = "200 OK", {"vectors": {"mismatched": {"id": "other", "values": [1.0]}}}
             elif url.path == "/vectors/fetch":
                 status, response = (
                     "200 OK",
@@ -161,3 +163,16 @@ async def test_upsert_size_rejection_is_propagated_without_hidden_bulk_splitting
         finally:
             await batcher.stop()
     assert len(requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_fetch_rejects_mismatched_vector_ids_and_allows_reuse(pinecone_server):
+    host, requests = pinecone_server
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=2) as index:
+        batcher = AsyncPineconeFetchBatcher(index=index)
+        with pytest.raises(RuntimeError, match="vector ID"):
+            await batcher.process_batch(["mismatched", "missing", "mismatched"])
+        dense, missing = await batcher.process_batch(["dense", "missing"])
+        assert dense.id == "dense"
+        assert missing is None
+    assert [request[2]["ids"] for request in requests] == [["mismatched", "missing"], ["dense", "missing"]]
