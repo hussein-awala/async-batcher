@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="50f25b755d9a5f6190612f7cba9cd5007028f1d7">
+    <meta name="documentation-source" content="db501f51a0134ab729a7695652309494cd033676">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/50f25b755d9a5f6190612f7cba9cd5007028f1d7"><code>50f25b755d9a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/db501f51a0134ab729a7695652309494cd033676"><code>db501f51a013</code></a>.
   
 
           </div>
@@ -2061,8 +2061,8 @@ and validate your model on the chosen backend. Keras 2 is unsupported. Prefer th
 model format for new models. The bundled legacy HDF5 example loads with <code>compile=False</code>, and
 its inference path is tested with JAX; custom layers and other backends need separate validation.
 See the <a href="https://keras.io/guides/migrating_to_keras_3/">Keras 3 migration guide</a>.</p>
-<p>Runnable application examples: <a href="https://github.com/hussein-awala/async-batcher/blob/50f25b755d9a5f6190612f7cba9cd5007028f1d7/examples/keras/README.md">FastAPI</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/50f25b755d9a5f6190612f7cba9cd5007028f1d7/examples/keras_with_grpc/README.md">gRPC</a>.</p>
+<p>Runnable application examples: <a href="https://github.com/hussein-awala/async-batcher/blob/db501f51a0134ab729a7695652309494cd033676/examples/keras/README.md">FastAPI</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/db501f51a0134ab729a7695652309494cd033676/examples/keras_with_grpc/README.md">gRPC</a>.</p>
 <h2 id="scikit-learn">scikit-learn<a class="headerlink" href="#scikit-learn" title="Permanent link">&para;</a></h2>
 <p>Install <code>python -m pip install 'async-batcher[sklearn]==0.3.0'</code>.
 Supply a fitted estimator with a <code>predict</code> method:</p>
@@ -2085,7 +2085,10 @@ Supply a fitted estimator with a <code>predict</code> method:</p>
 
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
-<p>Dense feature rows are passed as a batch. If any input is a SciPy sparse vector or single-row
+<p>Dense feature rows are passed as a batch. In the source checkout, a direct <code>process_batch</code>
+call checks a dense NumPy batch by row count. A single zero-valued sample still produces
+a prediction, while zero rows skip the estimator.
+If any input is a SciPy sparse vector or single-row
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
 into that batch. The source checkout treats dense tuples such as <code>(1, 2)</code> as feature values
 even in a sparse batch. Each input must represent exactly one sample. Sparse predictions remain CSR
