@@ -802,7 +802,15 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             for task in self._running_batches.values():
                 task.cancel()
             if self._running_batches:
-                await asyncio.gather(*self._running_batches.values(), return_exceptions=True)
+                # A second cancellation of run() must not interrupt a worker's
+                # finally block. Join the same cleanup before propagating the
+                # original dispatcher failure or cancellation.
+                cleanup = asyncio.gather(*self._running_batches.values(), return_exceptions=True)
+                while not cleanup.done():
+                    try:
+                        await asyncio.shield(cleanup)
+                    except asyncio.CancelledError:
+                        continue
             raise
         finally:
             self._is_running.clear()

@@ -108,7 +108,9 @@ Adapter failures can occur after external side effects; a failed batch is not an
   binding the loop or resetting counters. Counters survive stop/restart; gauges describe current work.
 - `await run()` explicitly starts a dispatcher and waits until shutdown. It is optional and is not
   a start-and-return call. A batcher cannot have two dispatchers; use `process()` for automatic restart.
-  Cancelling its caller forces shutdown, including before the dispatcher starts. If dispatcher task
+  Cancelling its caller forces shutdown, including before the dispatcher starts. In the source
+  checkout, repeated cancellation of the caller leaves worker cleanup running and `run()`
+  waits for it to finish before propagating cancellation. If dispatcher task
   creation fails, the triggering `process()` request is not accepted or replayed by a later submission.
 - `await is_running()` reports whether the dispatcher is running or draining active batches.
 - `await stop()` rejects new submissions during shutdown, flushes a partial batch, and waits for
