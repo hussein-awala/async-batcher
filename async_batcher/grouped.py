@@ -253,7 +253,7 @@ class GroupedBatcher(Generic[K, T, S]):
         self._pending_items += 1
         try:
             key = self._group_key(item)
-            if inspect.isawaitable(key):
+            if inspect.isawaitable(key) or inspect.isasyncgen(key):
                 discard_callback_result(key)
                 raise TypeError("group_key must return a hashable key directly")
             hash(key)
