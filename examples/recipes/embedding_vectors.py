@@ -104,11 +104,13 @@ class SQLiteVectorSink:
 
     def _write(self, records: list[VectorRecord]) -> list[str]:
         with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.executemany(
+            cursor = connection.executemany(
                 "INSERT INTO vectors (id, embedding) VALUES (?, ?) "
                 "ON CONFLICT(id) DO UPDATE SET embedding = excluded.embedding",
                 [(record.id, json.dumps(record.values, allow_nan=False)) for record in records],
             )
+            if cursor.rowcount != len(records):
+                raise sqlite3.IntegrityError("SQLite skipped a vector upsert")
         return [record.id for record in records]
 
     async def upsert(self, records: list[VectorRecord]) -> list[str]:

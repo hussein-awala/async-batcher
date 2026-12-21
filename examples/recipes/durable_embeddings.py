@@ -122,20 +122,23 @@ class Spool:
         # All vectors have been validated before this transaction starts.
         with closing(self.connect()) as connection, connection:
             self._check(connection)
-            connection.executemany(
+            rows = [
+                (
+                    self.job_id,
+                    record.start,
+                    record.document.id,
+                    self.content(record),
+                    json.dumps(vector, allow_nan=False),
+                )
+                for record, vector in zip(records, vectors, strict=True)
+            ]
+            cursor = connection.executemany(
                 "INSERT INTO embedding_spool(job_id, offset, document_id, text_sha, vector) "
                 "VALUES (?, ?, ?, ?, ?)",
-                [
-                    (
-                        self.job_id,
-                        record.start,
-                        record.document.id,
-                        self.content(record),
-                        json.dumps(vector, allow_nan=False),
-                    )
-                    for record, vector in zip(records, vectors, strict=True)
-                ],
+                rows,
             )
+            if cursor.rowcount != len(rows):
+                raise sqlite3.IntegrityError("SQLite skipped an embedding insert")
 
     def pending(self, after: int, limit: int):
         with closing(self.connect()) as connection:
@@ -158,10 +161,13 @@ class Spool:
     def acknowledge(self, offsets):
         with closing(self.connect()) as connection, connection:
             self._check(connection)
-            connection.executemany(
+            rows = [(self.job_id, offset) for offset in offsets]
+            cursor = connection.executemany(
                 "UPDATE embedding_spool SET delivered = 1 WHERE job_id = ? AND offset = ?",
-                [(self.job_id, offset) for offset in offsets],
+                rows,
             )
+            if cursor.rowcount != len(rows):
+                raise sqlite3.IntegrityError("SQLite skipped a vector acknowledgement")
 
     def counts(self):
         with closing(self.connect()) as connection:
