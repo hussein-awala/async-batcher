@@ -3,7 +3,9 @@
 The example loads the bundled [HDF5 model](../diabetes_tf_model.h5) with `compile=False` and
 accepts one sample containing ten numbers. `/predict` offloads a single prediction to a thread;
 `/optimized_predict` combines concurrent requests through `MlBatcher`. Both return one JSON number.
-The application drains the batcher on shutdown.
+Both routes return HTTP 422 before inference for samples of the wrong length or values outside
+the finite float32 range. Validation errors omit the submitted input so even a malformed string
+can receive a JSON error response. The application drains the batcher on shutdown.
 
 Use Python 3.12 on a platform with a TensorFlow wheel. The requirements select TensorFlow 2.21+
 and Keras 3.15.1+. TensorFlow 2.21's [published wheels](https://pypi.org/project/tensorflow/2.21.0/#files)
