@@ -63,8 +63,10 @@ Use the [local FastAPI example](../examples/dynamodb/README.md) to avoid contact
 Unprocessed keys/items are retried up to `max_retries` times after the first request (default 5;
 0 disables retries). Backoff starts at 0.1 seconds and caps at 5 seconds. Exhaustion raises
 `DynamoDBRetryError`, available from `async_batcher.aws.dynamodb.exceptions`, for the whole
-dispatch. Previously completed writes are not rolled back, and partial read results are not
-returned when the dispatch fails. SDK retries are configured separately on the client/session.
+dispatch. If a retry raises an SDK exception, every caller receives that exception even
+if some writes already succeeded. Previously completed writes are not rolled back, and
+partial read results are not returned when the dispatch fails. SDK retries are configured
+separately on the client/session.
 
 ## Read consistency
 
