@@ -70,13 +70,13 @@ async def write_stream(
         concurrency=1,
         on_batch=measurements.observe,
     )
-    await asyncio.to_thread(writer.initialize)
     completed = 0
-    started = time.perf_counter()
-    async with batcher:
-        async with aclosing(batcher.map(source, max_pending=max_pending)) as results:
-            async for _ in results:
-                completed += 1
+    async with batcher, aclosing(batcher.map(source, max_pending=max_pending)) as results:
+        # The lazy map validates its pending window before opening the database.
+        await asyncio.to_thread(writer.initialize)
+        started = time.perf_counter()
+        async for _ in results:
+            completed += 1
     elapsed = time.perf_counter() - started
     return {
         "workload": "SQLite upserts; one transaction per batch",

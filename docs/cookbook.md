@@ -42,7 +42,8 @@ rows and byte checkpoint together and rejects changed source contents.
 [The SQLite recipe](../examples/recipes/sqlite_stream.py) wraps a synchronous bulk writer with
 `AsyncBatcher.from_callable`, then consumes results from `map()` without retaining a result for
 every input. Each batch uses a real SQLite transaction and a connection created and closed inside
-the worker thread. A single batch is atomic; the whole input stream is not.
+the worker thread. The writer validates batch and pending limits before creating the database
+or consuming input. Each batch commits independently.
 
 Run generated demonstration input:
 

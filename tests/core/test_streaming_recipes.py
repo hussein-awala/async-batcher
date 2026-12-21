@@ -319,3 +319,17 @@ async def test_only_document_writes_charge_id_bytes_to_the_batch_budget(tmp_path
     report = await embedding_vectors.demo([document], database)
     assert report["completed_items"] == 1
     assert list(read_rows(database, "vectors")) == ["item"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("max_pending", [0, -1])
+async def test_invalid_pending_window_does_not_initialize_sqlite_or_consume_the_stream(tmp_path, max_pending):
+    database = tmp_path / "records.sqlite"
+
+    def source():
+        pytest.fail("Invalid configuration must not consume input")
+        yield
+
+    with pytest.raises(ValueError, match="max_pending"):
+        await write_stream(source(), database, max_pending=max_pending)
+    assert not database.exists()

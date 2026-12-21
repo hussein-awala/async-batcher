@@ -265,3 +265,15 @@ async def test_skipped_sqlite_write_fails_both_http_requests_and_rolls_back(tmp_
                 connection.execute("DROP TRIGGER skip_write")
             assert [response.status_code for response in await submit()] == [201, 201]
     assert rows(database) == {"a": "first", "b": "second"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options", [{"batch_size": 0}, {"queue_size": -2}, {"max_queue_time": -1}])
+async def test_invalid_batcher_configuration_leaves_database_untouched(tmp_path, options):
+    database = tmp_path / "web.sqlite"
+    app = create_app(database, **options)
+    with pytest.raises(ValueError):
+        async with app.router.lifespan_context(app):
+            pytest.fail("Invalid batcher options must abort startup")
+    assert app.state.services is None
+    assert not database.exists()
