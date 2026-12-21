@@ -505,10 +505,12 @@ async def test_invalid_callback_future_is_observed_without_cancelling(callback):
 
 
 @pytest.mark.asyncio
-async def test_group_shutdown_joins_child_restarted_by_an_owned_submission():
+@pytest.mark.parametrize("delay_stop_return", [False, True])
+async def test_group_shutdown_joins_child_restarted_by_an_owned_submission(delay_stop_return):
     preparing = asyncio.Event()
     release = asyncio.Event()
     stopped = asyncio.Event()
+    finish_stop = asyncio.Event()
 
     class PreparingChild(AsyncBatcher):
         async def process(self, item, **kwargs):
@@ -522,6 +524,8 @@ async def test_group_shutdown_joins_child_restarted_by_an_owned_submission():
         async def stop(self, *args, **kwargs):
             await super().stop(*args, **kwargs)
             stopped.set()
+            if delay_stop_return:
+                await finish_stop.wait()
 
     child = PreparingChild(max_batch_size=1)
     grouped = GroupedBatcher(lambda key: child, group_key=str)
@@ -533,10 +537,15 @@ async def test_group_shutdown_joins_child_restarted_by_an_owned_submission():
         assert not closing.done()
         release.set()
         assert await asyncio.wait_for(request, 1) == 1
+        assert grouped.pending_items == 0
+        # A custom stop can still be releasing resources when the owned
+        # request completes and removes itself from the pending set.
+        finish_stop.set()
         await asyncio.wait_for(closing, 1)
         assert grouped.pending_items == grouped.group_count == 0
         assert not await child.is_running()
     finally:
+        finish_stop.set()
         release.set()
         await grouped.stop(force=True)
         await child.stop(force=True)
