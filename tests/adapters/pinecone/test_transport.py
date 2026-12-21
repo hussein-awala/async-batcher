@@ -16,8 +16,13 @@ from async_batcher.pinecone import (  # noqa: E402
 )
 
 
+@pytest.fixture
+def upsert_gate():
+    return asyncio.Event(), asyncio.Event()
+
+
 @pytest_asyncio.fixture
-async def pinecone_server():
+async def pinecone_server(upsert_gate):
     requests = []
     failures = []
 
@@ -41,6 +46,10 @@ async def pinecone_server():
             elif "rejected" in identifiers:
                 status, response = "400 Bad Request", {"code": 3, "message": "test rejection"}
             elif url.path == "/vectors/upsert":
+                if "held" in identifiers:
+                    received, release = upsert_gate
+                    received.set()
+                    await release.wait()
                 status, response = "200 OK", {"upsertedCount": len(payload["vectors"])}
             elif "mismatched" in identifiers:
                 status, response = "200 OK", {"vectors": {"mismatched": {"id": "other", "values": [1.0]}}}
@@ -176,3 +185,34 @@ async def test_fetch_rejects_mismatched_vector_ids_and_allows_reuse(pinecone_ser
         assert dense.id == "dense"
         assert missing is None
     assert [request[2]["ids"] for request in requests] == [["mismatched", "missing"], ["dense", "missing"]]
+
+
+@pytest.mark.asyncio
+async def test_cancellation_after_upsert_submission_preserves_peer_and_index(pinecone_server, upsert_gate):
+    host, requests = pinecone_server
+    received, release = upsert_gate
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=5) as index:
+        batcher = AsyncPineconeUpsertBatcher(index=index, max_batch_size=2, max_queue_time=1)
+        first, peer = [
+            asyncio.create_task(batcher.process(sdk.Vector(id=identifier, values=[1.0])))
+            for identifier in ("held", "peer")
+        ]
+        try:
+            async with asyncio.timeout(10):
+                await received.wait()
+                first.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await first
+                assert not peer.done()
+                release.set()
+                assert await peer is None
+                await batcher.stop()
+                # The application can still use the same SDK client after shutdown.
+                await index.delete(ids=["held", "peer"])
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(first, peer, return_exceptions=True)
+
+    assert [request[1] for request in requests] == ["/vectors/upsert", "/vectors/delete"]
+    assert [vector["id"] for vector in requests[0][3]["vectors"]] == ["held", "peer"]

@@ -57,6 +57,8 @@ still returns `None`.
 
 Writes are eventually consistent: an acknowledgement does not guarantee immediate visibility
 in a subsequent fetch or query, and deletion success does not establish that an ID existed.
+Cancelling one caller after an upsert was sent cannot retract its vector. Other callers
+still wait for the shared acknowledgement, so avoid blindly resubmitting the cancelled write.
 The caller owns the index and must keep it open until every batcher using it has stopped.
 The adapters never create, enter, or close the index.
 
