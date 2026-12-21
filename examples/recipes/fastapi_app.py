@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
-Feature = Annotated[float, Field(ge=-1_000_000, le=1_000_000, allow_inf_nan=False)]
+Feature = Annotated[float, Field(ge=-1_000_000, le=1_000_000, strict=True, allow_inf_nan=False)]
 
 
 class PredictRequest(BaseModel):
@@ -32,7 +32,7 @@ class PredictRequest(BaseModel):
 
 
 class DocumentRequest(BaseModel):
-    id: str = Field(min_length=1, max_length=128)
+    id: str = Field(min_length=1, max_length=128, pattern=r"^[^\x00]+$")
     text: str = Field(max_length=4096)
 
 

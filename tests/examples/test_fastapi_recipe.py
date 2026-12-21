@@ -24,13 +24,16 @@ def test_real_lifespan_http_validation_and_sqlite_persistence(tmp_path):
         services = app.state.services
         assert client.post("/predict", json={"features": [1, 2, 3]}).json() == {"score": 2.3}
         assert client.post("/predict", json={"features": [1, 2]}).status_code == 422
-        assert client.post("/predict", json={"features": [1, 2, "NaN"]}).status_code == 422
-        assert client.post("/documents", json={"id": "", "text": "invalid"}).status_code == 422
+        for invalid in ("NaN", "3", True):
+            assert client.post("/predict", json={"features": [1, 2, invalid]}).status_code == 422
+        for identifier in ("", "\x00bad", "bad\x00id"):
+            assert client.post("/documents", json={"id": identifier, "text": "invalid"}).status_code == 422
         first = client.post("/documents", json={"id": "a", "text": "original"})
         assert first.status_code == 201 and first.json() == {"id": "a"}
         assert client.post("/documents", json={"id": "a", "text": "updated"}).status_code == 201
         measurements = client.get("/metrics").json()
         assert measurements["prediction"]["stats"]["accepted"] == 1
+        assert measurements["storage"]["stats"]["accepted"] == 2
         assert measurements["storage"]["stats"]["succeeded"] == 2
     assert app.state.services is None
     assert services.accepting is False

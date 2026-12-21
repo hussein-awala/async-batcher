@@ -32,10 +32,10 @@ The same ID updates its previous value. Each write batch has its own transaction
 requests are not one global transaction. The database path persists across restarts; choose a new
 path when you need an empty demo database.
 
-The input models require three finite numeric features between -1,000,000 and 1,000,000, and
-document IDs of 1–128 characters with text up to 4,096 characters. Invalid bodies return HTTP 422
-before reaching a batcher. These are demonstration bounds, not a limit on the entire HTTP body:
-set appropriate request-body and connection limits in your serving infrastructure too.
+Predictions require three finite JSON numbers between -1,000,000 and 1,000,000. Strings and
+booleans are rejected. Document IDs must contain 1–128 characters without NUL. Text may contain
+up to 4,096 characters. Invalid bodies return HTTP 422 before reaching a batcher.
+Configure request-body and connection limits separately in your serving infrastructure.
 
 ## Batch concurrent requests and inspect measurements
 
