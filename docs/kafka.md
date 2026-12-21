@@ -51,6 +51,8 @@ The batcher's `max_batch_size` counts records. The producer's `max_batch_size` l
 bytes; full builders are sent before remaining records are appended to a new builder. aiokafka can
 accept an oversized first record into an otherwise empty builder. That record is sent alone, and a
 broker size rejection fails that record without discarding successful neighboring batches.
+If the producer cancels one delivery future, only records in that native batch are cancelled.
+Later native batches in the same partition can still be sent.
 `max_queue_size` and `max_queue_time` have the usual AsyncBatcher meanings. Keep `concurrency=1`
 (the default) to retain per-partition order across separate application batches.
 
