@@ -84,7 +84,8 @@ join it. Running thread functions retain the core's cancellation limitations.
 
 If a child overrides `process()` to prepare an input asynchronously, a pending call
 can restart its dispatcher after the first child stop. The source checkout drains
-that dispatcher before releasing the group.
+that dispatcher before releasing the group, including when the submission
+finishes during the initial stop's own cleanup.
 
 The async context manager drains on exit, including after a body exception, and
 does not suppress that exception. Nested entry is rejected. Unlike an individual
