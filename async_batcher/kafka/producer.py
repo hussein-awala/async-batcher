@@ -80,6 +80,8 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
             isinstance(record.timestamp_ms, bool) or not isinstance(record.timestamp_ms, int)
         ):
             raise TypeError("timestamp_ms must be an integer or None")
+        if record.timestamp_ms is not None and not 0 <= record.timestamp_ms < 2**63:
+            raise ValueError("timestamp_ms must be a nonnegative signed 64-bit integer")
         for key, value in record.headers:
             if not isinstance(key, str) or (value is not None and not isinstance(value, bytes)):
                 raise TypeError("headers must contain string keys and bytes or None values")

@@ -384,3 +384,24 @@ async def test_all_serializer_failures_do_not_enqueue_empty_native_batches(produ
     assert all(isinstance(result, ValueError) for result in results)
     assert [str(result) for result in results] == [f"cannot serialize {value}" for value in values]
     assert not deliveries
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("timestamp", [-1, 2**63])
+async def test_invalid_timestamp_skips_serialization_and_preserves_valid_peers(producer_factory, timestamp):
+    serialized = []
+
+    def serialize(value):
+        serialized.append(value)
+        return value
+
+    producer, deliveries = producer_factory(value_serializer=serialize)
+    valid = KafkaRecord(topic="events", partition=0, value=b"valid", timestamp_ms=1000)
+    invalid = replace(valid, value=b"invalid", timestamp_ms=timestamp)
+    results = await AsyncKafkaBatcher(producer=producer).process_batch([valid, invalid, valid])
+
+    assert serialized == [b"valid", b"valid"]
+    assert isinstance(results[1], ValueError)
+    assert [results[0].offset, results[2].offset] == [0, 1]
+    assert len(deliveries) == 1
+    assert [record.value for record in decoded(deliveries[0])] == serialized
