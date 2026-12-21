@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="7282ab64727e18659bb62bf31c18f207c3ba98b4">
+    <meta name="documentation-source" content="aa9d64c9cf0af9a2c49c675b1c50a767ba0cc570">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/7282ab64727e18659bb62bf31c18f207c3ba98b4"><code>7282ab64727e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/aa9d64c9cf0af9a2c49c675b1c50a767ba0cc570"><code>aa9d64c9cf0a</code></a>.
   
 
           </div>
@@ -1977,14 +1977,16 @@ CreateTime uses the individual record's timestamp; LogAppendTime uses the broker
 Unknown offsets/timestamps remain unknown. With <code>acks=0</code>, the result is <code>None</code> and delivery is
 unconfirmed. Validation, serialization, enqueue, and broker failures affect their corresponding
 records; <code>asyncio.gather(..., return_exceptions=True)</code> lets callers inspect partial successes.
-In the source checkout, a partition worker that cannot start fails only its own records.
+In the source checkout, a serializer raising <code>asyncio.CancelledError</code> cancels its own record.
+Other records in the same partition can still be sent. A partition worker that cannot
+start fails only its own records.
 The batcher still waits for the other partitions. The adapter does not retry whole
 application batches or roll back successful records.</p>
 <p>The caller owns producer start/stop, retries, acknowledgements, serializers, and transactions.
 Stop the batcher before stopping the producer. Cancellation or <code>stop(force=True)</code> cannot retract
 records already accepted by Kafka; pending producer deliveries continue and may succeed after the
 caller is cancelled. Avoid blind resubmission when the delivery outcome is unknown.</p>
-<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/7282ab64727e18659bb62bf31c18f207c3ba98b4/CONTRIBUTING.md#integration-tests">live test setup</a>.</p>
+<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/aa9d64c9cf0af9a2c49c675b1c50a767ba0cc570/CONTRIBUTING.md#integration-tests">live test setup</a>.</p>
 
 
 
