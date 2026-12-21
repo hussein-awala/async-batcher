@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="7d2a3287e9a19bbd27766f2e273f01493a222bdb">
+    <meta name="documentation-source" content="758a4f8b50ae11e2072a10ad68e221e958a7515b">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/7d2a3287e9a19bbd27766f2e273f01493a222bdb"><code>7d2a3287e9a1</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/758a4f8b50ae11e2072a10ad68e221e958a7515b"><code>758a4f8b50ae</code></a>.
   
 
           </div>
@@ -2015,7 +2015,7 @@
 
 
 <h1 id="resume-a-jsonl-import-after-a-crash">Resume a JSONL import after a crash<a class="headerlink" href="#resume-a-jsonl-import-after-a-crash" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/7d2a3287e9a19bbd27766f2e273f01493a222bdb/examples/recipes/resumable_sqlite.py">This runnable recipe</a> extends the
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/758a4f8b50ae11e2072a10ad68e221e958a7515b/examples/recipes/resumable_sqlite.py">This runnable recipe</a> extends the
 <a href="../cookbook/#import-a-file-or-async-stream-into-sqlite">basic SQLite writer</a> with a durable checkpoint.
 It requires only the core package and Python's standard library. It does not change the library's
 batching API or turn an entire import into one transaction.</p>
@@ -2072,7 +2072,8 @@ message source instead.</p>
 Their messages and normal traceback chains omit record contents and decoder exception details.
 Paths themselves can be sensitive; apply your application logging policy.</p>
 <p>Offsets count UTF-8 <strong>bytes</strong>, including line endings, so multibyte text and a final line without a
-newline resume correctly. Blank lines, invalid UTF-8/JSON, extra fields, and invalid IDs are rejected.
+newline resume correctly. Blank lines, invalid UTF-8/JSON, duplicate or extra fields, and
+invalid IDs are rejected.
 The reader buffers at most 32 records, each limited to 64 KiB including its newline, beyond the
 map's default 64 pending items. Parsing a later invalid line may discard that unsubmitted chunk;
 the saved checkpoint still identifies the last committed prefix. Reading ahead never advances it.</p>

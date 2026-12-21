@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="7d2a3287e9a19bbd27766f2e273f01493a222bdb">
+    <meta name="documentation-source" content="758a4f8b50ae11e2072a10ad68e221e958a7515b">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/7d2a3287e9a19bbd27766f2e273f01493a222bdb"><code>7d2a3287e9a1</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/758a4f8b50ae11e2072a10ad68e221e958a7515b"><code>758a4f8b50ae</code></a>.
   
 
           </div>
@@ -2015,7 +2015,7 @@
 
 
 <h1 id="import-valid-records-and-retain-explicit-rejections">Import valid records and retain explicit rejections<a class="headerlink" href="#import-valid-records-and-retain-explicit-rejections" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/7d2a3287e9a19bbd27766f2e273f01493a222bdb/examples/recipes/rejected_import.py">rejected-record recipe</a> imports an immutable JSONL file
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/758a4f8b50ae11e2072a10ad68e221e958a7515b/examples/recipes/rejected_import.py">rejected-record recipe</a> imports an immutable JSONL file
 into SQLite, while recording invalid input as source locations and fixed reason codes. The original
 <a href="../cookbook/">streaming</a> and <a href="../resumable-import/">resumable</a> importers remain fail-fast.</p>
 <p>The example lives in the repository, outside the installed package. From the matching
@@ -2028,6 +2028,8 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
 fields, and lines above 64 KiB become one rejection each. An oversized line is drained in bounded
 pieces through its real newline; its suffix is never treated as another record. Offsets are zero-based
 UTF-8 byte positions, including line endings. A final line need not end in a newline.</p>
+<p>Repeated field names in one object are classified as <code>invalid_utf8_or_json</code> so conflicting IDs
+or text cannot silently overwrite one another during decoding.</p>
 <p>A rejection stores <code>run_id</code>, starting/ending byte offsets, and one of <code>invalid_utf8_or_json</code>,
 <code>invalid_document_fields</code>, or <code>line_too_large</code>. It does not store the rejected payload or decoder
 exception. The run stores the source path and SHA-256 digest; valid documents retain their text.
