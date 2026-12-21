@@ -77,6 +77,14 @@ def _validated_map(
     return _map_items(submit, source, max_pending=max_pending, ordered=ordered)
 
 
+def _start_task(coroutine):
+    try:
+        return asyncio.create_task(coroutine)
+    except BaseException:
+        coroutine.close()
+        raise
+
+
 async def _map_items(submit, source, *, max_pending, ordered):
     asynchronous = isinstance(source, AsyncIterable)
     iterator = aiter(source) if asynchronous else iter(source)
@@ -116,27 +124,27 @@ async def _map_items(submit, source, *, max_pending, ordered):
 
     async def feed():
         index = 0
-        try:
-            while True:
-                # A slot covers source consumption, admission, processing, and
-                # any completed result still waiting to be yielded.
-                await capacity.acquire()
-                try:
-                    item = await anext(iterator) if asynchronous else next(iterator)
-                except exhausted:
-                    break
-                if closing:
-                    break
-                task = asyncio.create_task(request(index, item))
-                index += 1
-                pending[task] = None
-                task.add_done_callback(completed)
-                changed.set()
-        finally:
+        while True:
+            # A slot covers source consumption, admission, processing, and
+            # any completed result still waiting to be yielded.
+            await capacity.acquire()
+            try:
+                item = await anext(iterator) if asynchronous else next(iterator)
+            except exhausted:
+                break
+            if closing:
+                break
+            task = _start_task(request(index, item))
+            index += 1
+            pending[task] = None
+            task.add_done_callback(completed)
             changed.set()
 
-    feeder = asyncio.create_task(feed())
+    feeder = None
     try:
+        feeder = _start_task(feed())
+        # A feeder cancelled before its first step never enters the coroutine.
+        feeder.add_done_callback(lambda _: changed.set())
         while True:
             changed.clear()
             if feeder.done():
@@ -161,11 +169,13 @@ async def _map_items(submit, source, *, max_pending, ordered):
                 await changed.wait()
     finally:
         closing = True
-        feeder.cancel()
-        for task in pending:
+        tasks = list(pending)
+        if feeder is not None:
+            tasks.append(feeder)
+        for task in tasks:
             task.cancel()
         try:
-            await asyncio.gather(feeder, *pending, return_exceptions=True)
+            await asyncio.gather(*tasks, return_exceptions=True)
         finally:
             close = getattr(iterator, "aclose" if asynchronous else "close", None)
             if close is not None:
