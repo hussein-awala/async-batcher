@@ -181,3 +181,21 @@ async def test_startup_failure_does_not_leave_an_active_application(tmp_path):
             pytest.fail("startup should fail")
     assert app.state.services is None
     assert asyncio.all_tasks() == before
+
+
+def test_unencodable_validation_inputs_return_422_without_echoing_payloads(tmp_path):
+    app = create_app(tmp_path / "web.sqlite")
+    with TestClient(app, raise_server_exceptions=False) as client:
+        for path, body in (
+            ("/predict", b'{"features":[1,2,1e999]}'),
+            ("/documents", b'{"id":"a","text":"private\\ud800"}'),
+        ):
+            response = client.post(path, content=body, headers={"Content-Type": "application/json"})
+            assert response.status_code == 422
+            error = response.json()["detail"][0]
+            assert error["loc"][0] == "body"
+            assert "input" not in error
+            assert "private" not in response.text
+        metrics = client.get("/metrics").json()
+        assert metrics["prediction"]["stats"]["accepted"] == 0
+        assert metrics["storage"]["stats"]["accepted"] == 0

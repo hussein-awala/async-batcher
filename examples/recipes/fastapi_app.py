@@ -19,6 +19,8 @@ from examples.recipes.operations import (
 from examples.recipes.sqlite_stream import SQLiteWriter
 from examples.recipes.support import BatchMeasurements, Document
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 if TYPE_CHECKING:
@@ -122,6 +124,13 @@ def create_app(
 
     app = FastAPI(title="AsyncBatcher recipe (demo model)", lifespan=lifespan)
     app.state.services = None
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, error: RequestValidationError):
+        # Echoing the invalid input can itself break JSON encoding, for example
+        # when an overflowing numeric literal decodes as infinity.
+        details = [{key: issue[key] for key in ("loc", "msg", "type")} for issue in error.errors()]
+        return JSONResponse(status_code=422, content={"detail": details})
 
     def active_services(request: Request) -> Services:
         services = request.app.state.services
