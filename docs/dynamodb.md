@@ -46,8 +46,11 @@ and can be rejected by DynamoDB.
 ## Limits, ownership, and retries
 
 Read `max_batch_size` defaults to 100 and accepts 1–100; write defaults to 25 and accepts 1–25.
-The count applies across all tables in the dispatch. Other [core options](api.md#configuration)
-are available. AWS can also reject requests for byte limits or invalid keys.
+The count applies across all tables in the dispatch. In the source checkout, a direct
+`process_batch()` call with more than 100 distinct read keys or 25 write operations fails
+before opening a resource. Duplicate reads count once per table. Other
+[core options](api.md#configuration) are available. AWS can also reject requests for byte
+limits or invalid keys.
 
 Both adapters accept `region_name`, `endpoint_url`, `use_ssl`, `verify`, `config`, and an optional
 `aioboto3_session`. TLS is enabled by default. Each dispatch opens and closes its own DynamoDB

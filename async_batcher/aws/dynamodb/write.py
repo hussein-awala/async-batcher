@@ -73,6 +73,8 @@ class AsyncDynamoDbWriteBatcher(AsyncBatcher[WriteOperation, None]):
     async def process_batch(self, batch: list[WriteOperation]) -> None:
         if not batch:
             return
+        if len(batch) > 25:
+            raise ValueError("DynamoDB BatchWriteItem accepts at most 25 operations")
         request_items = {}
         for operation in batch:
             if operation.table_name not in request_items:
