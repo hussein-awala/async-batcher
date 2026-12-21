@@ -255,3 +255,28 @@ async def test_cancelled_caller_does_not_shift_ordered_write_errors(client):
             release.set()
             await batcher.stop(force=True, timeout=5)
             await asyncio.gather(*tasks, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "unexpected",
+    [
+        None,
+        InsertOneResult(2, False),
+        DeleteResult({"n": 1}, True),
+        UpdateResult({"n": 1, "nModified": 1}, True),
+    ],
+    ids=["empty", "unacknowledged", "delete", "update"],
+)
+async def test_insert_result_must_be_a_native_insert_acknowledgement(client, unexpected):
+    details = bulk_details(insertResults={0: InsertOneResult(1, True), 1: unexpected})
+    response = ClientBulkWriteResult(details, acknowledged=True, has_verbose_results=True)
+    operations = [InsertOne({"_id": index}, namespace="db.items") for index in (1, 2)]
+    with patch.object(client, "bulk_write", AsyncMock(return_value=response)) as bulk_write:
+        async with AsyncMongoDbWriteBatcher(client=client, max_batch_size=2, max_queue_time=1) as batcher:
+            async with asyncio.timeout(5):
+                results = await asyncio.gather(
+                    *(batcher.process(op) for op in operations), return_exceptions=True
+                )
+        assert all(isinstance(error, RuntimeError) and "per-operation" in str(error) for error in results)
+        bulk_write.assert_awaited_once_with(operations, ordered=True, verbose_results=True)
