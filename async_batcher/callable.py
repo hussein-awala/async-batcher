@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 from contextvars import copy_context
+from functools import partial
 from typing import TYPE_CHECKING, TypeVar, Unpack, cast
 
 from async_batcher.batcher import AsyncBatcher, _run_sync_batch
@@ -45,7 +46,7 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
         except asyncio.CancelledError:
             # Python cannot interrupt the thread. Observe its eventual result
             # and dispose a fresh coroutine instead of starting it after stop.
-            future.add_done_callback(_discard_late_result)
+            future.add_done_callback(partial(_discard_late_result, log_exceptions=self._log_exceptions))
             raise
         # Decorators and regular callable objects can return awaitables without
         # being recognized as coroutine functions. Await them on the event loop.
@@ -54,7 +55,7 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
         return results
 
 
-def _discard_late_result(future: asyncio.Future) -> None:
+def _discard_late_result(future: asyncio.Future, *, log_exceptions: bool = True) -> None:
     try:
         result = future.result()
     except BaseException:
@@ -71,7 +72,7 @@ def _discard_late_result(future: asyncio.Future) -> None:
                 if inspect.iscoroutine(returned):
                     returned.close()
     except Exception:
-        AsyncBatcher.logger.error("Error closing a late callable result", exc_info=True)
+        AsyncBatcher.logger.error("Error closing a late callable result", exc_info=log_exceptions)
 
 
 def create_batcher(
