@@ -108,4 +108,6 @@ uv run --no-sync python -m pytest tests/provider_recipes/test_provider_policy.py
 ```
 
 The HTTP tests start local-only servers with dummy data. They exercise real 429 responses, identical
-retry payloads, server minimum delays, and cancellation during backoff without credentials or paid calls.
+retry payloads, server minimum delays, and cancellation during backoff. They also verify that a
+disconnect or caller cancellation after the server reads a request body sends no automatic retry
+and leaves the borrowed client usable.
