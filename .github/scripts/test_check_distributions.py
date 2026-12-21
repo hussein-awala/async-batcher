@@ -5,13 +5,12 @@ import os
 import subprocess
 import tempfile
 import unittest
-import venv
 from email.parser import BytesParser
 from pathlib import Path
 from types import SimpleNamespace
 from zipfile import ZipFile
 
-from check_distributions import validate_metadata, validate_wheel, verify_origin
+from check_distributions import create_probe_environment, validate_metadata, validate_wheel, verify_origin
 
 SCRIPT = Path(__file__).with_name("check_distributions.py").resolve()
 
@@ -106,10 +105,20 @@ class DistributionValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside installed site-packages"):
             verify_origin(module, self.root / "environment/lib/site-packages")
 
+    def test_probe_interpreter_runs_with_its_own_prefix(self):
+        environment = self.root / "probe"
+        python = create_probe_environment(environment)
+        if os.name != "nt":
+            self.assertTrue(python.is_symlink())
+        prefix = subprocess.check_output(
+            [str(python), "-I", "-c", "import sys; print(sys.prefix)"],
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(Path(prefix.strip()).resolve(), environment.resolve())
+
     def test_missing_install_cannot_be_hidden_by_pythonpath_pointing_at_checkout(self):
-        environment = self.root / "empty-environment"
-        venv.EnvBuilder(with_pip=False).create(environment)
-        python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        python = create_probe_environment(self.root / "empty-environment")
         expectations = self.root / "expected.json"
         expectations.write_text(json.dumps({"checkout": str(self.root / "source"), "project": self.project}))
         result = subprocess.run(

@@ -11,9 +11,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import venv
 from collections import Counter
 from pathlib import Path
+
+from check_distributions import create_probe_environment
 
 
 def expected_errors(source: str) -> Counter[tuple[int, str]]:
@@ -143,8 +144,7 @@ def main() -> None:
         run([uv, "build", "--no-sources", "--wheel", "--out-dir", str(work / "dist"), str(root)], work, env)
         wheel = next((work / "dist").glob("*.whl"))
         environment = work / "installed"
-        venv.EnvBuilder(with_pip=False).create(environment)
-        python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        python = create_probe_environment(environment)
         if args.adapter:
             requirements = work / "sdk-requirements.txt"
             run(dependency_export(uv, root, requirements, args.adapter), work, env, quiet=True)
