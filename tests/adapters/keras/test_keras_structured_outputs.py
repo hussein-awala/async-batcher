@@ -28,6 +28,12 @@ def test_structured_outputs_are_routed_per_request(structure):
             np.testing.assert_allclose(result, [[value * 2], [value * 3]])
 
 
+def test_empty_batch_skips_prediction():
+    model = MagicMock()
+    assert KerasAsyncBatcher(model=model).process_batch([]) == []
+    model.predict.assert_not_called()
+
+
 def test_mismatched_output_batch_dimensions_fail_before_routing():
     model = MagicMock()
     model.predict.return_value = {"valid": np.zeros((2, 1)), "short": np.zeros((1, 1))}
@@ -58,8 +64,17 @@ async def test_two_output_keras_model_routes_both_heads_to_each_request(dictiona
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("output", [3.0, {"valid": np.ones((2, 1)), "scalar": np.asarray(3.0)}])
-async def test_scalar_model_output_fails_all_callers_and_next_batch_recovers(output):
+@pytest.mark.parametrize(
+    "output",
+    [
+        3.0,
+        {"valid": np.ones((2, 1)), "scalar": np.asarray(3.0)},
+        {"nested": ["ab"]},
+        (b"ab",),
+        {"bytes": bytearray(b"ab")},
+    ],
+)
+async def test_missing_batch_axis_fails_all_callers_and_next_batch_recovers(output):
     model = MagicMock()
     model.predict.side_effect = [output, np.asarray([[6.0], [8.0]])]
     batcher = KerasAsyncBatcher(model=model, max_batch_size=2, max_queue_time=1)

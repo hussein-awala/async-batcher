@@ -55,6 +55,9 @@ class KerasAsyncBatcher(AsyncBatcher):
         self.model = model
 
     def process_batch(self, batch):
+        if len(batch) == 0:
+            return []
+
         import numpy as np
 
         predictions = self.model.predict(np.asarray(batch), batch_size=len(batch))
@@ -62,6 +65,8 @@ class KerasAsyncBatcher(AsyncBatcher):
 
     @classmethod
     def _split_predictions(cls, predictions, batch_size):
+        if isinstance(predictions, str | bytes | bytearray):
+            raise ValueError("Each Keras output must have a leading batch dimension")
         if isinstance(predictions, dict):
             outputs = {name: cls._split_predictions(value, batch_size) for name, value in predictions.items()}
             return [{name: value[index] for name, value in outputs.items()} for index in range(batch_size)]
