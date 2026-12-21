@@ -110,8 +110,9 @@ retry owner per operation and counting actual attempts.
 A successful result means Pinecone acknowledged the vector, not that a subsequent query can
 already see it. Errors, cancellation, or a lost response can leave earlier writes committed and
 embedding requests billed. The map contexts close their sources and the batcher contexts drain
-accepted work before the CLI closes its clients. There is no transaction across Cohere and
-Pinecone, rollback, persistent checkpoint, or exactly-once claim. Replay stable IDs only with the
+accepted work before the CLI closes its clients. An in-flight embedding can finish after cancellation
+without reaching the write stage. Already accepted upserts may still commit. There is no transaction
+across Cohere and Pinecone, rollback, persistent checkpoint, or exactly-once claim. Replay stable IDs only with the
 same intended content/model/namespace policy; upsert convergence does not remove repeated embedding
 charges. The [durable embedding handoff recipe](durable-embeddings.md) demonstrates persisting
 validated embeddings before delivery and replaying unfinished upserts. It binds the job to source

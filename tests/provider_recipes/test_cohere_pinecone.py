@@ -28,6 +28,8 @@ async def providers():
         "dimension": 3,
         "cohere_status": "200 OK",
         "stored": {},
+        "embed_started": asyncio.Event(),
+        "embed_release": None,
         "write_started": asyncio.Event(),
         "write_release": None,
     }
@@ -50,6 +52,9 @@ async def providers():
                 if path == "/describe_index_stats":
                     response = {"dimension": state["dimension"], "namespaces": {}, "totalVectorCount": 0}
                 elif path == "/v2/embed":
+                    state["embed_started"].set()
+                    if state["embed_release"] is not None:
+                        await state["embed_release"].wait()
                     status = state["cohere_status"]
                     response = state.get(
                         "reply",
@@ -544,3 +549,45 @@ async def test_ambiguous_or_incomplete_cohere_json_prevents_upsert(providers, re
         await pipeline(providers, [Document("one", "first")])
     assert [r[1] for r in providers["requests"]] == ["/describe_index_stats", "/v2/embed"]
     assert providers["stored"] == {}
+
+
+@pytest.mark.asyncio
+async def test_cancellation_drains_in_flight_embedding_without_starting_an_upsert(providers):
+    closed = asyncio.Event()
+    release = providers["embed_release"] = asyncio.Event()
+
+    async def source():
+        try:
+            yield Document("first", "accepted")
+            pytest.fail("A single pending slot must hold the source while embedding")
+        finally:
+            closed.set()
+
+    async with clients(providers) as (client, index):
+
+        async def submit(documents):
+            return await index_documents(
+                documents,
+                cohere_client=client,
+                index=index,
+                model="chosen-v4",
+                dimension=3,
+                namespace="tenant",
+                batch_size=1,
+                max_pending=1,
+            )
+
+        task = asyncio.create_task(submit(source()))
+        try:
+            await asyncio.wait_for(providers["embed_started"].wait(), 2)
+            task.cancel()
+            await asyncio.wait_for(closed.wait(), 2)
+            assert not task.done()
+        finally:
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 2)
+        assert [r[1] for r in providers["requests"]] == ["/describe_index_stats", "/v2/embed"]
+        assert providers["stored"] == {}
+        assert (await submit([Document("next", "fresh")]))["completed_items"] == 1
+        assert set(providers["stored"]) == {"next"}
