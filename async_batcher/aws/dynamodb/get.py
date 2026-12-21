@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import aioboto3
-from boto3.dynamodb.types import Binary, TypeSerializer
+from boto3.dynamodb.types import Binary
 
+from async_batcher.aws.dynamodb._keys import validate_key_attribute
 from async_batcher.aws.dynamodb._retry import batch_responses, validate_max_retries
 from async_batcher.batcher import AsyncBatcher
 
@@ -101,16 +102,12 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
         self.aioboto3_session = aioboto3_session or aioboto3.Session()
 
     @staticmethod
-    def _item_key(table: str, item: dict, key_names: list[str], serializer: TypeSerializer) -> tuple:
+    def _item_key(table: str, item: dict, key_names: list[str]) -> tuple:
         values = []
         for key in key_names:
             value = item[key]
             # Validate both sides of the lookup: Python considers True and 1.0 equal to 1.
-            serialized = serializer.serialize(value)
-            if not serialized.keys() <= {"S", "N", "B"}:
-                raise ValueError("DynamoDB key attributes must be strings, numbers, or binary values")
-            if serialized.get("S") == "" or serialized.get("B") == b"":
-                raise ValueError("DynamoDB string and binary key attributes must be nonempty")
+            validate_key_attribute(value)
             if isinstance(value, Binary):
                 value = value.value
             if isinstance(value, bytearray):
@@ -124,7 +121,6 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
         indexed_items: dict[tuple, list[int]] = {}
         request_items = {}
         tables_keys = {}
-        serializer = TypeSerializer()
         projection = self.projection_expression
         aliases = self.expression_attribute_names.copy()
         projected_attributes = set()
@@ -143,7 +139,7 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                 raise ValueError("DynamoDB keys must contain at least one attribute")
             if item.table_name in tables_keys and key_names != tables_keys[item.table_name]:
                 raise ValueError("Requests for the same DynamoDB table must use the same key attributes")
-            key = self._item_key(item.table_name, item.key, key_names, serializer)
+            key = self._item_key(item.table_name, item.key, key_names)
             if projection is not None and not set(key_names) <= projected_attributes:
                 raise ValueError("projection_expression must include every complete primary-key attribute")
             if item.table_name not in request_items:
@@ -182,7 +178,7 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                 for table, items in response.get("Responses", {}).items():
                     for item in items:
                         try:
-                            key = self._item_key(table, item, tables_keys[table], serializer)
+                            key = self._item_key(table, item, tables_keys[table])
                             # One service row satisfies every duplicate request exactly once.
                             indexes = indexed_items.pop(key)
                         except (KeyError, TypeError, ValueError):
