@@ -58,6 +58,18 @@ class Services:
 _background_drains: set[asyncio.Future] = set()
 
 
+def _shutdown_timeout(name: str, value: float | None) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, int | float) and not isinstance(value, bool) and value >= 0:
+        try:
+            # The batcher's stop() accepts only None for an unbounded wait.
+            return None if value == math.inf else float(value)
+        except OverflowError:
+            pass
+    raise ValueError(f"{name} must be a nonnegative timeout, positive infinity or None")
+
+
 def _shutdown_failure(drain):
     errors = [outcome for outcome in drain.result() if isinstance(outcome, BaseException)]
     return BaseExceptionGroup("Batcher shutdown failed", errors) if errors else None
@@ -84,6 +96,10 @@ def create_app(
     shutdown_grace: float | None = None,
     shutdown_force: float | None = None,
 ) -> FastAPI:
+    shutdown_grace = _shutdown_timeout("shutdown_grace", shutdown_grace)
+    shutdown_force = _shutdown_timeout("shutdown_force", shutdown_force)
+    bounded = shutdown_grace is not None and shutdown_force is not None
+
     @asynccontextmanager
     async def lifespan(app):
         writer = SQLiteWriter(database)
@@ -132,9 +148,6 @@ def create_app(
                         for intake in (prediction_intake, document_intake)
                     ),
                     return_exceptions=True,
-                )
-                bounded = all(
-                    value is not None and math.isfinite(value) for value in (shutdown_grace, shutdown_force)
                 )
                 cancellation = None
                 while not drain.done():

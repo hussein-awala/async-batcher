@@ -123,6 +123,10 @@ Adapter failures can occur after external side effects; a failed batch is not an
 - `await stop(force=True)` cancels pending request futures and awaits batch-task cleanup. Repeated calls
   are safe. Cleanup can itself take time; the `timeout` argument also applies to a forced stop.
 
+In the source checkout, both core and grouped `stop()` require a boolean `force`
+and a finite, nonnegative `timeout` or `None`. Invalid arguments raise before
+shutdown begins, so a string such as `"false"` cannot trigger forced cancellation.
+
 The first `process()`, `run()`, `stop()`, `flush()`, or context entry binds the batcher to one event
 loop. It cannot be moved to another loop, including after stopping. Once dispatcher and worker
 completion callbacks finish, the next `process()` call automatically restarts it on the same loop. During graceful

@@ -105,7 +105,9 @@ runs. The loop's exception handler reports any later shutdown failures. Cancelli
 handler does not retract a backend write; caller cancellation and shutdown are not rollback
 guarantees. The CLI demo waits up to two seconds for each response (504 on expiry), then permits
 five seconds for graceful shutdown and one second for force cleanup. `create_app` defaults those
-three optional settings to `None`; choose explicit budgets for your application. A response timeout
+three optional settings to `None`. For `shutdown_grace` and `shutdown_force`, use nonnegative
+seconds or `None` for an unbounded wait. The app converts positive infinity to `None` and
+rejects invalid shutdown settings before startup. A response timeout
 does not stop accepted backend work. A force-cleanup timeout is surfaced instead of silently ignored.
 See [operational deadlines](operations.md) for backend timeouts, server/supervisor budgets, and
 thread ownership: running synchronous functions cannot be interrupted by cancelling asyncio tasks.
