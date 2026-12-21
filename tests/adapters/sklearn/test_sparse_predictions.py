@@ -137,3 +137,17 @@ def test_dense_tuple_keeps_its_values_when_batched_with_sparse_rows(features):
     expected = model.predict([features, (0, 1)])
     mixed = [features, sparse.csr_matrix([[0, 1]])]
     np.testing.assert_array_equal(batcher.process_batch(mixed), expected)
+
+
+@pytest.mark.parametrize("samples", [[[0]], [[0], [1]], []], ids=["zero", "multiple", "empty"])
+def test_direct_dense_numpy_batches_use_row_count_instead_of_truth_value(samples):
+    batch = np.asarray(samples).reshape(-1, 1)
+    model = LogisticRegression().fit([[0], [1], [2], [3]], [0, 0, 1, 1])
+    spy = Mock(wraps=model)
+    result = SklearnAsyncBatcher(model=spy).process_batch(batch)
+    if len(batch):
+        np.testing.assert_array_equal(result, model.predict(batch))
+        spy.predict.assert_called_once_with(batch)
+    else:
+        assert result == []
+        spy.predict.assert_not_called()
