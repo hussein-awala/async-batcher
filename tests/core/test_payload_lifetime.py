@@ -60,3 +60,38 @@ async def test_idle_collector_releases_last_skipped_queue_item():
         assert submitted() is None
         assert batcher.stats().cancelled == 1
         assert await batcher.is_running()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["map", "map_outcomes"])
+@pytest.mark.parametrize("ordered", [False, True])
+async def test_slow_stream_does_not_keep_previously_yielded_payloads(method, ordered):
+    reading = asyncio.Event()
+    release = asyncio.Event()
+    submitted = []
+
+    async def source():
+        yield Payload()
+        reading.set()
+        await release.wait()
+
+    async def process(batch):
+        submitted.append(ref(batch[0]))
+        return [Payload()]
+
+    async with AsyncBatcher.from_callable(process, max_batch_size=1) as batcher:
+        stream = getattr(batcher, method)(source(), max_pending=1, ordered=ordered)
+        first = await asyncio.wait_for(anext(stream), 1)
+        returned = ref(first if method == "map" else first.result)
+        del first
+        next_item = asyncio.create_task(anext(stream))
+        try:
+            await asyncio.wait_for(reading.wait(), 1)
+            await asyncio.wait_for(batcher.flush(), 1)
+            gc.collect()
+            assert submitted[0]() is None
+            assert returned() is None
+        finally:
+            release.set()
+            with pytest.raises(StopAsyncIteration):
+                await asyncio.wait_for(next_item, 1)

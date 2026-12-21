@@ -39,6 +39,10 @@ results have not yet been yielded, including items waiting for queue space and c
 results waiting behind an earlier result. A slow first result or a paused consumer therefore
 cannot cause unbounded prefetching. Other users of the batcher have their own independent work.
 
+In the source checkout the feeder drops its references to delivered items and results
+before waiting for the next source read. Callers retaining results or `MapOutcome`
+objects still own those references.
+
 The default yields in input order. `ordered=False` yields in completion order; simultaneous
 completions have no guaranteed relative order. A slow async source does not delay results
 that are already available. Synchronous iterators run on the event-loop thread, so their
