@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="392d7c60594d0bd515a6b3e82b6143c8fc2eb171">
+    <meta name="documentation-source" content="583d958f0da6c79f6fe06464300bde21ee610314">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/392d7c60594d0bd515a6b3e82b6143c8fc2eb171"><code>392d7c60594d</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/583d958f0da6c79f6fe06464300bde21ee610314"><code>583d958f0da6</code></a>.
   
 
           </div>
@@ -2037,7 +2037,7 @@
 
 
 <h1 id="fastapi-lifespan-predictions-and-sqlite-writes">FastAPI lifespan, predictions, and SQLite writes<a class="headerlink" href="#fastapi-lifespan-predictions-and-sqlite-writes" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/392d7c60594d0bd515a6b3e82b6143c8fc2eb171/examples/recipes/fastapi_app.py">This runnable app</a> creates one prediction batcher and one
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/583d958f0da6c79f6fe06464300bde21ee610314/examples/recipes/fastapi_app.py">This runnable app</a> creates one prediction batcher and one
 SQLite writer during FastAPI startup. Lifespan closes intake before attempting graceful drain,
 with optional bounded escalation to force cleanup.
 It uses a deterministic weighted sum as a <strong>demo predictor, not a trained model</strong>, and real SQLite
@@ -2097,8 +2097,9 @@ Run it with <code>uv run --no-sync python</code> from the same checkout:</p>
 </code></pre></div>
 <p><code>/metrics</code> reads <code>stats()</code> on the owning event loop and aggregates <code>on_batch</code> completion events.
 It returns counts and actual batch-size histograms, with no request payloads. Values accumulate
-since this app's lifespan started, including earlier requests. They are JSON diagnostics, not a
-Prometheus endpoint. See <a href="../observability/">observability</a> for exporter integration.</p>
+since this app's lifespan started, including earlier requests. A cancelled document request
+counts as cancelled even if its accepted write later commits in a batch with another request.
+The metrics endpoint returns JSON diagnostics. See <a href="../observability/">observability</a> for exporter integration.</p>
 <p>Client elapsed time includes HTTP overhead and the chosen demonstration workload; it is not a
 benchmark speedup claim. There are no performance thresholds in CI. The tests make real in-process
 HTTP requests to FastAPI and verify SQLite rows, batched responses, overload, failures, and cleanup.</p>
