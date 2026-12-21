@@ -41,7 +41,8 @@ asyncio.run(publish())
 ```
 
 `KafkaRecord` accepts `topic`, `partition`, `key`, `value`, `timestamp_ms` (epoch milliseconds),
-and `headers` (string/bytes-or-None pairs). A keyed `value=None` is a tombstone. Choose partitions
+and `headers` (string/bytes-or-None pairs). Supply a timestamp from 0 through `2**63 - 1` or
+leave it as `None` for the producer to set. A keyed `value=None` is a tombstone. Choose partitions
 in your application; the adapter does not invoke the producer's partitioner. Key/value objects use
 the supplied producer's serializers, which must be deterministic: a record can be serialized again
 when it fills one native batch and is retried in the next.
