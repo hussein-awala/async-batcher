@@ -5,7 +5,7 @@ import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
-from async_batcher._tasks import discard_callback_result, start_task
+from async_batcher._tasks import discard_callback_result, is_async_callback, start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import QueueFullException
 
@@ -44,7 +44,7 @@ class CoalescingBatcher(Generic[K, T, S]):
             raise TypeError("batcher must be an AsyncBatcher instance")
         if not callable(key):
             raise TypeError("key must be callable")
-        if inspect.iscoroutinefunction(key) or inspect.iscoroutinefunction(key.__call__):
+        if is_async_callback(key):
             raise TypeError("key must be synchronous")
         for name, value in (("max_keys", max_keys), ("max_waiters", max_waiters)):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:

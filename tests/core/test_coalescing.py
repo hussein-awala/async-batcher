@@ -452,3 +452,16 @@ async def test_eager_admission_failure_allows_immediate_retry_for_same_key(harne
             assert child.batches == [[1]]
         finally:
             loop.set_task_factory(previous)
+
+
+def test_async_generator_keys_cannot_silently_prevent_coalescing():
+    async def key(item):
+        yield item
+
+    class Key:
+        __call__ = staticmethod(key)
+
+    batcher = AsyncBatcher.from_callable(lambda batch: batch)
+    for callback in (key, Key()):
+        with pytest.raises(TypeError, match="synchronous"):
+            CoalescingBatcher(batcher, key=callback)

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from numbers import Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
-from async_batcher._tasks import discard_callback_result, start_task
+from async_batcher._tasks import discard_callback_result, is_async_callback, start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import AsyncBatchException, QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
@@ -60,10 +60,7 @@ class GroupedBatcher(Generic[K, T, S]):
     ) -> None:
         if not callable(factory) or not callable(group_key):
             raise TypeError("factory and group_key must be callable")
-        if any(
-            inspect.iscoroutinefunction(fn) or inspect.iscoroutinefunction(fn.__call__)
-            for fn in (factory, group_key)
-        ):
+        if is_async_callback(factory) or is_async_callback(group_key):
             raise TypeError("factory and group_key must be synchronous")
         if not isinstance(log_exceptions, bool):
             raise TypeError("log_exceptions must be a boolean")
