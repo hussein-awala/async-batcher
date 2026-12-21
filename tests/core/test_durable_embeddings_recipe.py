@@ -316,3 +316,29 @@ async def test_invalid_bounds_fail_before_input_or_clients_are_used(tmp_path, op
             await stage_file(tmp_path / "absent", object(), object(), executor=pool, **options)
         with pytest.raises(ValueError, match="positive integer"):
             await deliver_pending(object(), object(), executor=pool, **options)
+
+
+@pytest.mark.asyncio
+async def test_sink_mutation_cannot_mark_unacknowledged_vectors_delivered(tmp_path):
+    path = source_file(tmp_path, [("a", "first")])
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    replayed = []
+
+    class PartialSink:
+        async def upsert(self, records):
+            records.pop()
+            return [record.id for record in records]
+
+    class RetrySink:
+        async def upsert(self, records):
+            replayed.extend(record.id for record in records)
+            return [record.id for record in records]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        await stage_file(path, spool, Model(), executor=pool)
+        with pytest.raises(ValueError, match="acknowledge"):
+            await deliver_pending(spool, PartialSink(), executor=pool)
+        assert spool.counts()["pending_vectors"] == 1
+        await deliver_pending(spool, RetrySink(), executor=pool)
+    assert replayed == ["a"]
+    assert spool.counts()["pending_vectors"] == 0

@@ -264,3 +264,15 @@ def test_recipe_commands_emit_real_measurements(tmp_path, monkeypatch, capsys, m
     assert report["completed_items"] == 5
     assert len(read_rows(database, table)) == 5
     assert report["elapsed_seconds"] > 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("identifiers", [["b", "a"], ["a", "a"]])
+async def test_pipeline_rejects_misrouted_sink_acknowledgements(identifiers):
+    class BadSink:
+        async def upsert(self, records):
+            return identifiers
+
+    documents = [Document("a", "first"), Document("b", "second")]
+    with pytest.raises(ValueError, match="acknowledge"):
+        await embed_and_store(documents, DemoEmbeddingModel(), BadSink(), batch_size=2)

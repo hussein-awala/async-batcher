@@ -16,7 +16,12 @@ from functools import partial
 from pathlib import Path
 
 from async_batcher import AsyncBatcher
-from examples.recipes.embedding_vectors import DemoEmbeddingModel, SQLiteVectorSink, VectorRecord
+from examples.recipes.embedding_vectors import (
+    DemoEmbeddingModel,
+    SQLiteVectorSink,
+    VectorRecord,
+    upsert_checked,
+)
 from examples.recipes.resumable_sqlite import Source, read_chunk
 
 
@@ -260,9 +265,7 @@ async def deliver_pending(spool, sink, *, executor, batch_size=32, max_pending=6
 
     async def write(entries):
         records = [record for _, record in entries]
-        identifiers = await sink.upsert(records)
-        if identifiers != [record.id for record in records]:
-            raise ValueError("Sink must acknowledge every input ID in order")
+        identifiers = await upsert_checked(sink, records)
         await loop.run_in_executor(executor, spool.acknowledge, [offset for offset, _ in entries])
         return identifiers
 
