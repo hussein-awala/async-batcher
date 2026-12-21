@@ -74,6 +74,8 @@ async def send_records(
                             or not isinstance(entry.get("ErrorMessage", ""), str)
                         ):
                             raise ValueError("record response contains an invalid error code or message")
+                        if any(key in entry for key in success_keys):
+                            raise ValueError("record response contains both acknowledgement and error fields")
                     elif not all(isinstance(entry.get(key), str) and entry[key] for key in success_keys):
                         raise ValueError("record response lacks an acknowledgement or error code")
             except Exception as error:

@@ -416,3 +416,18 @@ async def test_malformed_error_with_ack_fields_preserves_prior_chunk_success(str
 def test_firehose_rejects_invalid_stream_names(target):
     with pytest.raises(ValueError, match="delivery_stream_name"):
         AsyncFirehoseBatcher(None, delivery_stream_name=target)
+
+
+@pytest.mark.asyncio
+async def test_conflicting_acknowledgement_and_error_do_not_trigger_another_send(stream, monkeypatch):
+    sleep = AsyncMock()
+    monkeypatch.setattr(_records.asyncio, "sleep", sleep)
+    first, second = stream["successes"][:2]
+    respond(stream, stream["records"][:2], [first, stream["error"]])
+    respond(stream, stream["records"][1:2], [second | stream["error"]])
+
+    results = await stream["batcher"].process_batch(stream["inputs"][:2])
+
+    assert results[0] == first
+    assert isinstance(results[1], ValueError)
+    sleep.assert_awaited_once_with(0.1)

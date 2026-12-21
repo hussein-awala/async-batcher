@@ -72,6 +72,8 @@ the deterministic delays. Jitter changes only the waiting interval; retry counts
 error codes, and cancellation behavior are unchanged. This follows AWS's
 [backoff and jitter guidance](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
 Only explicitly rejected records with retryable service error codes are retried.
+A response with both acknowledgement fields and an error code is ambiguous. The batcher
+reports a `ValueError` for the pending request without retrying it.
 Successful records are never deliberately resent by the batcher. Exhausted or
 nonretryable record errors raise `RecordBatchError` for that caller, with `code`,
 `message`, and `attempts` attributes. An SDK request exception affects only the
