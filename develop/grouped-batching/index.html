@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="87247f64239268e8282dc2c03602e3db21ed3889">
+    <meta name="documentation-source" content="297d4938838a85e0a48c2a9eace4c91aacac3428">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/87247f64239268e8282dc2c03602e3db21ed3889"><code>87247f642392</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/297d4938838a85e0a48c2a9eace4c91aacac3428"><code>297d4938838a</code></a>.
   
 
           </div>
@@ -2121,7 +2121,8 @@ capture compatibility requirements.</p>
 item-cost callback rejects the submission. The batcher observes a late failure without
 cancelling the future or preventing its owner from awaiting it. That internal
 observer uses an empty context so a pending future does not retain the rejected
-caller's context variables through the observer.</p>
+caller's context variables through the observer. A regular key function returning
+an async generator is also rejected. The generator remains owned by the caller.</p>
 <h2 id="resource-bounds">Resource bounds<a class="headerlink" href="#resource-bounds" title="Permanent link">&para;</a></h2>
 <p><code>max_groups</code> is a positive integer (default 128). It counts children that are
 processing, idle, or still shutting down. When the cap is reached, the least
