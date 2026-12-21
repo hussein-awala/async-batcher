@@ -121,7 +121,8 @@ Invalid operation names or missing required values fail their individual request
 valid operations can still execute. The source checkout also checks that required arguments
 are mappings with string field names before selecting a connection. Other model/driver failures
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
-non-counter models; counter models use a COUNTER batch.
+non-counter models. Counter models use a COUNTER batch. A driver timeout fails all callers
+in the batch and leaves the outcome uncertain. Retrying a counter increment can apply it twice.
 
 The synchronous cqlengine `BatchQuery` runs in the [core executor](api.md#synchronous-processors-and-executors).
 A forced stop can cancel the caller while a write is still running. Keep the connection and
