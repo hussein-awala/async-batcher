@@ -160,6 +160,13 @@ def run(command: list[str], cwd: Path, env: dict) -> None:
     subprocess.run(command, cwd=cwd, env=env, check=True, timeout=180)
 
 
+def create_probe_environment(environment: Path) -> Path:
+    # A copied macOS executable can lose its relative path to libpython.
+    # Follow the venv CLI default of linking on POSIX and copying on Windows.
+    venv.EnvBuilder(with_pip=False, symlinks=os.name != "nt").create(environment)
+    return environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate installed wheels outside the source checkout")
     parser.add_argument("--adapter", choices=PUBLIC_IMPORTS)
@@ -209,9 +216,7 @@ def main() -> None:
                 # Reuse the selected SDKs after tests; replace only our editable package.
                 python = Path(sys.executable)
             else:
-                environment = work / f"core-{index}"
-                venv.EnvBuilder(with_pip=False).create(environment)
-                python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+                python = create_probe_environment(work / f"core-{index}")
             run(
                 [uv, "pip", "install", "--python", str(python), "--no-deps", "--reinstall", str(wheel)],
                 work,

@@ -104,3 +104,107 @@ async def test_retry_can_be_cancelled(dynamodb_session, retry_sleep):
 def test_reject_invalid_retry_budgets(max_retries):
     with pytest.raises(ValueError, match="max_retries"):
         AsyncDynamoDbGetBatcher(max_retries=max_retries, aioboto3_session=MagicMock())
+
+
+@pytest.mark.asyncio
+async def test_get_retry_cannot_overwrite_an_earlier_result(dynamodb_session, retry_sleep):
+    session, resource = dynamodb_session
+    resource.batch_get_item.side_effect = [
+        {
+            "Responses": {"table": [{"id": "a", "value": 1}]},
+            "UnprocessedKeys": {"table": {"Keys": [{"id": "b"}]}},
+        },
+        {"Responses": {"table": [{"id": "a", "value": 2}]}},
+    ]
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    with pytest.raises(ValueError, match="response key"):
+        await batcher.process_batch([GetItem(table_name="table", key={"id": key}) for key in ["a", "b"]])
+    assert resource.batch_get_item.await_count == 2
+    retry_sleep.assert_awaited_once_with(0.1)
+
+
+@pytest.mark.asyncio
+async def test_sdk_failure_after_partial_write_retries_only_pending_items(dynamodb_session):
+    aioboto3 = pytest.importorskip("aioboto3")
+    AioStubber = pytest.importorskip("aiobotocore.stub").AioStubber
+    ClientError = pytest.importorskip("botocore.exceptions").ClientError
+    sdk = aioboto3.Session(region_name="us-east-1", aws_access_key_id="test", aws_secret_access_key="test")
+    session, _ = dynamodb_session
+    completed = WriteOperation(table_name="test", operation="DELETE", data={"id": 1})
+    pending = WriteOperation(table_name="test", operation="PUT", data={"id": 2, "blob": b"data"})
+    options = {"ReturnConsumedCapacity": "NONE", "ReturnItemCollectionMetrics": "NONE"}
+    put = {"PutRequest": {"Item": pending.data}}
+    delete = {"DeleteRequest": {"Key": completed.data}}
+    async with sdk.resource("dynamodb") as resource:
+        session.resource.return_value.__aenter__.return_value = resource
+        with AioStubber(resource.meta.client) as stubber:
+            # Exercise the SDK's number and binary conversion on the retry path.
+            item = {"id": {"N": "2"}, "blob": {"B": b"data"}}
+            stubber.add_response(
+                "batch_write_item",
+                {"UnprocessedItems": {"test": [{"PutRequest": {"Item": item}}]}},
+                {"RequestItems": {"test": [delete, put]}, **options},
+            )
+            stubber.add_client_error(
+                "batch_write_item",
+                service_error_code="AccessDeniedException",
+                expected_params={"RequestItems": {"test": [put]}, **options},
+            )
+            async with AsyncDynamoDbWriteBatcher(
+                aioboto3_session=session, max_batch_size=2, max_queue_time=1
+            ) as batcher:
+                async with asyncio.timeout(5):
+                    results = await asyncio.gather(
+                        batcher.process(completed), batcher.process(pending), return_exceptions=True
+                    )
+            stubber.assert_no_pending_responses()
+        assert all(
+            isinstance(error, ClientError) and error.response["Error"]["Code"] == "AccessDeniedException"
+            for error in results
+        )
+        session.resource.return_value.__aexit__.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "pending",
+    [
+        {"table": {"Keys": [{"id": "done"}]}},
+        {"table": {"Keys": [{"id": "unknown"}]}},
+        {"table": {"Keys": [{"id": "retry"}, {"id": "retry"}]}},
+        {"table": {"Keys": [{"id": "retry", "extra": "unrequested"}]}},
+        {"table": {"Keys": []}},
+        {"unknown": {"Keys": []}},
+        {"table": {"Keys": ({"id": "retry"},)}},
+        [],
+    ],
+)
+async def test_invalid_unprocessed_keys_stop_before_read_retry(dynamodb_session, retry_sleep, pending):
+    session, resource = dynamodb_session
+    resource.batch_get_item.side_effect = [
+        {
+            "Responses": {"table": [{"id": "done"}]},
+            "UnprocessedKeys": pending,
+        },
+        {"Responses": {}},
+    ]
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    items = [GetItem(table_name="table", key={"id": key}) for key in ("done", "retry")]
+    with pytest.raises(ValueError, match="unprocessed key"):
+        await batcher.process_batch(items)
+    resource.batch_get_item.assert_awaited_once()
+    retry_sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_retry_cannot_supply_a_row_for_a_previously_missing_key(dynamodb_session, retry_sleep):
+    session, resource = dynamodb_session
+    resource.batch_get_item.side_effect = [
+        {"Responses": {}, "UnprocessedKeys": {"table": {"Keys": [{"id": "retry"}]}}},
+        {"Responses": {"table": [{"id": "missing"}]}},
+    ]
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    items = [GetItem(table_name="table", key={"id": key}) for key in ("missing", "retry")]
+    with pytest.raises(ValueError, match="response key"):
+        await batcher.process_batch(items)
+    assert resource.batch_get_item.await_count == 2

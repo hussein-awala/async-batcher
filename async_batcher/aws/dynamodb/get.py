@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import aioboto3
-from boto3.dynamodb.types import Binary, TypeSerializer
+from boto3.dynamodb.types import Binary
 
+from async_batcher.aws.dynamodb._keys import validate_key_attribute
 from async_batcher.aws.dynamodb._retry import batch_responses, validate_max_retries
 from async_batcher.batcher import AsyncBatcher
 
@@ -105,6 +106,8 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
         values = []
         for key in key_names:
             value = item[key]
+            # Validate both sides of the lookup: Python considers True and 1.0 equal to 1.
+            validate_key_attribute(value)
             if isinstance(value, Binary):
                 value = value.value
             if isinstance(value, bytearray):
@@ -118,7 +121,6 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
         indexed_items: dict[tuple, list[int]] = {}
         request_items = {}
         tables_keys = {}
-        serializer = TypeSerializer()
         projection = self.projection_expression
         aliases = self.expression_attribute_names.copy()
         projected_attributes = set()
@@ -137,11 +139,7 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                 raise ValueError("DynamoDB keys must contain at least one attribute")
             if item.table_name in tables_keys and key_names != tables_keys[item.table_name]:
                 raise ValueError("Requests for the same DynamoDB table must use the same key attributes")
-            # Validate before deduplication: Python considers True and 1.0 equal to 1.
-            for value in item.key.values():
-                serialized = serializer.serialize(value)
-                if not serialized.keys() <= {"S", "N", "B"}:
-                    raise ValueError("DynamoDB key attributes must be strings, numbers, or binary values")
+            key = self._item_key(item.table_name, item.key, key_names)
             if projection is not None and not set(key_names) <= projected_attributes:
                 raise ValueError("projection_expression must include every complete primary-key attribute")
             if item.table_name not in request_items:
@@ -153,8 +151,9 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                 if self.consistent_read:
                     request_items[item.table_name]["ConsistentRead"] = True
                 tables_keys[item.table_name] = key_names
-            key = self._item_key(item.table_name, item.key, tables_keys[item.table_name])
             if key not in indexed_items:
+                if len(indexed_items) == 100:
+                    raise ValueError("DynamoDB BatchGetItem accepts at most 100 distinct keys")
                 request_items[item.table_name]["Keys"].append(item.key)
                 indexed_items[key] = []
             indexed_items[key].append(ind)
@@ -178,7 +177,32 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
             ):
                 for table, items in response.get("Responses", {}).items():
                     for item in items:
-                        key = self._item_key(table, item, tables_keys[table])
-                        for index in indexed_items[key]:
+                        try:
+                            key = self._item_key(table, item, tables_keys[table])
+                            # One service row satisfies every duplicate request exactly once.
+                            indexes = indexed_items.pop(key)
+                        except (KeyError, TypeError, ValueError):
+                            raise ValueError("Invalid or duplicate DynamoDB response key") from None
+                        for index in indexes:
                             result[index] = item
+                # Only explicitly pending keys can be retried. Other reads are complete,
+                # including reads with no matching row.
+                remaining = response.get("UnprocessedKeys", {})
+                pending = {}
+                try:
+                    if not isinstance(remaining, dict):
+                        raise ValueError
+                    for table, options in remaining.items():
+                        names = tables_keys[table]
+                        keys = options["Keys"]
+                        if not isinstance(keys, list) or not keys:
+                            raise ValueError
+                        for item in keys:
+                            if not isinstance(item, dict) or sorted(item) != names:
+                                raise ValueError
+                            key = self._item_key(table, item, names)
+                            pending[key] = indexed_items.pop(key)
+                except (KeyError, TypeError, ValueError):
+                    raise ValueError("Invalid or duplicate DynamoDB unprocessed key") from None
+                indexed_items = pending
             return result

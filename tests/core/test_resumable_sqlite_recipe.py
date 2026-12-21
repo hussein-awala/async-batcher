@@ -297,3 +297,46 @@ async def test_cancelled_caller_drains_accepted_write_then_resume_uses_checkpoin
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
     assert asyncio.all_tasks() == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "options", [{"batch_size": 0}, {"batch_size": True}, {"max_pending": 0}, {"max_pending": -1}]
+)
+async def test_invalid_import_limits_do_not_bind_a_job_to_the_source(tmp_path, options):
+    path = tmp_path / "input.jsonl"
+    path.write_bytes(b'{"id":"first","text":"original"}\n')
+    database = tmp_path / "import.sqlite"
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with pytest.raises(ValueError):
+            await import_jsonl(path, database, "job", executor=pool, **options)
+        assert not database.exists()
+        path.write_bytes(b'{"id":"second","text":"corrected"}\n')
+        report = await import_jsonl(path, database, "job", executor=pool)
+    assert report["processed_rows"] == 1
+
+
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        "BEFORE INSERT ON import_documents WHEN NEW.id = 'b'",
+        "BEFORE UPDATE ON import_jobs",
+    ],
+)
+def test_ignored_sqlite_writes_leave_the_batch_replayable(tmp_path, trigger):
+    path = make_source(tmp_path, [{"id": "a", "text": "first"}, {"id": "b", "text": "second"}])
+    source = Source.inspect(path)
+    database = tmp_path / "import.sqlite"
+    writer = CheckpointWriter(database, "job", source)
+    writer.initialize()
+    records = read_chunk(source, 0)
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute(f"CREATE TRIGGER skip_write {trigger} BEGIN SELECT RAISE(IGNORE); END")
+    with pytest.raises(sqlite3.IntegrityError):
+        writer.write(records)
+    assert saved(database) == ((0, 0), {})
+
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("DROP TRIGGER skip_write")
+    assert writer.write(records) == ["a", "b"]
+    assert saved(database) == ((source.size, 2), {"a": "first", "b": "second"})

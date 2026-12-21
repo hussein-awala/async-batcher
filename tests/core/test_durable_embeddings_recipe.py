@@ -3,16 +3,18 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from examples.recipes.durable_embeddings import Identity, Spool, deliver_pending, stage_file
 from examples.recipes.embedding_vectors import SQLiteVectorSink
-from examples.recipes.resumable_sqlite import Source
+from examples.recipes.resumable_sqlite import Source, SourceChanged
 
 
 def source_file(tmp_path, rows=None):
@@ -39,6 +41,20 @@ class Model:
     async def embed(self, texts):
         self.texts.extend(texts)
         return [[float(len(text)), 1.0] for text in texts]
+
+
+def test_spool_counts_writes_from_one_shot_iterators(tmp_path):
+    from examples.recipes.resumable_sqlite import read_chunk
+
+    source = Source.inspect(source_file(tmp_path))
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    spool.initialize(source)
+    records = read_chunk(source, 0)
+    spool.save(iter(records), iter([[1.0, 2.0], [3.0, 4.0]]))
+    pending = spool.pending(-1, 2)
+    assert [record.id for _, record in pending] == ["a", "b"]
+    spool.acknowledge(offset for offset, _ in pending)
+    assert spool.counts() == {"persisted_embeddings": 2, "acknowledged_vectors": 2, "pending_vectors": 0}
 
 
 @pytest.mark.asyncio
@@ -316,3 +332,155 @@ async def test_invalid_bounds_fail_before_input_or_clients_are_used(tmp_path, op
             await stage_file(tmp_path / "absent", object(), object(), executor=pool, **options)
         with pytest.raises(ValueError, match="positive integer"):
             await deliver_pending(object(), object(), executor=pool, **options)
+
+
+@pytest.mark.asyncio
+async def test_sink_mutation_cannot_mark_unacknowledged_vectors_delivered(tmp_path):
+    path = source_file(tmp_path, [("a", "first")])
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    replayed = []
+
+    class PartialSink:
+        async def upsert(self, records):
+            records.pop()
+            return [record.id for record in records]
+
+    class RetrySink:
+        async def upsert(self, records):
+            replayed.extend(record.id for record in records)
+            return [record.id for record in records]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        await stage_file(path, spool, Model(), executor=pool)
+        with pytest.raises(ValueError, match="acknowledge"):
+            await deliver_pending(spool, PartialSink(), executor=pool)
+        assert spool.counts()["pending_vectors"] == 1
+        await deliver_pending(spool, RetrySink(), executor=pool)
+    assert replayed == ["a"]
+    assert spool.counts()["pending_vectors"] == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "target,trigger,persisted,stored",
+    [
+        ("spool", "INSERT ON embedding_spool WHEN NEW.document_id = 'b'", 0, 0),
+        ("sink", "INSERT ON vectors WHEN NEW.id = 'b'", 2, 0),
+        ("spool", "UPDATE ON embedding_spool WHEN NEW.document_id = 'b'", 2, 2),
+    ],
+)
+async def test_skipped_sqlite_writes_roll_back_the_affected_stage_and_allow_replay(
+    tmp_path, target, trigger, persisted, stored
+):
+    path = source_file(tmp_path)
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    spool.initialize(Source.inspect(path))
+    sink = SQLiteVectorSink(tmp_path / "sink.sqlite")
+    sink.initialize()
+    database = spool.database if target == "spool" else sink.database
+    with closing(sqlite3.connect(database)) as connection:
+        connection.execute(f"CREATE TRIGGER skip_row BEFORE {trigger} BEGIN SELECT RAISE(IGNORE); END")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        with pytest.raises(sqlite3.IntegrityError, match="skipped"):
+            await stage_file(path, spool, Model(), executor=pool)
+            await deliver_pending(spool, sink, executor=pool)
+        assert spool.counts() == {
+            "persisted_embeddings": persisted,
+            "acknowledged_vectors": 0,
+            "pending_vectors": persisted,
+        }
+        with closing(sqlite3.connect(sink.database)) as connection:
+            assert connection.execute("SELECT COUNT(*) FROM vectors").fetchone() == (stored,)
+        with closing(sqlite3.connect(database)) as connection:
+            connection.execute("DROP TRIGGER skip_row")
+        await stage_file(path, spool, Model(), executor=pool)
+        result = await deliver_pending(spool, sink, executor=pool)
+        assert result["acknowledged_vectors"] == 2
+    with closing(sqlite3.connect(sink.database)) as connection:
+        assert connection.execute("SELECT id FROM vectors ORDER BY id").fetchall() == [("a",), ("b",)]
+
+
+@pytest.mark.asyncio
+async def test_crash_between_sink_commit_and_ack_replays_only_unacknowledged_vectors(tmp_path):
+    path = source_file(tmp_path, [("a", "first"), ("b", "second"), ("c", "third")])
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    sink = SQLiteVectorSink(tmp_path / "sink.sqlite")
+    sink.initialize()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        await stage_file(path, spool, Model(), executor=pool)
+
+    script = """
+import asyncio, json, os, sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from examples.recipes.durable_embeddings import Identity, Spool, deliver_pending
+from examples.recipes.embedding_vectors import SQLiteVectorSink
+spool = Spool(Path(sys.argv[1]), "job", Identity(**json.loads(sys.argv[3])))
+sink = SQLiteVectorSink(Path(sys.argv[2]))
+original = spool.acknowledge
+def acknowledge(offsets):
+    if spool.counts()["acknowledged_vectors"] == 1:
+        os._exit(24)
+    original(offsets)
+spool.acknowledge = acknowledge
+with ThreadPoolExecutor(max_workers=2) as pool:
+    asyncio.run(deliver_pending(spool, sink, executor=pool, batch_size=1, max_pending=1))
+"""
+    crashed = await asyncio.to_thread(
+        subprocess.run,
+        [sys.executable, "-B", "-c", script, str(spool.database), str(sink.database), identity().encode()],
+        env=os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[2])},
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    assert crashed.returncode == 24, crashed.stderr.decode()
+    assert spool.counts()["pending_vectors"] == 2
+    with closing(sqlite3.connect(sink.database)) as connection:
+        assert connection.execute("SELECT id FROM vectors ORDER BY id").fetchall() == [("a",), ("b",)]
+    replayed = []
+
+    class Replay:
+        async def upsert(self, records):
+            replayed.extend((record.id, record.values) for record in records)
+            return await sink.upsert(records)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        result = await deliver_pending(spool, Replay(), executor=pool)
+    assert replayed == [("b", [6.0, 1.0]), ("c", [5.0, 1.0])]
+    assert result["acknowledged_vectors"] == 3 and result["pending_vectors"] == 0
+    with closing(sqlite3.connect(sink.database)) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM vectors").fetchone() == (3,)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("when", ["before", "during"])
+async def test_changed_source_cannot_bind_an_empty_spool_to_a_stale_digest(tmp_path, monkeypatch, when):
+    path = source_file(tmp_path)
+    source = Source.inspect(path)
+    spool = Spool(tmp_path / "spool.sqlite", "job", identity())
+    original_connect = spool.connect
+
+    def change_source():
+        source_file(tmp_path, [("new", "replacement")])
+
+    def connect():
+        change_source()
+        return original_connect()
+
+    with monkeypatch.context() as patch:
+        if when == "before":
+            change_source()
+        else:
+            patch.setattr(spool, "connect", connect)
+        with pytest.raises(SourceChanged):
+            spool.initialize(source)
+        if when == "before":
+            assert not spool.database.exists()
+
+    model = Model()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        report = await stage_file(path, spool, model, executor=pool)
+    assert model.texts == ["replacement"]
+    assert report["pending_vectors"] == 1

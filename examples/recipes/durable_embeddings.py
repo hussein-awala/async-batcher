@@ -6,7 +6,6 @@ import argparse
 import asyncio
 import hashlib
 import json
-import math
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import aclosing, closing
@@ -16,8 +15,15 @@ from functools import partial
 from pathlib import Path
 
 from async_batcher import AsyncBatcher
-from examples.recipes.embedding_vectors import DemoEmbeddingModel, SQLiteVectorSink, VectorRecord
+from examples.recipes.embedding_vectors import (
+    DemoEmbeddingModel,
+    SQLiteVectorSink,
+    VectorRecord,
+    upsert_checked,
+    validated_vectors,
+)
 from examples.recipes.resumable_sqlite import Source, read_chunk
+from examples.recipes.support import check_sqlite_output
 
 
 @dataclass(frozen=True)
@@ -37,25 +43,6 @@ class Identity:
         if type(self.dimension) is not int or not 1 <= self.dimension <= 20000:
             raise ValueError("dimension must be an integer from 1 through 20000")
         return json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
-
-
-def validated_vectors(rows, count, dimension):
-    if not isinstance(rows, list | tuple) or len(rows) != count:
-        raise ValueError("Model must return exactly one vector per input")
-    result = []
-    for row in rows:
-        if not isinstance(row, list | tuple) or len(row) != dimension:
-            raise ValueError("Embedding dimension does not match the job identity")
-        if any(isinstance(value, bool) or not isinstance(value, int | float) for value in row):
-            raise ValueError("Embeddings must contain finite numeric values")
-        try:
-            values = [float(value) for value in row]
-        except (ValueError, OverflowError):
-            raise ValueError("Embeddings must contain finite numeric values") from None
-        if not all(math.isfinite(value) for value in values):
-            raise ValueError("Embeddings must contain finite numeric values")
-        result.append(values)
-    return result
 
 
 class Spool:
@@ -78,6 +65,8 @@ class Spool:
             raise
 
     def initialize(self, source: Source):
+        source.check()
+        check_sqlite_output(source.path, self.database)
         with closing(self.connect()) as connection, connection:
             connection.executescript(
                 "CREATE TABLE IF NOT EXISTS embedding_jobs (job_id TEXT PRIMARY KEY, "
@@ -97,6 +86,8 @@ class Spool:
             ).fetchone()
             if row != (self.configuration, source.sha256, source.size):
                 raise ValueError("Job identity or source contents changed; use the original job inputs")
+            # A source change while opening SQLite must roll back a new job binding.
+            source.check()
 
     def _check(self, connection):
         row = connection.execute(
@@ -134,20 +125,23 @@ class Spool:
         # All vectors have been validated before this transaction starts.
         with closing(self.connect()) as connection, connection:
             self._check(connection)
-            connection.executemany(
+            rows = [
+                (
+                    self.job_id,
+                    record.start,
+                    record.document.id,
+                    self.content(record),
+                    json.dumps(vector, allow_nan=False),
+                )
+                for record, vector in zip(records, vectors, strict=True)
+            ]
+            cursor = connection.executemany(
                 "INSERT INTO embedding_spool(job_id, offset, document_id, text_sha, vector) "
                 "VALUES (?, ?, ?, ?, ?)",
-                [
-                    (
-                        self.job_id,
-                        record.start,
-                        record.document.id,
-                        self.content(record),
-                        json.dumps(vector, allow_nan=False),
-                    )
-                    for record, vector in zip(records, vectors, strict=True)
-                ],
+                rows,
             )
+            if cursor.rowcount != len(rows):
+                raise sqlite3.IntegrityError("SQLite skipped an embedding insert")
 
     def pending(self, after: int, limit: int):
         with closing(self.connect()) as connection:
@@ -170,10 +164,13 @@ class Spool:
     def acknowledge(self, offsets):
         with closing(self.connect()) as connection, connection:
             self._check(connection)
-            connection.executemany(
+            rows = [(self.job_id, offset) for offset in offsets]
+            cursor = connection.executemany(
                 "UPDATE embedding_spool SET delivered = 1 WHERE job_id = ? AND offset = ?",
-                [(self.job_id, offset) for offset in offsets],
+                rows,
             )
+            if cursor.rowcount != len(rows):
+                raise sqlite3.IntegrityError("SQLite skipped a vector acknowledgement")
 
     def counts(self):
         with closing(self.connect()) as connection:
@@ -260,9 +257,7 @@ async def deliver_pending(spool, sink, *, executor, batch_size=32, max_pending=6
 
     async def write(entries):
         records = [record for _, record in entries]
-        identifiers = await sink.upsert(records)
-        if identifiers != [record.id for record in records]:
-            raise ValueError("Sink must acknowledge every input ID in order")
+        identifiers = await upsert_checked(sink, records)
         await loop.run_in_executor(executor, spool.acknowledge, [offset for offset, _ in entries])
         return identifiers
 
@@ -283,12 +278,14 @@ async def deliver_pending(spool, sink, *, executor, batch_size=32, max_pending=6
 
 
 async def demo(args, executor):
+    loop = asyncio.get_running_loop()
+    await loop.run_in_executor(executor, check_sqlite_output, args.input, args.spool, args.sink)
     identity = Identity(
         "local-demo", "text-features", "v1", "identity", "document", 3, str(args.sink.resolve())
     )
     spool = Spool(args.spool, args.job_id, identity)
     sink = SQLiteVectorSink(args.sink)
-    await asyncio.get_running_loop().run_in_executor(executor, sink.initialize)
+    await loop.run_in_executor(executor, sink.initialize)
     await stage_file(args.input, spool, DemoEmbeddingModel(), executor=executor)
     return await deliver_pending(spool, sink, executor=executor)
 

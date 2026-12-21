@@ -34,7 +34,9 @@ scans the source for identity/reuse checks but sends neither new model calls nor
 input type, vector dimension, and destination identity. Use a destination identifier that includes
 index/namespace/tenant as appropriate; never put credentials in it. Initialization binds the job to
 that complete configuration plus the immutable file's SHA-256 and byte length. A configuration or
-source mismatch fails before any embedding call. An identical source copy can use a different path.
+source mismatch fails before any embedding call. The spool rechecks the inspected file before
+opening SQLite and before committing the job. A change during initialization leaves a fresh job ID
+available for a new attempt. An identical source copy can use a different path.
 
 Each spool row also stores its source byte offset, document ID, text digest, validated vector, and
 acknowledgement state. There is no cross-job cache, eviction policy, or raw-text copy in the spool.
@@ -59,8 +61,9 @@ For a Cohere/Pinecone application, adapt the existing [provider recipe](cohere-p
 to `CohereEmbedder`, extract its validated vector values, and upsert `VectorRecord` values to the
 already compatible Pinecone index/namespace. Validate the index dimension before starting stage 1,
 as that recipe does. Choose count/byte/token limits for those actual providers; the generic spool
-example does not impose their quotas or wire-size constraints. Local tests exercise the native
-Cohere HTTP and Pinecone SDK boundary, including a lost acknowledgement after a committed write.
+example does not impose their quotas or wire-size constraints. Check Pinecone's upsert count before
+returning IDs. A short count cannot identify which vectors were stored, so leave the whole batch
+pending. Local HTTP tests cover that case and a lost acknowledgement after a complete write.
 
 Run only one application worker per job, and finish stage 1 before stage 2. There is no distributed
 lease, concurrent-producer protocol, background worker, or automatic retry loop. Different job IDs
@@ -74,6 +77,9 @@ have separate local rows; destinations can still conflict if those jobs use the 
 - Sink failure, lost response, or crash before the local acknowledgement update: vectors remain pending.
   Stage 2 may replay a write the sink already committed. Stable upserts converge; exactly-once delivery
   and a transaction spanning local/remote systems are not provided.
+- If SQLite skips a spool insert, vector upsert or acknowledgement, that transaction rolls back.
+  Retry from the last committed stage. A committed upsert can be replayed after an acknowledgement
+  failure.
 - Cancellation: map intake closes and accepted work drains. It can commit more vectors/acknowledgements
   than the caller observed. Keep clients open through drain, and join worker threads.
 - Invalid model output: wrong counts, dimensions, nonnumeric or nonfinite values fail the entire
@@ -92,7 +98,11 @@ acknowledgement contract, not immediate search visibility or independent proof o
 
 ## Run the repository checks
 
-These development checks run from the same recipe checkout:
+The SQLite tests interrupt a subprocess just after embedding persistence and, separately,
+after a sink commit but before its acknowledgement. On restart the delivery test checks that
+acknowledged IDs stay skipped, the ambiguous write is replayed, and remaining vectors are sent.
+
+Run the checks from the same recipe checkout.
 
 ```bash
 uv sync --locked

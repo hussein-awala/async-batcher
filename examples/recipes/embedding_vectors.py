@@ -10,11 +10,19 @@ import sqlite3
 import time
 from contextlib import aclosing, closing
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 from async_batcher import AsyncBatcher
-from examples.recipes.support import BatchMeasurements, Document, demo_documents, read_jsonl
+from examples.recipes.support import (
+    BatchMeasurements,
+    Document,
+    check_sqlite_output,
+    demo_documents,
+    document_cost,
+    read_jsonl,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterable, Iterable
@@ -36,6 +44,39 @@ class VectorSink(Protocol):
     async def upsert(self, records: list[VectorRecord]) -> list[str]:
         """Persist records and return their IDs in input order."""
         ...
+
+
+def validated_vector(row) -> list[float]:
+    if not isinstance(row, list | tuple) or not row:
+        raise ValueError("Embedding model must return nonempty vectors")
+    if any(isinstance(value, bool) or not isinstance(value, int | float) for value in row):
+        raise ValueError("Embeddings must contain finite numeric values")
+    try:
+        values = [float(value) for value in row]
+    except (ValueError, OverflowError):
+        raise ValueError("Embeddings must contain finite numeric values") from None
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("Embeddings must contain finite numeric values")
+    return values
+
+
+def validated_vectors(rows, count, dimension=None):
+    if not isinstance(rows, list | tuple) or len(rows) != count:
+        raise ValueError("Model must return exactly one vector per input")
+    result = []
+    for row in rows:
+        if dimension is not None and (not isinstance(row, list | tuple) or len(row) != dimension):
+            raise ValueError("Embedding dimension does not match the job identity")
+        result.append(validated_vector(row))
+    return result
+
+
+async def upsert_checked(sink: VectorSink, records: list[VectorRecord]) -> list[str]:
+    # The sink may reorder or consume its input list while writing.
+    expected = [record.id for record in records]
+    if await sink.upsert(records) != expected:
+        raise ValueError("Sink must acknowledge every input ID in order")
+    return expected
 
 
 class DemoEmbeddingModel:
@@ -64,11 +105,13 @@ class SQLiteVectorSink:
 
     def _write(self, records: list[VectorRecord]) -> list[str]:
         with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.executemany(
+            cursor = connection.executemany(
                 "INSERT INTO vectors (id, embedding) VALUES (?, ?) "
                 "ON CONFLICT(id) DO UPDATE SET embedding = excluded.embedding",
                 [(record.id, json.dumps(record.values, allow_nan=False)) for record in records],
             )
+            if cursor.rowcount != len(records):
+                raise sqlite3.IntegrityError("SQLite skipped a vector upsert")
         return [record.id for record in records]
 
     async def upsert(self, records: list[VectorRecord]) -> list[str]:
@@ -86,13 +129,12 @@ async def embed_and_store(
     """Own the two batchers; the caller owns and closes model/sink clients."""
 
     async def embed(documents):
-        vectors = await model.embed([document.text for document in documents])
-        records = []
-        for document, vector in zip(documents, vectors, strict=True):
-            if not vector or not all(math.isfinite(value) for value in vector):
-                raise ValueError("Embedding model must return nonempty finite vectors")
-            records.append(VectorRecord(document.id, vector))
-        return records
+        vectors = validated_vectors(
+            await model.embed([document.text for document in documents]), len(documents)
+        )
+        return [
+            VectorRecord(document.id, vector) for document, vector in zip(documents, vectors, strict=True)
+        ]
 
     embedding_measurements = BatchMeasurements()
     write_measurements = BatchMeasurements()
@@ -101,12 +143,12 @@ async def embed_and_store(
         max_batch_size=batch_size,
         max_queue_size=max_pending,
         max_batch_cost=65536,
-        item_cost=lambda document: len(document.text.encode()),
+        item_cost=partial(document_cost, include_id=False),
         max_queue_time=0.01,
         on_batch=embedding_measurements.observe,
     )
     writes = AsyncBatcher.from_callable(
-        sink.upsert,
+        partial(upsert_checked, sink),
         max_batch_size=batch_size,
         max_queue_size=max_pending,
         max_queue_time=0.01,
@@ -149,6 +191,8 @@ def main():
     args = parser.parse_args()
     if args.rows < 0:
         parser.error("--rows must be nonnegative")
+    if args.input:
+        check_sqlite_output(args.input, args.database)
     source = read_jsonl(args.input) if args.input else demo_documents(args.rows)
     report = asyncio.run(
         demo(source, args.database, max_pending=args.max_pending, batch_size=args.batch_size)

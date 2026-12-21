@@ -12,10 +12,11 @@ from concurrent import futures
 from contextvars import Context, ContextVar, copy_context
 from functools import partial
 from itertools import islice
-from numbers import Real
+from numbers import Integral, Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, Unpack, overload
 from weakref import ref
 
+from async_batcher._tasks import discard_callback_result, is_async_callback
 from async_batcher.exceptions import QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
 from async_batcher.observability import BatcherStats, BatchEvent, _BatchTiming
@@ -54,6 +55,29 @@ def _run_sync_batch(processor, batch):
         raise RuntimeError("Synchronous process_batch raised StopIteration") from error
 
 
+def _check_final_result(result):
+    if isinstance(result, asyncio.Future):
+        # A cancelled executor wait can drop a synchronous processor's return
+        # value. Register the observer on the future's own loop before handoff.
+        try:
+            result.get_loop().call_soon_threadsafe(discard_callback_result, result, context=Context())
+        except RuntimeError:
+            # The executor can outlive the event loop.
+            if result.done() and not result.cancelled():
+                result.exception()
+        raise TypeError("process_batch must return an ordered result collection, not a future")
+    return result
+
+
+def _run_sync_method(processor, batch):
+    result = _run_sync_batch(processor, batch)
+    try:
+        return _check_final_result(result)
+    except StopIteration as error:
+        # Result validation also runs before the executor hands off to asyncio.
+        raise RuntimeError("Result validation raised StopIteration") from error
+
+
 class AsyncBatcher(Generic[T, S], abc.ABC):
     """Group items by size or age and process batches asynchronously.
 
@@ -88,7 +112,9 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
     """
 
     logger = logging.getLogger(__name__)
-    QueueItem = namedtuple("QueueItem", ["item", "future", "enqueued_at", "cost"], defaults=[0])
+    QueueItem = namedtuple(
+        "QueueItem", ["item", "future", "enqueued_at", "cost", "ancestors"], defaults=[0, ()]
+    )
 
     def __init__(
         self,
@@ -150,20 +176,11 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 raise TypeError(
                     f"{type(executor).__name__} is not supported; executor must run in the same interpreter"
                 )
-        if on_batch is not None:
-            if not callable(on_batch):
-                raise TypeError("on_batch must be a synchronous callable")
-            callback = on_batch.__call__
-            if (
-                inspect.iscoroutinefunction(on_batch)
-                or inspect.iscoroutinefunction(callback)
-                or inspect.isasyncgenfunction(on_batch)
-                or inspect.isasyncgenfunction(callback)
-            ):
-                raise TypeError("on_batch must be a synchronous callable")
+        if on_batch is not None and (not callable(on_batch) or is_async_callback(on_batch)):
+            raise TypeError("on_batch must be a synchronous callable")
         if not isinstance(log_exceptions, bool):
             raise TypeError("log_exceptions must be a boolean")
-        self._log_exceptions = log_exceptions
+        self._log_exceptions: bool = log_exceptions
         if not isinstance(discard_cancelled, bool):
             raise TypeError("discard_cancelled must be a boolean")
         self._discard_cancelled = discard_cancelled
@@ -270,10 +287,15 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
     def _task_options(self):
         if self._processor_context is None:
             return {}
-        context = self._processor_context.copy()
-        # Service context must not erase nested-batcher shutdown ownership.
-        context.run(_processing_ancestors.set, _processing_ancestors.get())
-        return {"context": context}
+        return {"context": self._processor_context.copy()}
+
+    def _context_options(self):
+        # A cleanup callback can still be a descendant of a live processor.
+        # Keep the guard's weak references without copying request metadata.
+        options = self._task_options()
+        if "context" in options:
+            options["context"].run(_processing_ancestors.set, _processing_ancestors.get())
+        return options
 
     @staticmethod
     def _validate_cost(value, name, *, positive=False):
@@ -424,7 +446,42 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         except BaseException:
             dispatcher.close()
             raise
+        # A long-lived done callback also captures context at registration.
+        self._current_task.add_done_callback(self._dispatcher_done, **self._context_options())
         return self._current_task
+
+    def _dispatcher_done(self, dispatcher: asyncio.Task) -> None:
+        # Cancellation before the first step bypasses _run's cleanup, including
+        # on automatic startup. An old callback must never abort a restart.
+        if not dispatcher.cancelled():
+            # A restart may replace this task before stop() joins it.
+            if (error := dispatcher.exception()) is not None:
+                self.logger.error(
+                    "Error running batch dispatcher", exc_info=error if self._log_exceptions else None
+                )
+        elif dispatcher is self._current_task and not self._force_stopped:
+            self._force_stopped = True
+            self._begin_shutdown()
+            self._cancel_pending()
+
+    @staticmethod
+    def _validate_admission_options(wait_for_space: bool, enqueue_timeout: float | None) -> None:
+        if not isinstance(wait_for_space, bool):
+            raise TypeError("wait_for_space must be a boolean")
+        if enqueue_timeout is not None:
+            try:
+                valid_timeout = (
+                    not isinstance(enqueue_timeout, bool)
+                    and isinstance(enqueue_timeout, Real)
+                    and math.isfinite(enqueue_timeout)
+                    and enqueue_timeout >= 0
+                )
+            except OverflowError:
+                valid_timeout = False
+            if not valid_timeout:
+                raise ValueError("enqueue_timeout must be a finite, nonnegative number or None")
+            if not wait_for_space:
+                raise ValueError("enqueue_timeout requires wait_for_space=True")
 
     async def process(
         self,
@@ -444,30 +501,17 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         finite, nonnegative enqueue_timeout limits only that admission wait, not
         processing. Cancellation or shutdown before admission never enqueues the item.
         """
-        if not isinstance(wait_for_space, bool):
-            raise TypeError("wait_for_space must be a boolean")
-        if enqueue_timeout is not None:
-            try:
-                valid_timeout = (
-                    not isinstance(enqueue_timeout, bool)
-                    and isinstance(enqueue_timeout, Real)
-                    and math.isfinite(enqueue_timeout)
-                    and enqueue_timeout >= 0
-                )
-            except OverflowError:
-                valid_timeout = False
-            if not valid_timeout:
-                raise ValueError("enqueue_timeout must be a finite, nonnegative number or None")
-            if not wait_for_space:
-                raise ValueError("enqueue_timeout requires wait_for_space=True")
+        self._validate_admission_options(wait_for_space, enqueue_timeout)
         loop = self._get_loop()
         cost = 0
         if self.item_cost is not None:
             cost = self.item_cost(item)
-            # A mistakenly async callback must not leak an unawaited coroutine.
-            if inspect.iscoroutine(cost):
-                cost.close()
+            if not isinstance(cost, Real):
+                discard_callback_result(cost)
             self._validate_cost(cost, "item_cost result")
+            if type(cost) is not int and isinstance(cost, Integral):
+                # Fixed-width scalars can wrap when added to a Python integer.
+                cost = int(cost)
             if cost > self.max_batch_cost:
                 raise ValueError("item_cost result exceeds max_batch_cost")
         if self._stop.is_set():
@@ -499,7 +543,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         accepted_at = loop.time()
         self._pending_since[future] = accepted_at
         future.add_done_callback(self._request_done)
-        self._queue.put_nowait(self.QueueItem(item, future, accepted_at, cost))
+        self._queue.put_nowait(self.QueueItem(item, future, accepted_at, cost, _processing_ancestors.get()))
         self._accepted += 1
         self._work_sequences[future] = self._accepted
         self._queue_changed.set()
@@ -535,11 +579,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 if deadline is None:
                     await self._queue_changed.wait()
                 else:
-                    remaining = deadline - loop.time()
-                    if remaining <= 0:
+                    if deadline <= loop.time():
                         break
                     try:
-                        await asyncio.wait_for(self._queue_changed.wait(), timeout=remaining)
+                        # Keep the wait in the dispatcher task so a simultaneous
+                        # wakeup cannot swallow external cancellation on 3.11.
+                        async with asyncio.timeout_at(deadline):
+                            await self._queue_changed.wait()
                     except TimeoutError:
                         break
             else:
@@ -547,6 +593,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     self._work_sequences.pop(item.future, None)
                     self._work_changed.set()
                     self._queue_space_available.set()
+                    del item  # The next queue wait may be indefinite.
                     continue
                 if batch and any(
                     self._work_sequences.get(batch[0].future, math.inf)
@@ -557,7 +604,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     # A cancelled boundary item may have been skipped above.
                     self._next_batch_item = item
                     break
-                if self.max_batch_cost is not None and batch_cost + item.cost > self.max_batch_cost:
+                next_cost = batch_cost + item.cost
+                if self.max_batch_cost is not None and next_cost > self.max_batch_cost:
                     # Keep this request ahead of the queue with its original age.
                     # It still counts toward queue capacity until collection resumes.
                     self._next_batch_item = item
@@ -566,13 +614,23 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 # Moving a request into a batch frees shared queue capacity,
                 # including a request retained after a cost-limited split.
                 self._queue_space_available.set()
-                batch_cost += item.cost
+                batch_cost = next_cost
                 if self._work_sequences.get(item.future) in self._flush_targets:
                     break
                 if deadline is None:
                     deadline = item.enqueued_at + self.max_queue_time
                 if self.max_batch_cost is not None and batch_cost >= self.max_batch_cost:
                     break
+        # Keep the filter's item references local to this collection.
+        if self._discard_cancelled:
+            retained = []
+            for item in batch:
+                if item.future.cancelled():
+                    self._work_sequences.pop(item.future, None)
+                    self._work_changed.set()
+                else:
+                    retained.append(item)
+            batch = retained
         return batch
 
     async def _batch_run(self, batch: list[QueueItem], timing: _BatchTiming):
@@ -580,21 +638,29 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             return
         task = asyncio.current_task()
         self._processing_tasks.add(task)
-        context_token = _processing_ancestors.set((*_processing_ancestors.get(), ref(task)))
+        # A long-lived dispatcher can serve several parent processors in one
+        # batch. Keep their weak references without inheriting caller context.
+        parents = {parent for item in batch for parent in item.ancestors if parent() is not None}
+        context_token = _processing_ancestors.set((*parents, ref(task)))
         loop = asyncio.get_running_loop()
         started_at = loop.time()
         timing.started_at = started_at
         try:
             batch_items = [q_item.item for q_item in batch]
             if inspect.iscoroutinefunction(self.process_batch):
-                results = await self.process_batch(batch=batch_items)
+                results = _check_final_result(await self.process_batch(batch=batch_items))
             else:
                 context = copy_context()
                 results = await loop.run_in_executor(
-                    self.executor, context.run, _run_sync_batch, self.process_batch, batch_items
+                    self.executor, context.run, _run_sync_method, self.process_batch, batch_items
                 )
             if results is None:
                 results = [None] * len(batch)
+            elif inspect.iscoroutine(results):
+                # An async processor can accidentally return a coroutine
+                # instead of awaiting it. Never drive this invalid result.
+                discard_callback_result(results)
+                raise TypeError("process_batch must return an ordered result collection, not a coroutine")
             elif isinstance(results, (Mapping, Set, str, bytes, bytearray)):
                 raise TypeError(
                     "process_batch must return an ordered result collection, not a mapping, set or text"
@@ -610,6 +676,12 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 raise ValueError(f"Expected to get {len(batch)} results, but got {len(results)}.")
         except Exception as error:
             self.logger.error("Error processing batch", exc_info=self._log_exceptions)
+            if isinstance(error, StopIteration):
+                # A collection can raise from __len__ or __iter__ before
+                # iteration begins. Futures cannot carry StopIteration.
+                wrapped = RuntimeError("Result validation raised StopIteration")
+                wrapped.__cause__ = error
+                error = wrapped
             for q_item in batch:
                 if not q_item.future.done():
                     q_item.future.set_exception(error)
@@ -618,7 +690,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 if q_item.future.done():
                     continue
                 if isinstance(result, asyncio.CancelledError):
-                    q_item.future.cancel(str(result) if result.args else None)
+                    try:
+                        reason = str(result) if result.args else None
+                    except Exception:
+                        # User-provided reasons may fail to stringify. The
+                        # cancellation still belongs only to this request.
+                        reason = None
+                    q_item.future.cancel(reason)
                 elif isinstance(result, StopIteration):
                     error = RuntimeError("process_batch returned StopIteration")
                     error.__cause__ = result
@@ -674,14 +752,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         try:
             returned = self._on_batch(event)
             if inspect.isawaitable(returned):
-                if inspect.iscoroutine(returned):
-                    returned.close()
-                elif isinstance(returned, asyncio.Future):
-                    # The observer may return a borrowed request Future/Task.
-                    # Observe late failures without changing its cancellation.
-                    returned.add_done_callback(
-                        lambda future: None if future.cancelled() else future.exception()
-                    )
+                if inspect.iscoroutine(returned) or isinstance(returned, asyncio.Future):
+                    discard_callback_result(returned)
                 else:
                     # Never drive an unknown __await__: even creating its
                     # iterator can execute application code. Only an explicit
@@ -693,9 +765,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                         or inspect.iscoroutinefunction(close.__call__)
                         or inspect.isasyncgenfunction(close.__call__)
                     ):
-                        cleanup = close()
-                        if inspect.iscoroutine(cleanup):
-                            cleanup.close()
+                        discard_callback_result(close())
                 raise TypeError("on_batch must not return an awaitable")
         except Exception:
             self.logger.error("Error in on_batch callback", exc_info=self._log_exceptions)
@@ -720,17 +790,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         loop = self._get_loop()
         if self._current_task is not None:
             raise RuntimeError("Batcher already has a dispatcher")
-        dispatcher = self._start_dispatcher(loop)
-        try:
-            await dispatcher
-        finally:
-            # Cancellation before the dispatcher's first step cannot enter
-            # _run's cleanup. Its public owner must settle that lifecycle too.
-            # A completed older owner must not stop a subsequent restart.
-            if dispatcher is self._current_task and dispatcher.cancelled() and not self._force_stopped:
-                self._force_stopped = True
-                self._begin_shutdown()
-                self._cancel_pending()
+        await self._start_dispatcher(loop)
 
     async def _run(self):
         current_task = asyncio.current_task()
@@ -749,15 +809,6 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     batch = await self._fill_batch_from_queue()
                     if self._force_stopped:
                         break
-                    if self._discard_cancelled:
-                        retained = []
-                        for item in batch:
-                            if item.future.cancelled():
-                                self._work_sequences.pop(item.future, None)
-                                self._work_changed.set()
-                            else:
-                                retained.append(item)
-                        batch = retained
                     if batch:
                         self._batches_dispatched += 1
                         self._in_flight_items += len(batch)
@@ -775,10 +826,12 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                         # The completion callback now owns this semaphore permit.
                         semaphore_acquired = False
                         task_id += 1
+                        # The running-task registry and callback own these until
+                        # cleanup. Do not retain a completed batch while idle.
+                        del batch, worker, task
                 finally:
                     if semaphore_acquired:
                         self._concurrency_semaphore.release()
-            # A ready queue event can consume cancellation inside wait_for().
             # Enforce forced shutdown even when the dispatcher exits normally.
             if self._force_stopped:
                 for task in self._running_batches.values():
@@ -794,7 +847,15 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             for task in self._running_batches.values():
                 task.cancel()
             if self._running_batches:
-                await asyncio.gather(*self._running_batches.values(), return_exceptions=True)
+                # A second cancellation of run() must not interrupt a worker's
+                # finally block. Join the same cleanup before propagating the
+                # original dispatcher failure or cancellation.
+                cleanup = asyncio.gather(*self._running_batches.values(), return_exceptions=True)
+                while not cleanup.done():
+                    try:
+                        await asyncio.shield(cleanup)
+                    except asyncio.CancelledError:
+                        continue
             raise
         finally:
             self._is_running.clear()
@@ -865,6 +926,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         if not self._flush_targets[target]:
             del self._flush_targets[target]
 
+    @staticmethod
+    def _validate_stop_options(force: bool, timeout: float | None) -> None:
+        if not isinstance(force, bool):
+            raise TypeError("force must be a boolean")
+        if timeout is not None:
+            AsyncBatcher._validate_cost(timeout, "timeout")
+
     async def stop(self, force: bool = False, timeout: float | None = None) -> None:
         """Reject new work while waiting for shutdown.
 
@@ -878,6 +946,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         """
         self._get_loop()
         self._check_not_processing("stop")
+        self._validate_stop_options(force, timeout)
         self._begin_shutdown()
         if force and not self._force_stopped:
             self._force_stopped = True
@@ -890,9 +959,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         if tasks:
             # shield prevents a timeout or a cancelled stop caller from destroying
             # accepted work. return_exceptions permits expected forced cancellation.
-            results = await asyncio.wait_for(
-                asyncio.shield(asyncio.gather(*tasks, return_exceptions=True)), timeout=timeout
-            )
+            async with asyncio.timeout(timeout):
+                results = await asyncio.shield(asyncio.gather(*tasks, return_exceptions=True))
             for result in results:
                 if isinstance(result, Exception):
                     raise result

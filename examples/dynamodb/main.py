@@ -42,7 +42,10 @@ class GetRequestModel(BaseModel):
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    await asyncio.gather(get_batcher.stop(), write_batcher.stop())
+    outcomes = await asyncio.gather(get_batcher.stop(), write_batcher.stop(), return_exceptions=True)
+    errors = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
+    if errors:
+        raise BaseExceptionGroup("DynamoDB batcher shutdown failed", errors)
 
 
 @app.post("/put")

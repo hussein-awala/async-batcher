@@ -41,7 +41,8 @@ asyncio.run(publish())
 ```
 
 `KafkaRecord` accepts `topic`, `partition`, `key`, `value`, `timestamp_ms` (epoch milliseconds),
-and `headers` (string/bytes-or-None pairs). A keyed `value=None` is a tombstone. Choose partitions
+and `headers` (string/bytes-or-None pairs). Supply a timestamp from 0 through `2**63 - 1` or
+leave it as `None` for the producer to set. A keyed `value=None` is a tombstone. Choose partitions
 in your application; the adapter does not invoke the producer's partitioner. Key/value objects use
 the supplied producer's serializers, which must be deterministic: a record can be serialized again
 when it fills one native batch and is retried in the next.
@@ -50,6 +51,8 @@ The batcher's `max_batch_size` counts records. The producer's `max_batch_size` l
 bytes; full builders are sent before remaining records are appended to a new builder. aiokafka can
 accept an oversized first record into an otherwise empty builder. That record is sent alone, and a
 broker size rejection fails that record without discarding successful neighboring batches.
+If the producer cancels one delivery future, only records in that native batch are cancelled.
+Later native batches in the same partition can still be sent.
 `max_queue_size` and `max_queue_time` have the usual AsyncBatcher meanings. Keep `concurrency=1`
 (the default) to retain per-partition order across separate application batches.
 
@@ -58,7 +61,11 @@ CreateTime uses the individual record's timestamp; LogAppendTime uses the broker
 Unknown offsets/timestamps remain unknown. With `acks=0`, the result is `None` and delivery is
 unconfirmed. Validation, serialization, enqueue, and broker failures affect their corresponding
 records; `asyncio.gather(..., return_exceptions=True)` lets callers inspect partial successes.
-The adapter does not retry whole application batches or roll back successful records.
+In the source checkout, a serializer raising `asyncio.CancelledError` cancels its own record.
+Other records in the same partition can still be sent. A partition worker that cannot
+start fails only its own records.
+The batcher still waits for the other partitions. The adapter does not retry whole
+application batches or roll back successful records.
 
 The caller owns producer start/stop, retries, acknowledgements, serializers, and transactions.
 Stop the batcher before stopping the producer. Cancellation or `stop(force=True)` cannot retract

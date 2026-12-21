@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Literal
 
 import aioboto3
 
+from async_batcher.aws.dynamodb._keys import validate_key_attribute
 from async_batcher.aws.dynamodb._retry import batch_responses, validate_max_retries
 from async_batcher.batcher import AsyncBatcher
 
@@ -73,6 +74,8 @@ class AsyncDynamoDbWriteBatcher(AsyncBatcher[WriteOperation, None]):
     async def process_batch(self, batch: list[WriteOperation]) -> None:
         if not batch:
             return
+        if len(batch) > 25:
+            raise ValueError("DynamoDB BatchWriteItem accepts at most 25 operations")
         request_items = {}
         for operation in batch:
             if operation.table_name not in request_items:
@@ -81,6 +84,10 @@ class AsyncDynamoDbWriteBatcher(AsyncBatcher[WriteOperation, None]):
             if operation.operation == "PUT":
                 request["PutRequest"] = {"Item": operation.data}
             elif operation.operation == "DELETE":
+                if not operation.data:
+                    raise ValueError("DynamoDB keys must contain at least one attribute")
+                for value in operation.data.values():
+                    validate_key_attribute(value)
                 request["DeleteRequest"] = {"Key": operation.data}
             else:
                 raise ValueError(f"Invalid operation: {operation.operation}")

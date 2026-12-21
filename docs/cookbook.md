@@ -26,6 +26,10 @@ collation, attention masks, conservative padding budgets, and output restoration
 | Avoid re-embedding saved work after a storage failure | [Durable embedding handoff](durable-embeddings.md) | Saved vectors survive; ambiguous upserts may replay. |
 | Share provider quotas and bound throttling retries | [Provider policy](provider-policy.md) | Per-process pacing and finite attempts; the application chooses safe retry errors. |
 
+Keep the JSONL input and each SQLite database separate, including the spool and sink.
+SQLite can replace or remove files with the database name followed by `-wal`, `-shm`, or
+`-journal`. The commands check these paths for conflicts before opening any database.
+
 The ordinary and resumable JSONL readers report the file and a zero-based byte offset for bad
 records without echoing their contents. A source error still terminates their iteration; use the
 explicit rejected-record recipe when continuing is the intended policy. Database errors, changed
@@ -39,7 +43,8 @@ rows and byte checkpoint together and rejects changed source contents.
 [The SQLite recipe](../examples/recipes/sqlite_stream.py) wraps a synchronous bulk writer with
 `AsyncBatcher.from_callable`, then consumes results from `map()` without retaining a result for
 every input. Each batch uses a real SQLite transaction and a connection created and closed inside
-the worker thread. A single batch is atomic; the whole input stream is not.
+the worker thread. The writer validates batch and pending limits before creating the database
+or consuming input. Each batch commits independently.
 
 Run generated demonstration input:
 
@@ -60,12 +65,17 @@ uv run --no-sync python -m examples.recipes.sqlite_stream \
   --input /tmp/documents.jsonl --database /tmp/batcher-records.sqlite
 ```
 
-Each record must contain exactly string `id` and `text` fields. IDs must be nonempty. Repeated
-IDs update existing rows in input order, including across batches. Running the demo again updates
+Each record must contain exactly one string `id` and one string `text`. Duplicate fields in a
+single record are rejected. IDs must be nonempty and contain no NUL. The SQLite and embedding
+pipelines also check these field types, ID rules and UTF-8 encoding for application-supplied
+`Document` objects before sending them to a writer or model.
+Repeated IDs update existing rows in input order, including across batches. Running the demo again updates
 the same IDs; use a fresh database path when comparing measurements from fresh imports.
 
 The [file reader](../examples/recipes/support.py) reads at most 32 records per chunk, with a
-64 KiB limit per JSONL line, in worker threads. Each read owns and closes its file handle, including
+64 KiB limit per JSONL line, in worker threads. All three readers require positive integer
+`chunk_size` and `max_line_bytes` settings. The byte limit must leave room for a one-byte
+overflow check in `readline`. Each read owns and closes its file handle, including
 when the awaiting task is cancelled. It reopens the file at a byte offset for each chunk, so do
 not modify or replace that file during import. The source buffer adds at most one chunk beyond
 `map()`'s pending window. You can instead pass your application's async source directly:
@@ -123,7 +133,8 @@ without paid services. `--input /tmp/documents.jsonl` accepts the same file form
 
 Replace the two small protocols with application-owned clients:
 
-- `EmbeddingModel.embed(texts)` must return one nonempty finite vector per input text, in order.
+- `EmbeddingModel.embed(texts)` must return a list or tuple of nonempty finite vectors, one per text
+  in input order. The pipeline rejects sets and mappings before writing a batch.
 - `VectorSink.upsert(records)` must persist records and return their IDs in input order. Define
   partial failure and retry behavior in that implementation; the pipeline does not retry it.
 

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import tempfile
 from contextlib import asynccontextmanager
+from contextvars import Context
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -19,12 +21,14 @@ from examples.recipes.operations import (
 from examples.recipes.sqlite_stream import SQLiteWriter
 from examples.recipes.support import BatchMeasurements, Document
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
-Feature = Annotated[float, Field(ge=-1_000_000, le=1_000_000, allow_inf_nan=False)]
+Feature = Annotated[float, Field(ge=-1_000_000, le=1_000_000, strict=True, allow_inf_nan=False)]
 
 
 class PredictRequest(BaseModel):
@@ -32,7 +36,7 @@ class PredictRequest(BaseModel):
 
 
 class DocumentRequest(BaseModel):
-    id: str = Field(min_length=1, max_length=128)
+    id: str = Field(min_length=1, max_length=128, pattern=r"^[^\x00]+$")
     text: str = Field(max_length=4096)
 
 
@@ -52,6 +56,34 @@ class Services:
     accepting: bool = True
 
 
+_background_drains: set[asyncio.Future] = set()
+
+
+def _shutdown_timeout(name: str, value: float | None) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, int | float) and not isinstance(value, bool) and value >= 0:
+        try:
+            # The batcher's stop() accepts only None for an unbounded wait.
+            return None if value == math.inf else float(value)
+        except OverflowError:
+            pass
+    raise ValueError(f"{name} must be a nonnegative timeout, positive infinity or None")
+
+
+def _shutdown_failure(drain):
+    errors = [outcome for outcome in drain.result() if isinstance(outcome, BaseException)]
+    return BaseExceptionGroup("Batcher shutdown failed", errors) if errors else None
+
+
+def _observe_background_drain(drain):
+    _background_drains.discard(drain)
+    if not drain.cancelled() and (failure := _shutdown_failure(drain)):
+        drain.get_loop().call_exception_handler(
+            {"message": "Batcher shutdown failed after lifespan cancellation", "exception": failure}
+        )
+
+
 def create_app(
     database: Path,
     *,
@@ -65,10 +97,13 @@ def create_app(
     shutdown_grace: float | None = None,
     shutdown_force: float | None = None,
 ) -> FastAPI:
+    shutdown_grace = _shutdown_timeout("shutdown_grace", shutdown_grace)
+    shutdown_force = _shutdown_timeout("shutdown_force", shutdown_force)
+    bounded = shutdown_grace is not None and shutdown_force is not None
+
     @asynccontextmanager
     async def lifespan(app):
         writer = SQLiteWriter(database)
-        await asyncio.to_thread(writer.initialize)
         prediction_measurements = BatchMeasurements()
         document_measurements = BatchMeasurements()
         predictions = AsyncBatcher.from_callable(
@@ -77,6 +112,7 @@ def create_app(
             max_queue_size=queue_size,
             max_queue_time=max_queue_time,
             concurrency=1,
+            processor_context=Context(),
             on_batch=prediction_measurements.observe,
         )
         documents = AsyncBatcher.from_callable(
@@ -85,10 +121,12 @@ def create_app(
             max_queue_size=queue_size,
             max_queue_time=max_queue_time,
             concurrency=1,
+            processor_context=Context(),
             max_batch_cost=65536,
             item_cost=lambda document: len(document.id.encode()) + len(document.text.encode()),
             on_batch=document_measurements.observe,
         )
+        await asyncio.to_thread(writer.initialize)
         prediction_intake, document_intake = Intake(predictions), Intake(documents)
         services = Services(
             predictions,
@@ -107,21 +145,40 @@ def create_app(
             prediction_intake.close()
             document_intake.close()
             try:
-                outcomes = await asyncio.gather(
+                drain = asyncio.gather(
                     *(
                         intake.shutdown(grace_timeout=shutdown_grace, force_timeout=shutdown_force)
                         for intake in (prediction_intake, document_intake)
                     ),
                     return_exceptions=True,
                 )
-                errors = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
-                if errors:
-                    raise BaseExceptionGroup("Batcher shutdown failed", errors)
+                cancellation = None
+                while not drain.done():
+                    try:
+                        await asyncio.shield(drain)
+                    except asyncio.CancelledError as error:
+                        if not bounded:
+                            # Let the server leave immediately, even if neither stop has started yet.
+                            _background_drains.add(drain)
+                            drain.add_done_callback(_observe_background_drain)
+                            raise
+                        cancellation = cancellation or error
+                if failure := _shutdown_failure(drain):
+                    raise failure from cancellation
+                if cancellation is not None:
+                    raise cancellation
             finally:
                 app.state.services = None
 
     app = FastAPI(title="AsyncBatcher recipe (demo model)", lifespan=lifespan)
     app.state.services = None
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, error: RequestValidationError):
+        # Echoing the invalid input can itself break JSON encoding, for example
+        # when an overflowing numeric literal decodes as infinity.
+        details = [{key: issue[key] for key in ("loc", "msg", "type")} for issue in error.errors()]
+        return JSONResponse(status_code=422, content={"detail": details})
 
     def active_services(request: Request) -> Services:
         services = request.app.state.services

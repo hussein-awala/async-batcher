@@ -5,7 +5,7 @@
 It requires only the core package and Python's standard library. It does not change the library's
 batching API or turn an entire import into one transaction.
 
-Each JSONL line must contain exactly a nonempty string `id` and a string `text`:
+Each JSONL line must contain exactly a nonempty, NUL-free string `id` and a string `text`:
 
 ```json
 {"id": "document-1", "text": "First document"}
@@ -34,7 +34,8 @@ One SQLite transaction performs both operations:
 1. Upsert a contiguous batch of records into `import_documents`, keyed by job ID and document ID.
 2. Advance that job's byte offset and processed-record count in `import_jobs`.
 
-A row failure rolls back the entire batch, including its checkpoint. Earlier batches remain
+The writer checks the number of affected rows before committing. A row failure or a trigger that
+silently skips a document or checkpoint update rolls back the entire batch. Earlier batches remain
 committed. If the process dies after commit but before it receives the batch results, the next
 run resumes after those records. Tests exercise this window with a real subprocess exit.
 Duplicate IDs overwrite earlier values in file order; the processed count counts input records,
@@ -73,7 +74,8 @@ Their messages and normal traceback chains omit record contents and decoder exce
 Paths themselves can be sensitive; apply your application logging policy.
 
 Offsets count UTF-8 **bytes**, including line endings, so multibyte text and a final line without a
-newline resume correctly. Blank lines, invalid UTF-8/JSON, extra fields, and invalid IDs are rejected.
+newline resume correctly. Blank lines, invalid UTF-8/JSON, duplicate or extra fields, and
+invalid IDs are rejected.
 The reader buffers at most 32 records, each limited to 64 KiB including its newline, beyond the
 map's default 64 pending items. Parsing a later invalid line may discard that unsubmitted chunk;
 the saved checkpoint still identifies the last committed prefix. Reading ahead never advances it.

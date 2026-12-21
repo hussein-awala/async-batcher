@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -19,18 +20,27 @@ class WriteOperation:
     data: dict[str, Any] | None = None
 
 
+def _valid_fields(fields: object, *, allow_empty: bool = False) -> bool:
+    # Each mapping is passed as keyword arguments to cqlengine.
+    return (
+        isinstance(fields, Mapping)
+        and (allow_empty or bool(fields))
+        and all(isinstance(name, str) for name in fields)
+    )
+
+
 def _validate_operation(op: WriteOperation) -> ValueError | None:
     """Validate a write operation before executing it.
 
     Returns None if valid, or a ValueError describing the issue.
     """
-    if op.operation not in {"INSERT", "UPDATE", "DELETE"}:
+    if not isinstance(op.operation, str) or op.operation not in {"INSERT", "UPDATE", "DELETE"}:
         return ValueError(f"Invalid operation: {op.operation}")
-    if op.operation == "INSERT" and op.data is None:
+    if op.operation == "INSERT" and not _valid_fields(op.data, allow_empty=True):
         return ValueError("data must be provided for INSERT operations")
-    if op.operation == "UPDATE" and (op.key is None or op.data is None):
+    if op.operation == "UPDATE" and (not _valid_fields(op.key) or not _valid_fields(op.data)):
         return ValueError("key and data must be provided for UPDATE operations")
-    if op.operation == "DELETE" and op.key is None:
+    if op.operation == "DELETE" and not _valid_fields(op.key):
         return ValueError("key must be provided for DELETE operations")
     return None
 

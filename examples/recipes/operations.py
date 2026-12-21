@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import math
 from functools import partial
 from typing import TYPE_CHECKING
 
 from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher._tasks import discard_callback_result, is_async_callback
 
 if TYPE_CHECKING:
     from async_batcher import BatchEvent
@@ -68,9 +70,13 @@ class Intake:
         Neither timeout can interrupt a synchronous backend thread.
         """
         self.close()
+        grace = asyncio.timeout(grace_timeout)
         try:
-            await self.batcher.stop(timeout=grace_timeout)
+            async with grace:
+                await self.batcher.stop()
         except TimeoutError:
+            if not grace.expired():
+                raise
             await self.batcher.stop(force=True, timeout=force_timeout)
             return True
         return False
@@ -93,10 +99,28 @@ def async_groups(processor, *, group_key, backend_slots, max_groups=8, batch_siz
 
 def thread_groups(processor, *, group_key, executor, max_groups=8, batch_size=16):
     """Borrow one bounded thread pool; its caller owns the eventual thread join."""
+    if not callable(processor) or is_async_callback(processor):
+        raise TypeError("thread_groups requires a synchronous processor. Use async_groups for async work")
+
+    def process(key, items):
+        # Awaiting a returned coroutine on the loop would bypass the shared pool limit.
+        results = processor(key, items)
+        if inspect.isawaitable(results):
+            if isinstance(results, asyncio.Future):
+                # Attaching a callback from this worker thread is unsafe.
+                try:
+                    results.get_loop().call_soon_threadsafe(discard_callback_result, results)
+                except RuntimeError:
+                    # An already closed loop cannot run an observer.
+                    if results.done() and not results.cancelled():
+                        results.exception()
+            # Even an unstarted coroutine may belong to a task on another loop.
+            raise TypeError("thread_groups requires synchronous results. Use async_groups for async work")
+        return results
 
     def factory(key):
         return AsyncBatcher.from_callable(
-            partial(processor, key),
+            partial(process, key),
             executor=executor,
             max_batch_size=batch_size,
             max_queue_size=64,
@@ -141,7 +165,12 @@ class BoundedExporter:
     async def __aenter__(self):
         if self._task is not None or self._closed:
             raise RuntimeError("Exporter cannot be entered twice")
-        self._task = asyncio.create_task(self._run(), name="recipe-telemetry-exporter")
+        sender = self._run()
+        try:
+            self._task = asyncio.create_task(sender, name="recipe-telemetry-exporter")
+        except BaseException:
+            sender.close()
+            raise
         return self
 
     async def __aexit__(self, *exception):
@@ -168,8 +197,11 @@ class BoundedExporter:
                     await self.send(event)
                 self.sent += 1
             except asyncio.CancelledError:
-                self.dropped += 1
-                raise
+                if asyncio.current_task().cancelling():
+                    self.dropped += 1
+                    raise
+                # A cancelled dependency affects only this send.
+                self.failed += 1
             except Exception:
                 self.failed += 1
             finally:
@@ -186,8 +218,10 @@ class BoundedExporter:
             pass
         finally:
             self._task.cancel()
-            await asyncio.gather(self._task, return_exceptions=True)
+            # Count outstanding events before another cancellation can interrupt
+            # the wait for the sender's cleanup.
             while not self._queue.empty():
                 self._queue.get_nowait()
                 self._queue.task_done()
                 self.dropped += 1
+            await asyncio.gather(self._task, return_exceptions=True)

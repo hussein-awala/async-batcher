@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import patch
 
 import pytest
@@ -69,3 +70,32 @@ def test_invalid_operations_do_not_select_the_batch_type():
     assert results[1] is None
     execute.assert_called_once()
     assert execute.call_args.args[0].splitlines()[0].split() == ["BEGIN", "COUNTER", "BATCH"]
+
+
+@pytest.mark.asyncio
+async def test_counter_write_timeout_fails_all_callers_without_replaying_increments():
+    driver = pytest.importorskip("cassandra")
+    failure = driver.WriteTimeout("counter timeout", write_type=driver.WriteType.COUNTER)
+
+    def increment(key):
+        return scylla_module.WriteOperation(
+            operation="UPDATE", model=CounterRecord, key={"id": key}, data={"total": 1}
+        )
+
+    with patch("cassandra.cqlengine.query.conn.execute", side_effect=[failure, []]) as execute:
+        async with scylla_module.AsyncScyllaDbWriteBatcher(max_batch_size=2, max_queue_time=1) as batcher:
+            async with asyncio.timeout(5):
+                errors = await asyncio.gather(
+                    batcher.process(increment(10)), batcher.process(increment(20)), return_exceptions=True
+                )
+                assert errors == [failure, failure]
+                execute.assert_called_once()
+                results = await asyncio.gather(batcher.process(increment(30)), batcher.process(increment(40)))
+                assert results == [None, None]
+
+    assert execute.call_count == 2
+    for call, ids in zip(execute.call_args_list, [(10, 20), (30, 40)], strict=True):
+        query, parameters = call.args[:2]
+        assert query.count("UPDATE ") == 2
+        assert sorted(parameters.values()) == [1, 1, *ids]
+        assert call.kwargs["connection"] == "archive"

@@ -56,7 +56,7 @@ class SklearnAsyncBatcher(AsyncBatcher):
         self.model = model
 
     def process_batch(self, batch):
-        if not batch:
+        if len(batch) == 0:
             return []
         if not hasattr(self.model, "predict"):
             raise AttributeError("Model does not have a predict method")
@@ -69,12 +69,18 @@ class SklearnAsyncBatcher(AsyncBatcher):
             for row in batch:
                 if sparse.issparse(row) and row.ndim == 1:
                     row = row.reshape((1, -1))
+                elif isinstance(row, tuple):
+                    # SciPy interprets tuples as matrix shapes or sparse storage arguments.
+                    row = list(row)
                 row = sparse.csr_matrix(row)
                 if row.shape[0] != 1:
                     raise ValueError("Each input in a sparse batch must contain exactly one sample")
                 rows.append(row)
             inputs = sparse.vstack(rows, format="csr")
         predictions = self.model.predict(inputs)
+        # Core batchers treat None as success for side-effect-only operations.
+        if predictions is None:
+            raise ValueError("predict must return one prediction per sample")
         if sparse.issparse(predictions):
             if predictions.ndim != 2 or predictions.shape[0] != len(batch):
                 raise ValueError(f"Expected {len(batch)} predictions as rows of a sparse matrix")

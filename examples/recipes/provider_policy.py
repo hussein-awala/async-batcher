@@ -66,7 +66,7 @@ class Pacer:
         # different caller holds the lock and sleeps. That caller rechecks it.
         self._next_start = max(self._next_start, monotonic() + seconds)
 
-    async def acquire(self, units: float = 0):
+    async def acquire(self, units: float = 0, *, deadline: float | None = None):
         if (
             isinstance(units, bool)
             or not isinstance(units, int | float)
@@ -81,6 +81,10 @@ class Pacer:
         async with self._lock:
             while (remaining := self._next_start - monotonic()) > 0:
                 await sleep(remaining)
+            # A ready waiter may resume before the event loop delivers a due
+            # timeout callback. Check its absolute loop deadline before charging.
+            if deadline is not None and asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError
             # Cancelled waiters spend no future slot. Every actual attempt does,
             # even if its provider response fails or the caller later cancels.
             self._next_start = monotonic() + interval
@@ -103,12 +107,12 @@ class ProviderPolicy:
     async def run(self, operation, *, units: float = 0, total_timeout: float = 60):
         """Retry only explicit Throttled; borrow a cancellation-cooperative async call."""
         positive("total_timeout", total_timeout)
-        async with asyncio.timeout(total_timeout):
+        async with asyncio.timeout(total_timeout) as budget:
             for attempt in range(self.max_attempts):
                 # At extreme rates an uncontended lock and a failing async callback
                 # can both finish inline. Yield so deadlines/cancellation still run.
                 await asyncio.sleep(0)
-                await self.pacer.acquire(units)
+                await self.pacer.acquire(units, deadline=budget.when())
                 self.attempts += 1
                 self.retry_attempts += attempt > 0
                 try:

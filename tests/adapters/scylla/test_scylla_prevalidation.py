@@ -17,6 +17,11 @@ scylla_module = pytest.importorskip("async_batcher.scylladb.update")
             {"operation": "UPDATE", "data": {"value": 2}},
             "key and data must be provided for UPDATE operations",
         ),
+        (
+            {"operation": "UPDATE", "key": {"id": 1}, "data": {}},
+            "key and data must be provided for UPDATE operations",
+        ),
+        ({"operation": "DELETE", "key": {}}, "key must be provided for DELETE operations"),
         ({"operation": "DELETE"}, "key must be provided for DELETE operations"),
         ({"operation": "UNKNOWN"}, "Invalid operation: UNKNOWN"),
     ],

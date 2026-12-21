@@ -5,6 +5,7 @@ import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
+from async_batcher._tasks import discard_callback_result, is_async_callback, start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import QueueFullException
 
@@ -43,7 +44,7 @@ class CoalescingBatcher(Generic[K, T, S]):
             raise TypeError("batcher must be an AsyncBatcher instance")
         if not callable(key):
             raise TypeError("key must be callable")
-        if inspect.iscoroutinefunction(key) or inspect.iscoroutinefunction(key.__call__):
+        if is_async_callback(key):
             raise TypeError("key must be synchronous")
         for name, value in (("max_keys", max_keys), ("max_waiters", max_waiters)):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
@@ -100,13 +101,8 @@ class CoalescingBatcher(Generic[K, T, S]):
         self._waiters += 1
         try:
             key = self._key(item)
-            if inspect.isawaitable(key):
-                if inspect.iscoroutine(key):
-                    key.close()
-                elif isinstance(key, asyncio.Future):
-                    # A mistaken callback may return a borrowed task. Observe
-                    # late errors without cancelling it or driving an awaitable.
-                    key.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+            if inspect.isawaitable(key) or inspect.isasyncgen(key):
+                discard_callback_result(key)
                 raise TypeError("key must return a hashable key directly")
             hash(key)
             request = self._requests.get(key)
@@ -120,11 +116,19 @@ class CoalescingBatcher(Generic[K, T, S]):
                 # Observe abandoned errors without taking ownership of callers.
                 request.future.add_done_callback(lambda done: None if done.cancelled() else done.exception())
                 self._requests[key] = request
-                coroutine = self._batcher.process(item)
+
+                async def submit():
+                    try:
+                        return await self._batcher.process(item)
+                    finally:
+                        # Release this key before the scheduled callback delivers
+                        # the outcome to the original waiters.
+                        if self._requests.get(key) is request:
+                            del self._requests[key]
+
                 try:
-                    task = asyncio.create_task(coroutine)
+                    task = start_task(submit())
                 except BaseException:
-                    coroutine.close()
                     del self._requests[key]
                     request.future.cancel()
                     raise
@@ -152,8 +156,8 @@ class CoalescingBatcher(Generic[K, T, S]):
         ):
             raise RuntimeError("aclose() cannot be awaited from a coalesced processor")
         self._closed = True
-        if self._shutdown is None:
-            self._shutdown = asyncio.create_task(self._drain())
+        if self._shutdown is None or self._shutdown.cancelled():
+            self._shutdown = start_task(self._drain())
         await asyncio.shield(self._shutdown)
 
     async def __aenter__(self) -> Self:

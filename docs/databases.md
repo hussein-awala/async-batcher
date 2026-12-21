@@ -17,7 +17,18 @@ The repository's `adapter-test` development group is only needed when running it
 
 `AsyncSqlalchemyWriteBatcher` takes a model, a caller-owned `AsyncEngine`, and `operation="insert"`
 or `"update"`. Each batch uses its own session and commits once all of its statements succeed.
+In the source checkout, each batcher serializes its transactions on a single-connection
+`StaticPool`, including in-memory SQLite. Avoid concurrent use of that connection by
+other batchers or application code.
+
+The rollback guarantee requires SQLAlchemy's default `pool_reset_on_return="rollback"`.
+Disabling it can leave failed SQLite writes visible to the next user of the connection.
 The adapter does not dispose the engine and does not join an application-owned transaction.
+In the source checkout, a deferred constraint error at commit rolls back the transaction
+before the connection returns to the pool. Callers receive the error even when each
+`INSERT RETURNING` statement produced a row. Cancelling one caller after its insert has
+executed does not roll back the shared transaction. Its row can still commit alongside
+the other rows, so check the outcome before submitting the insert again.
 
 This runnable example uses an in-memory SQLite database:
 
@@ -64,10 +75,20 @@ Inserts accept a mapped ORM class or a Core `Table`. Adjacent inputs with differ
 are executed separately, preserving omitted-column defaults and input order. With `returning`,
 each caller receives a SQLAlchemy `Row`; without it, each receives `None`. Ordered INSERT
 RETURNING requires dialect support and can cause SQLAlchemy to issue individual statements.
+In the source checkout, direct `process_batch([])` calls return `[]` when returning columns
+were configured at construction and `None` otherwise. Later edits to the caller's column
+list do not change this behavior.
+If a trigger skips an insert and fewer rows return than expected, the adapter raises
+`ValueError` before committing and rolls back all insert groups in that batch.
 SQLAlchemy's mapped ORM insert behavior can omit explicit `None` values on columns with defaults;
 it does not always mean SQL NULL. Core `Table` inserts preserve explicit `None` as NULL.
 
 Updates require a mapped ORM class and every primary-key value in each input dictionary.
+For a composite key such as `(tenant, id)`, include both fields on every row. If SQLAlchemy
+rejects an incomplete key, the other updates in the same transaction also roll back.
+For a versioned mapper, include the current `version_id_col` attribute in each update.
+If SQLAlchemy raises `StaleDataError`, the batch rolls back the other rows and their
+version increments too. Refresh the stale data before deciding whether to retry.
 Core `Table` updates and UPDATE RETURNING are rejected. Each successful update returns `None`;
 the adapter does not expose per-item matched-row counts. Driver or commit errors fail the batch.
 See SQLAlchemy's [bulk DML contracts](https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html).
@@ -96,22 +117,30 @@ async def insert_rows(model):
         await batcher.stop()
 ```
 
-`INSERT` requires `data`; `UPDATE` requires both `key` and `data`; `DELETE` requires `key`.
-Successful requests return `None`. Invalid operation names or missing required dictionaries fail
-their individual requests while valid operations can still execute. Other model/driver failures
-can fail the entire batch. Valid operations must share one connection and cannot mix counter and
-non-counter models; counter models use a COUNTER batch.
+`INSERT` requires `data`. Both `UPDATE` and `DELETE` require a nonempty `key`, and `UPDATE`
+also requires nonempty `data`. Successful requests return `None`.
+Invalid operation names or missing required values fail their individual requests while
+valid operations can still execute. The source checkout also checks that required arguments
+are mappings with string field names before selecting a connection.
+If cqlengine raises a model validation error while building the query, the entire batch
+fails before submission, including statements already added to that query. Driver errors
+can also fail the entire batch. Valid operations must share one connection and cannot mix counter and
+non-counter models. Counter models use a COUNTER batch. A driver timeout fails all callers
+in the batch and leaves the outcome uncertain. Retrying a counter increment can apply it twice.
 
-The synchronous cqlengine `BatchQuery` runs in the core executor. You own its connection and
-cluster; keep them open through shutdown, including any synchronous work that continues after a
-forced stop. The adapter adds no retries. Scylla batches do not provide SQL transaction isolation
-or ordering for dependent writes; consult the driver's [batch semantics](https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html).
+The synchronous cqlengine `BatchQuery` runs in the [core executor](api.md#synchronous-processors-and-executors).
+A forced stop can cancel the caller while a write is still running. Keep the connection and
+cluster open until the write finishes. If you supply a thread pool, stop the batcher and
+wait for the pool to shut down before closing the connection. The adapter adds no retries.
+Scylla batches do not provide SQL transaction isolation or ordering for dependent writes.
+See the driver's [batch semantics](https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html).
 
 ## MongoDB
 
 Install `python -m pip install 'async-batcher[mongodb]==0.3.0'` to use
 `AsyncMongoDbWriteBatcher` with **PyMongo 4.19+ and MongoDB Server 8.0+**. It uses PyMongo's
-native async client; Motor is not required.
+native async client. The source checkout rejects a synchronous `MongoClient` at
+construction so a blocking write cannot run on the event loop before the await fails.
 Pass native `InsertOne`, `UpdateOne`, `UpdateMany`, `DeleteOne`, `DeleteMany`, or
 `ReplaceOne` operations with a `namespace` such as `"app.items"`. A batch can target
 multiple collections. Each caller receives its own `InsertOneResult`, `UpdateResult`,
@@ -146,11 +175,15 @@ async def main():
 Writes execute in order within each batch. Keep the default `concurrency=1` to
 serialize batches. On a write error, earlier successful requests retain their results,
 the failing request raises a PyMongo write error, and later requests in that batch
-raise `MongoDbNotExecutedError`. Subsequent batches can continue. Ordered batches
-are not transactions: earlier writes are not rolled back.
+raise `MongoDbNotExecutedError`. Canceling a caller after dispatch cannot withdraw its
+write. If that write fails, later callers still receive `MongoDbNotExecutedError` with
+the original operation indexes. Subsequent batches can continue. Earlier successful
+writes are not rolled back.
 
 Network and write-concern errors fail the whole batch because individual outcomes
-may be uncertain. The adapter adds no retries; PyMongo retains its own retry policy.
+may be uncertain. In the source checkout, each result must be acknowledged and match
+the original operation at its index. An empty result or a delete result for an insert
+fails the whole batch. The adapter adds no retries. PyMongo retains its own retry policy.
 Unacknowledged writes (`w=0`) are rejected. The client belongs to the caller and must
 be used on the batcher's event loop, then closed after stopping the batcher.
 

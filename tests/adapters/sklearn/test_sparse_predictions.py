@@ -112,3 +112,42 @@ def test_sparse_output_requires_a_sample_axis_even_when_lengths_match():
     model.predict.return_value = sparse.csr_array([0, 1])
     with pytest.raises(ValueError, match="2 predictions as rows of a sparse matrix"):
         SklearnAsyncBatcher(model=model).process_batch([[1, 2], [3, 4]])
+
+
+@pytest.mark.asyncio
+async def test_missing_predictions_fail_the_batch_and_preserve_explicit_none_labels():
+    model = Mock()
+    model.predict.side_effect = [None, [None, 1]]
+    async with SklearnAsyncBatcher(model=model, max_batch_size=2, max_queue_time=1) as batcher:
+        async with asyncio.timeout(5):
+            failures = await asyncio.gather(
+                batcher.process([1]), batcher.process([2]), return_exceptions=True
+            )
+            assert all(isinstance(error, ValueError) and "predict" in str(error) for error in failures)
+            assert await asyncio.gather(batcher.process([3]), batcher.process([4])) == [None, 1]
+    assert batcher.stats().failed == batcher.stats().succeeded == 2
+    assert model.predict.call_count == 2
+
+
+@pytest.mark.parametrize("features", [(1, 2), (0, 1), (1.0, 2.0)])
+def test_dense_tuple_keeps_its_values_when_batched_with_sparse_rows(features):
+    inputs = np.asarray([[0, 0], [0, 1], [1, 0], [1, 1]])
+    model = LogisticRegression().fit(inputs, [0, 0, 1, 1])
+    batcher = SklearnAsyncBatcher(model=model)
+    expected = model.predict([features, (0, 1)])
+    mixed = [features, sparse.csr_matrix([[0, 1]])]
+    np.testing.assert_array_equal(batcher.process_batch(mixed), expected)
+
+
+@pytest.mark.parametrize("samples", [[[0]], [[0], [1]], []], ids=["zero", "multiple", "empty"])
+def test_direct_dense_numpy_batches_use_row_count_instead_of_truth_value(samples):
+    batch = np.asarray(samples).reshape(-1, 1)
+    model = LogisticRegression().fit([[0], [1], [2], [3]], [0, 0, 1, 1])
+    spy = Mock(wraps=model)
+    result = SklearnAsyncBatcher(model=spy).process_batch(batch)
+    if len(batch):
+        np.testing.assert_array_equal(result, model.predict(batch))
+        spy.predict.assert_called_once_with(batch)
+    else:
+        assert result == []
+        spy.predict.assert_not_called()

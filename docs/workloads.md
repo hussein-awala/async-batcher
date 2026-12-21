@@ -40,6 +40,10 @@ Keep `max_pending` large enough for the intended batch if latency allows. Smalle
 work, but normally dispatch partial batches at the collection deadline. Queue and pending limits
 count items; they do not bound each item's size or all upstream HTTP handlers.
 
+In the source checkout, an idle dispatcher releases the previous batch's inputs and
+results after cleanup. Callers, processors, and context variables can still retain
+their own references. Avoid storing large payloads in long-lived contexts.
+
 Set a backend-safe count limit first. Add a conservative [cost budget](cost-aware-batching.md)
 when item sizes vary, then choose finite queue/pending limits and backend concurrency. Observe
 [actual batch sizes and outcomes](observability.md) before tuning. `max_queue_time` measures

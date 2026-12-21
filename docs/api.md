@@ -70,7 +70,12 @@ must change. See [workload and metadata ownership](workloads.md).
 
 Return an ordered, sized collection with exactly one result per input, in input order. Lists,
 tuples, and suitable arrays work; generators, mappings, sets, strings, and byte containers do not.
-The complete collection is validated before any request succeeds.
+The complete collection is validated before any request succeeds. In an async processor,
+await the backend call before returning. If the final result is itself a coroutine, the
+source checkout rejects it. It closes an unstarted coroutine only if no task on the
+current loop owns it. A scheduled or suspended coroutine stays with its owner.
+A future or task returned in place of the collection also fails the batch. The batcher
+observes any late error without cancelling the future or changing its owner's outcome.
 
 | Processor behavior | Caller outcome |
 | --- | --- |
@@ -78,11 +83,13 @@ The complete collection is validated before any request succeeds.
 | Return `None` | Every caller receives `None`. |
 | Raise an exception | All pending callers in that batch receive the exception. |
 | Return an exception at one result position | Only that caller raises the exception. |
-| Return `asyncio.CancelledError()` at one position | Only that caller is cancelled. |
+| Return `asyncio.CancelledError()` at one position | Only that caller is cancelled. The source checkout omits the reason if converting it to text fails. |
 | Return the wrong count or an invalid collection | The entire batch fails. |
 
 `StopIteration` results and a synchronous processor raising `StopIteration` become `RuntimeError`
-with the original exception as their cause. When inspecting partial outcomes, use
+with the original exception as their cause. In the source checkout, the same rule applies
+if a result collection raises `StopIteration` while reporting its length or creating its
+iterator. That validation error fails the entire batch. When inspecting partial outcomes, use
 `asyncio.gather(..., return_exceptions=True)` and handle the returned exceptions explicitly.
 Adapter failures can occur after external side effects; a failed batch is not an automatic rollback.
 
@@ -106,7 +113,9 @@ Adapter failures can occur after external side effects; a failed batch is not an
   binding the loop or resetting counters. Counters survive stop/restart; gauges describe current work.
 - `await run()` explicitly starts a dispatcher and waits until shutdown. It is optional and is not
   a start-and-return call. A batcher cannot have two dispatchers; use `process()` for automatic restart.
-  Cancelling its caller forces shutdown, including before the dispatcher starts. If dispatcher task
+  Cancelling its caller forces shutdown, including before the dispatcher starts. In the source
+  checkout, repeated cancellation of the caller leaves worker cleanup running and `run()`
+  waits for it to finish before propagating cancellation. If dispatcher task
   creation fails, the triggering `process()` request is not accepted or replayed by a later submission.
 - `await is_running()` reports whether the dispatcher is running or draining active batches.
 - `await stop()` rejects new submissions during shutdown, flushes a partial batch, and waits for
@@ -115,6 +124,10 @@ Adapter failures can occur after external side effects; a failed batch is not an
   Await `stop()` again or force cancellation. Cancelling a task awaiting `stop()` also leaves draining intact.
 - `await stop(force=True)` cancels pending request futures and awaits batch-task cleanup. Repeated calls
   are safe. Cleanup can itself take time; the `timeout` argument also applies to a forced stop.
+
+In the source checkout, both core and grouped `stop()` require a boolean `force`
+and a finite, nonnegative `timeout` or `None`. Invalid arguments raise before
+shutdown begins, so a string such as `"false"` cannot trigger forced cancellation.
 
 The first `process()`, `run()`, `stop()`, `flush()`, or context entry binds the batcher to one event
 loop. It cannot be moved to another loop, including after stopping. Once dispatcher and worker
@@ -224,6 +237,8 @@ Pass `processor_context=contextvars.Context()` for an empty service context, or 
 context prepared during application startup for explicit service-level values. The
 batcher snapshots it at construction and copies it for each worker; changing the
 original context later or rebinding a value inside one worker does not affect another.
+In the source checkout, dispatcher completion callbacks and grouped idle timers also
+use the explicit service context to avoid retaining the initiating request's metadata.
 Context copies do not deep-copy their values; mutable objects remain caller-owned.
 Internal ancestry used to reject self-shutdown remains intact. Admission callbacks
 such as `item_cost` still execute in their caller's context.

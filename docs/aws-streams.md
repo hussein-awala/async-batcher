@@ -7,8 +7,10 @@ for Python requirements and release availability:
 python -m pip install 'async-batcher[aws]==0.3.0'
 ```
 These adapters accept an asynchronous client from
-aioboto3 or aiobotocore. You own the client: keep it open until the batcher has
-stopped. One batcher targets one stream.
+aioboto3 or aiobotocore. The source checkout rejects a synchronous boto3 client at
+construction because a blocking call could send records before the await fails.
+You own the client and must keep it open until the batcher has stopped.
+One batcher targets one stream.
 
 ```python
 import asyncio
@@ -72,11 +74,18 @@ the deterministic delays. Jitter changes only the waiting interval; retry counts
 error codes, and cancellation behavior are unchanged. This follows AWS's
 [backoff and jitter guidance](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
 Only explicitly rejected records with retryable service error codes are retried.
+A response with both acknowledgement fields and an error code is ambiguous. The batcher
+reports a `ValueError` for that record without retrying it. In the source checkout,
+the same rule applies if an acknowledgement includes an `ErrorMessage` without an
+`ErrorCode`. When the response contains one entry per record, malformed entries leave neighboring
+acknowledgements and retryable rejections intact. A response with the wrong number of
+entries fails all pending records in that request because their positions are uncertain.
 Successful records are never deliberately resent by the batcher. Exhausted or
 nonretryable record errors raise `RecordBatchError` for that caller, with `code`,
 `message`, and `attempts` attributes. An SDK request exception affects only the
-records still awaiting a result from that request; earlier acknowledgements are
-preserved. SDK request retries follow the client's configuration.
+records still awaiting a result from that request. If a retry loses its reply, earlier
+acknowledgements and permanent rejections keep their original outcomes. SDK request
+retries follow the client's configuration.
 
 Kinesis PutRecords does not guarantee record order. Neither service guarantees
 exactly-once delivery: SDK retries, interrupted requests, or cancellation can

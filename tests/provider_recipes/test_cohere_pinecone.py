@@ -28,6 +28,8 @@ async def providers():
         "dimension": 3,
         "cohere_status": "200 OK",
         "stored": {},
+        "embed_started": asyncio.Event(),
+        "embed_release": None,
         "write_started": asyncio.Event(),
         "write_release": None,
     }
@@ -50,6 +52,9 @@ async def providers():
                 if path == "/describe_index_stats":
                     response = {"dimension": state["dimension"], "namespaces": {}, "totalVectorCount": 0}
                 elif path == "/v2/embed":
+                    state["embed_started"].set()
+                    if state["embed_release"] is not None:
+                        await state["embed_release"].wait()
                     status = state["cohere_status"]
                     response = state.get(
                         "reply",
@@ -69,13 +74,12 @@ async def providers():
                     if any(vector["id"] == "reject" for vector in payload["vectors"]):
                         status, response = "400 Bad Request", {"code": 3, "message": "local rejection"}
                     else:
-                        state["stored"].update(
-                            {vector["id"]: vector["values"] for vector in payload["vectors"]}
-                        )
-                        response = {"upsertedCount": len(payload["vectors"])}
+                        accepted = payload["vectors"][: state.get("write_limit")]
+                        state["stored"].update({vector["id"]: vector["values"] for vector in accepted})
+                        response = {"upsertedCount": len(accepted)}
                 else:
                     raise AssertionError(f"Unexpected provider request: {path}")
-                encoded = json.dumps(response).encode()
+                encoded = response if isinstance(response, bytes) else json.dumps(response).encode()
                 writer.write(
                     f"HTTP/1.1 {status}\r\nContent-Type: application/json\r\n"
                     f"Content-Length: {len(encoded)}\r\nConnection: close\r\n\r\n".encode()
@@ -498,3 +502,92 @@ async def test_run_constructs_real_clients_and_closes_them_after_pipeline(
             assert headers[b"authorization"] == b"Bearer dummy-cohere"
         else:
             assert headers[b"api-key"] == b"dummy-pinecone"
+
+
+@pytest.mark.asyncio
+async def test_embed_keeps_original_ids_when_the_input_list_changes_in_flight(providers):
+    documents = [Document("one", "x"), Document("two", "longer")]
+
+    async def reorder_after_serialization(request):
+        documents.reverse()
+
+    async with clients(providers) as (client, _):
+        client.event_hooks["request"].append(reorder_after_serialization)
+        embedder = CohereEmbedder(client, model="chosen-v4", dimension=3)
+        vectors = await embedder.embed(documents)
+
+    assert providers["requests"][0][2]["texts"] == ["x", "longer"]
+    assert [(vector.id, vector.values[0]) for vector in vectors] == [("one", 1.0), ("two", 6.0)]
+
+
+@pytest.mark.asyncio
+async def test_duplicate_ids_in_one_embedding_request_never_reach_cohere(providers):
+    async with clients(providers) as (client, _):
+        embedder = CohereEmbedder(client, model="chosen-v4", dimension=3)
+        with pytest.raises(ValueError, match="Duplicate"):
+            await embedder.embed([Document("same", "first"), Document("same", "second")])
+        assert providers["requests"] == []
+        assert (await embedder.embed([Document("same", "retry")]))[0].id == "same"
+    assert [request[1] for request in providers["requests"]] == ["/v2/embed"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reply",
+    [
+        b'{"embeddings": null, "embeddings": {"float": [[1, 2, 3]]}}',
+        b'{"embeddings": {"float": [[4, 5, 6]], "float": [[1, 2, 3]]}}',
+        b'{"embeddings":',
+        b'{"embeddings":{"float":[[1,2,3]]},"metadata":NaN}',
+        b'{"embeddings":{"float":[[1,2,3]]},"metadata":Infinity}',
+        b'{"embeddings":{"float":[[1,2,3]]},"metadata":-Infinity}',
+    ],
+)
+async def test_ambiguous_or_incomplete_cohere_json_prevents_upsert(providers, reply):
+    providers["reply"] = reply
+    with pytest.raises(ValueError, match="Cohere"):
+        await pipeline(providers, [Document("one", "first")])
+    assert [r[1] for r in providers["requests"]] == ["/describe_index_stats", "/v2/embed"]
+    assert providers["stored"] == {}
+
+
+@pytest.mark.asyncio
+async def test_cancellation_drains_in_flight_embedding_without_starting_an_upsert(providers):
+    closed = asyncio.Event()
+    release = providers["embed_release"] = asyncio.Event()
+
+    async def source():
+        try:
+            yield Document("first", "accepted")
+            pytest.fail("A single pending slot must hold the source while embedding")
+        finally:
+            closed.set()
+
+    async with clients(providers) as (client, index):
+
+        async def submit(documents):
+            return await index_documents(
+                documents,
+                cohere_client=client,
+                index=index,
+                model="chosen-v4",
+                dimension=3,
+                namespace="tenant",
+                batch_size=1,
+                max_pending=1,
+            )
+
+        task = asyncio.create_task(submit(source()))
+        try:
+            await asyncio.wait_for(providers["embed_started"].wait(), 2)
+            task.cancel()
+            await asyncio.wait_for(closed.wait(), 2)
+            assert not task.done()
+        finally:
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 2)
+        assert [r[1] for r in providers["requests"]] == ["/describe_index_stats", "/v2/embed"]
+        assert providers["stored"] == {}
+        assert (await submit([Document("next", "fresh")]))["completed_items"] == 1
+        assert set(providers["stored"]) == {"next"}
