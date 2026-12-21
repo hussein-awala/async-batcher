@@ -514,3 +514,14 @@ async def test_embed_keeps_original_ids_when_the_input_list_changes_in_flight(pr
 
     assert providers["requests"][0][2]["texts"] == ["x", "longer"]
     assert [(vector.id, vector.values[0]) for vector in vectors] == [("one", 1.0), ("two", 6.0)]
+
+
+@pytest.mark.asyncio
+async def test_duplicate_ids_in_one_embedding_request_never_reach_cohere(providers):
+    async with clients(providers) as (client, _):
+        embedder = CohereEmbedder(client, model="chosen-v4", dimension=3)
+        with pytest.raises(ValueError, match="Duplicate"):
+            await embedder.embed([Document("same", "first"), Document("same", "second")])
+        assert providers["requests"] == []
+        assert (await embedder.embed([Document("same", "retry")]))[0].id == "same"
+    assert [request[1] for request in providers["requests"]] == ["/v2/embed"]
