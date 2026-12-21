@@ -277,3 +277,32 @@ async def test_invalid_batcher_configuration_leaves_database_untouched(tmp_path,
             pytest.fail("Invalid batcher options must abort startup")
     assert app.state.services is None
     assert not database.exists()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_document_request_still_commits_with_the_next_caller(tmp_path):
+    database = tmp_path / "web.sqlite"
+    app = create_app(database, batch_size=2, max_queue_time=60)
+    async with app.router.lifespan_context(app):
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app), base_url="http://recipe"
+        ) as client:
+            writer = app.state.services.documents
+            first = asyncio.create_task(client.post("/documents", json={"id": "a", "text": "first"}))
+            try:
+                await wait_until(lambda: writer.stats().accepted == 1)
+                assert writer.stats().batches_dispatched == 0
+            finally:
+                first.cancel()
+                await asyncio.gather(first, return_exceptions=True)
+            assert first.cancelled()
+
+            async with asyncio.timeout(2):
+                response = await client.post("/documents", json={"id": "b", "text": "second"})
+                await writer.flush()
+            assert response.status_code == 201 and response.json() == {"id": "b"}
+            storage = (await client.get("/metrics")).json()["storage"]
+            assert storage["batch_size_histogram"] == {"2": 1}
+            assert storage["stats"]["cancelled"] == 1
+            assert storage["stats"]["succeeded"] == 1
+    assert rows(database) == {"a": "first", "b": "second"}
