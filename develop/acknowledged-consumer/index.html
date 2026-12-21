@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="32a78fffe4cd298b7afedbcb63920c277975a6f9">
+    <meta name="documentation-source" content="aadcb0ac8d2d3ea8465ae8bf77bf66eefab71968">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/32a78fffe4cd298b7afedbcb63920c277975a6f9"><code>32a78fffe4cd</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/aadcb0ac8d2d3ea8465ae8bf77bf66eefab71968"><code>aadcb0ac8d2d</code></a>.
   
 
           </div>
@@ -2059,7 +2059,7 @@
 
 
 <h1 id="acknowledge-after-a-durable-database-effect">Acknowledge after a durable database effect<a class="headerlink" href="#acknowledge-after-a-durable-database-effect" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/32a78fffe4cd298b7afedbcb63920c277975a6f9/examples/recipes/acknowledged_consumer.py">consumer recipe</a> demonstrates a broker-neutral
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/aadcb0ac8d2d3ea8465ae8bf77bf66eefab71968/examples/recipes/acknowledged_consumer.py">consumer recipe</a> demonstrates a broker-neutral
 contract: persist the chosen effect and its deduplication receipt in one SQLite transaction,
 then acknowledge that particular delivery. It uses only the standard library and the core
 batcher. It does not make a distributed exactly-once guarantee.</p>
@@ -2076,6 +2076,8 @@ using the broker's actual token. Authorize counter names and payloads before sub
 <li>For a new message, writes its receipt and counter increment together.</li>
 <li>Commits before returning successful results to the consumer.</li>
 </ol>
+<p>Each new delivery must affect one receipt and one counter row. A trigger that silently skips either
+operation fails the transaction and leaves the delivery available for retry.</p>
 <p>Reusing an identity with a different payload fails the transaction. An invalid item, database
 failure, or integer overflow rolls back the whole native batch, including earlier items in that
 batch. Previous batches stay committed. This recipe chooses all-or-nothing native batches;
