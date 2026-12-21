@@ -26,8 +26,9 @@ collation, attention masks, conservative padding budgets, and output restoration
 | Avoid re-embedding saved work after a storage failure | [Durable embedding handoff](durable-embeddings.md) | Saved vectors survive; ambiguous upserts may replay. |
 | Share provider quotas and bound throttling retries | [Provider policy](provider-policy.md) | Per-process pacing and finite attempts; the application chooses safe retry errors. |
 
-Keep SQLite databases, spools, and sinks separate from the JSONL input. The commands check
-for file aliases before writing because SQLite can initialize an empty source file as a database.
+Keep the JSONL input and each SQLite database separate, including the spool and sink.
+SQLite can replace or remove files with the database name followed by `-wal`, `-shm`, or
+`-journal`. The commands check these paths for conflicts before opening any database.
 
 The ordinary and resumable JSONL readers report the file and a zero-based byte offset for bad
 records without echoing their contents. A source error still terminates their iteration; use the

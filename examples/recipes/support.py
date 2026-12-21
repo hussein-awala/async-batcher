@@ -5,11 +5,11 @@ import json
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
-    from pathlib import Path
 
     from async_batcher import AsyncBatcher, BatchEvent
 
@@ -43,10 +43,23 @@ class BatchMeasurements:
         }
 
 
-def check_sqlite_output(source: Path, database: Path) -> None:
-    # An empty JSONL file is also a valid starting point for SQLite.
-    if source == database or (database.exists() and source.samefile(database)):
-        raise ValueError("The SQLite output must be separate from the JSONL input")
+def _aliases(left: Path, right: Path) -> bool:
+    return left == right or (left.exists() and right.exists() and left.samefile(right))
+
+
+def check_sqlite_output(source: Path | str, database: Path | str, *additional: Path | str) -> None:
+    # SQLite can replace or delete these files even on the first connection.
+    source = Path(source).resolve()
+    reserved = []
+    for output in (database, *additional):
+        path = Path(output).resolve()
+        files = [Path(f"{path}{suffix}").resolve() for suffix in ("", "-wal", "-shm", "-journal")]
+        for file in files:
+            if _aliases(source, file):
+                raise ValueError("The SQLite output must be separate from the JSONL input")
+            if any(_aliases(file, other) for other in reserved):
+                raise ValueError("SQLite outputs and their journal files must be separate")
+        reserved.extend(files)
 
 
 def valid_document_id(value: object) -> bool:

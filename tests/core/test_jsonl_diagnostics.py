@@ -5,7 +5,7 @@ import traceback
 
 import pytest
 from examples.recipes.rejected_import import read_rows
-from examples.recipes.resumable_sqlite import Source, read_chunk
+from examples.recipes.resumable_sqlite import CheckpointWriter, Source, read_chunk
 from examples.recipes.support import JSONLRecordError, read_jsonl
 
 
@@ -100,6 +100,50 @@ def test_sqlite_outputs_cannot_overwrite_the_jsonl_input(tmp_path, monkeypatch, 
     with pytest.raises(ValueError, match="JSONL input"):
         import_module(f"examples.recipes.{recipe}").main()
     assert source.read_bytes() == b""
+    assert not (tmp_path / "sink.sqlite").exists()
+
+
+@pytest.mark.parametrize("suffix", ["-wal", "-shm", "-journal"])
+@pytest.mark.parametrize("linked", [False, True])
+def test_sqlite_sidecars_cannot_replace_input(tmp_path, suffix, linked):
+    database = tmp_path / "import.sqlite"
+    sidecar = tmp_path / f"import.sqlite{suffix}"
+    source = tmp_path / "input.jsonl" if linked else sidecar
+    content = b'{"id":"a","text":"keep"}\n'
+    source.write_bytes(content)
+    if linked:
+        sidecar.hardlink_to(source)
+
+    writer = CheckpointWriter(database, "job", Source.inspect(source))
+    with pytest.raises(ValueError, match="JSONL input"):
+        writer.initialize()
+    assert not database.exists()
+    assert sidecar.read_bytes() == source.read_bytes() == content
+
+
+def test_distinct_string_database_path_is_accepted(tmp_path):
+    source = tmp_path / "input.jsonl"
+    source.touch()
+    writer = CheckpointWriter(str(tmp_path / "db"), "job", Source.inspect(source))
+    assert writer.initialize() == (0, 0)
+
+
+@pytest.mark.parametrize(
+    "spool,sink",
+    [("db", "db-wal"), ("db-journal", "db"), ("db", "db")],
+)
+def test_durable_outputs_must_be_separate_before_opening_either_database(tmp_path, monkeypatch, spool, sink):
+    from examples.recipes.durable_embeddings import main
+
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "input.jsonl"
+    source.touch()
+    monkeypatch.setattr(
+        sys, "argv", ["demo", "--input", source.name, "--spool", spool, "--sink", sink, "--job-id", "job"]
+    )
+    with pytest.raises(ValueError, match="SQLite outputs"):
+        main()
+    assert list(tmp_path.iterdir()) == [source]
 
 
 @pytest.mark.asyncio
