@@ -555,3 +555,32 @@ def test_async_generator_callbacks_are_rejected_before_group_selection():
             GroupedBatcher(callback, group_key=str)
         with pytest.raises(TypeError, match="synchronous"):
             GroupedBatcher(echo_factory, group_key=callback)
+
+
+@pytest.mark.asyncio
+async def test_group_eviction_orders_idle_transitions_even_with_equal_clock_readings():
+    from unittest.mock import patch
+
+    class CoarseClockGroups(GroupedBatcher):
+        def _schedule_idle_close(self, group):
+            # Simulate several completions in one timer tick without freezing
+            # the event loop while requests and shutdown run.
+            with patch.object(self._loop, "time", return_value=tick):
+                super()._schedule_idle_close(group)
+
+    async def echo(items):
+        return items
+
+    created = []
+
+    def factory(key):
+        created.append(key)
+        return AsyncBatcher.from_callable(echo, max_batch_size=1)
+
+    tick = asyncio.get_running_loop().time()
+    async with asyncio.timeout(2), CoarseClockGroups(factory, group_key=str, max_groups=2) as grouped:
+        for key in ("a", "b", "a", "c", "a"):
+            assert await grouped.process(key) == key
+        # The second visit to A made B the least recently idle child.
+        assert created == ["a", "b", "c"]
+        assert grouped.group_count == 2
