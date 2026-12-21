@@ -118,7 +118,8 @@ or ordering for dependent writes; consult the driver's [batch semantics](https:/
 
 Install `python -m pip install 'async-batcher[mongodb]==0.3.0'` to use
 `AsyncMongoDbWriteBatcher` with **PyMongo 4.19+ and MongoDB Server 8.0+**. It uses PyMongo's
-native async client; Motor is not required.
+native async client. The source checkout rejects a synchronous `MongoClient` at
+construction so a blocking write cannot run on the event loop before the await fails.
 Pass native `InsertOne`, `UpdateOne`, `UpdateMany`, `DeleteOne`, `DeleteMany`, or
 `ReplaceOne` operations with a `namespace` such as `"app.items"`. A batch can target
 multiple collections. Each caller receives its own `InsertOneResult`, `UpdateResult`,

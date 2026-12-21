@@ -9,7 +9,16 @@ import pytest_asyncio
 pytest.importorskip("pymongo")
 
 from async_batcher.mongodb import AsyncMongoDbWriteBatcher, MongoDbNotExecutedError  # noqa: E402
-from pymongo import AsyncMongoClient, DeleteMany, DeleteOne, InsertOne, ReplaceOne, UpdateMany, UpdateOne  # noqa: E402
+from pymongo import (  # noqa: E402
+    AsyncMongoClient,
+    DeleteMany,
+    DeleteOne,
+    InsertOne,
+    MongoClient,
+    ReplaceOne,
+    UpdateMany,
+    UpdateOne,
+)
 from pymongo.errors import ClientBulkWriteException, DuplicateKeyError, InvalidOperation, WriteError  # noqa: E402
 from pymongo.results import ClientBulkWriteResult, DeleteResult, InsertOneResult, UpdateResult  # noqa: E402
 
@@ -151,6 +160,14 @@ async def test_empty_batch_does_not_call_client(client):
     with patch.object(client, "bulk_write", AsyncMock()) as bulk_write:
         assert await AsyncMongoDbWriteBatcher(client=client).process_batch([]) == []
     bulk_write.assert_not_awaited()
+
+
+def test_synchronous_client_is_rejected_before_it_can_submit_a_write():
+    with MongoClient("mongodb://localhost:27017", connect=False) as client:
+        with patch.object(client, "bulk_write") as bulk_write:
+            with pytest.raises(TypeError, match="AsyncMongoClient"):
+                AsyncMongoDbWriteBatcher(client=client)
+            bulk_write.assert_not_called()
 
 
 @pytest.mark.asyncio
