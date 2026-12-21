@@ -46,13 +46,12 @@ class PredictorGRPC(predictor_pb2_grpc.KerasPredictorServicer):
 async def serve() -> None:
     server = grpc.aio.server()
     predictor = PredictorGRPC()
-    predictor_pb2_grpc.add_KerasPredictorServicer_to_server(predictor, server)
-    listen_addr = "[::]:50051"
-    server.add_insecure_port(listen_addr)
-    logging.info(f"Starting server on {listen_addr}")
-    await server.start()
-
     try:
+        predictor_pb2_grpc.add_KerasPredictorServicer_to_server(predictor, server)
+        listen_addr = "[::]:50051"
+        server.add_insecure_port(listen_addr)
+        logging.info(f"Starting server on {listen_addr}")
+        await server.start()
         await server.wait_for_termination()
     finally:
         logging.info("Starting graceful shutdown...")
