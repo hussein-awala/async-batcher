@@ -66,6 +66,8 @@ class CohereEmbedder:
             raise ValueError("Cohere permits at most 96 texts per request")
         for document in documents:
             document_cost(document)
+        # The caller can reuse its list while the HTTP request is in flight.
+        identifiers = [document.id for document in documents]
         response = await self.client.post(
             "/v2/embed",
             json={
@@ -81,10 +83,10 @@ class CohereEmbedder:
         payload = response.json()
         embeddings = payload.get("embeddings") if isinstance(payload, dict) else None
         rows = embeddings.get("float") if isinstance(embeddings, dict) else None
-        if not isinstance(rows, list) or len(rows) != len(documents):
+        if not isinstance(rows, list) or len(rows) != len(identifiers):
             raise ValueError("Cohere response must contain one float embedding per document")
         vectors = []
-        for document, row in zip(documents, rows, strict=True):
+        for identifier, row in zip(identifiers, rows, strict=True):
             if not isinstance(row, list) or len(row) != self.dimension:
                 raise ValueError("Cohere response embedding dimension does not match the configured index")
             if any(isinstance(value, bool) or not isinstance(value, int | float) for value in row):
@@ -95,7 +97,7 @@ class CohereEmbedder:
                 raise ValueError("Cohere embeddings must contain finite numbers") from error
             if not all(math.isfinite(value) for value in values):
                 raise ValueError("Cohere embeddings must contain finite numbers")
-            vectors.append(Vector(id=document.id, values=values))
+            vectors.append(Vector(id=identifier, values=values))
         # Returning only after validating every row prevents a partial valid prefix
         # from reaching storage when the provider response is malformed.
         return vectors
