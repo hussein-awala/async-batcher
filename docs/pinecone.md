@@ -7,7 +7,8 @@ for Python requirements and release availability:
 ```bash
 python -m pip install 'async-batcher[pinecone]==0.3.0'
 ```
-The extra requires Pinecone SDK 10.3 through 10.x.
+The 0.3.0 extra requires Pinecone SDK 10.3 through 10.x. The source checkout also supports
+SDK 11.x.
 The vector adapters use a caller-owned `pinecone.AsyncIndex` and one namespace per batcher:
 
 - `AsyncPineconeUpsertBatcher`: accepts SDK `Vector` objects (dense, sparse or hybrid),
