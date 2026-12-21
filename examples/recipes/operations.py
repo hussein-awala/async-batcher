@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import math
 from functools import partial
 from typing import TYPE_CHECKING
 
 from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher._tasks import discard_callback_result, is_async_callback
 
 if TYPE_CHECKING:
     from async_batcher import BatchEvent
@@ -97,10 +99,28 @@ def async_groups(processor, *, group_key, backend_slots, max_groups=8, batch_siz
 
 def thread_groups(processor, *, group_key, executor, max_groups=8, batch_size=16):
     """Borrow one bounded thread pool; its caller owns the eventual thread join."""
+    if not callable(processor) or is_async_callback(processor):
+        raise TypeError("thread_groups requires a synchronous processor. Use async_groups for async work")
+
+    def process(key, items):
+        # Awaiting a returned coroutine on the loop would bypass the shared pool limit.
+        results = processor(key, items)
+        if inspect.isawaitable(results):
+            if isinstance(results, asyncio.Future):
+                # Attaching a callback from this worker thread is unsafe.
+                try:
+                    results.get_loop().call_soon_threadsafe(discard_callback_result, results)
+                except RuntimeError:
+                    # An already closed loop cannot run an observer.
+                    if results.done() and not results.cancelled():
+                        results.exception()
+            # Even an unstarted coroutine may belong to a task on another loop.
+            raise TypeError("thread_groups requires synchronous results. Use async_groups for async work")
+        return results
 
     def factory(key):
         return AsyncBatcher.from_callable(
-            partial(processor, key),
+            partial(process, key),
             executor=executor,
             max_batch_size=batch_size,
             max_queue_size=64,
