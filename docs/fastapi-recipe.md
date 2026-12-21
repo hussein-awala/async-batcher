@@ -35,6 +35,8 @@ path when you need an empty demo database.
 Predictions require three finite JSON numbers between -1,000,000 and 1,000,000. Strings and
 booleans are rejected. Document IDs must contain 1–128 characters without NUL. Text may contain
 up to 4,096 characters. Invalid bodies return HTTP 422 before reaching a batcher.
+Validation errors identify the field, message, and error type. They omit rejected values so even a
+number outside the finite floating-point range or a lone surrogate can receive a JSON response.
 Configure request-body and connection limits separately in your serving infrastructure.
 
 ## Batch concurrent requests and inspect measurements
