@@ -155,3 +155,16 @@ async def test_zero_and_single_space_are_valid_dynamodb_keys(dynamodb_session):
     batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
     assert await batcher.process_batch([GetItem(table_name="table", key=key)]) == [key]
     resource.batch_get_item.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("returned_key", [True, False, 1.0, 0.0])
+async def test_numeric_keys_do_not_accept_invalid_equal_response_types(dynamodb_session, returned_key):
+    session, resource = dynamodb_session
+    resource.batch_get_item.return_value = {"Responses": {"table": [{"id": returned_key}]}}
+    batcher = AsyncDynamoDbGetBatcher(aioboto3_session=session)
+    item = GetItem(table_name="table", key={"id": int(returned_key)})
+    with pytest.raises(ValueError, match="response key"):
+        await batcher.process_batch([item, item])
+    resource.batch_get_item.assert_awaited_once()
+    session.resource.return_value.__aexit__.assert_awaited_once()

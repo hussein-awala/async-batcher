@@ -38,8 +38,9 @@ Reads return an item dictionary or `None` for a missing item. Requests for the s
 use the same primary-key attribute names. Duplicate keys are deduplicated for the service call
 and mapped back to every caller. The response order from DynamoDB does not affect caller order.
 In the source checkout, reads reject empty string or binary key values before opening a
-resource. Numeric zero remains valid. A returned row with an incomplete, unexpected or
-repeated key fails the read batch. A key with no matching row still returns `None`.
+resource. Numeric zero remains valid. A returned row with an incomplete, invalid, unexpected
+or repeated key fails the read batch. For example, a boolean key in a reply cannot match
+a request for numeric zero or one. A key with no matching row still returns `None`.
 
 Writes accept `WriteOperation(operation="PUT", ...)` with a full item or `operation="DELETE"`
 with its key. They return `None`; deleting a missing item succeeds. Conditional writes and updates
