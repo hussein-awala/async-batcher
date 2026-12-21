@@ -3,10 +3,12 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 from contextlib import closing
+from contextvars import ContextVar
 
 import httpx2
 import pytest
 from examples.recipes.fastapi_app import create_app
+from examples.recipes.sqlite_stream import SQLiteWriter
 from fastapi.testclient import TestClient
 from tests.core_helpers import wait_until
 
@@ -199,3 +201,36 @@ def test_unencodable_validation_inputs_return_422_without_echoing_payloads(tmp_p
         metrics = client.get("/metrics").json()
         assert metrics["prediction"]["stats"]["accepted"] == 0
         assert metrics["storage"]["stats"]["accepted"] == 0
+
+
+@pytest.mark.asyncio
+async def test_batch_workers_do_not_inherit_the_first_http_request_context(tmp_path, monkeypatch):
+    request_id = ContextVar("request_id", default=None)
+    prediction_contexts, write_contexts = [], []
+    original_write = SQLiteWriter.write
+
+    async def predict(inputs):
+        prediction_contexts.append(request_id.get())
+        return [sum(row) for row in inputs]
+
+    def write(self, documents):
+        write_contexts.append(request_id.get())
+        return original_write(self, documents)
+
+    monkeypatch.setattr(SQLiteWriter, "write", write)
+    app = create_app(tmp_path / "web.sqlite", prediction_processor=predict, batch_size=1)
+    async with app.router.lifespan_context(app):
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app), base_url="http://recipe"
+        ) as client:
+            for identifier in ("first", "second"):
+                token = request_id.set(identifier)
+                try:
+                    assert (await client.post("/predict", json={"features": [1, 2, 3]})).status_code == 200
+                    response = await client.post("/documents", json={"id": identifier, "text": "row"})
+                    assert response.status_code == 201
+                    assert request_id.get() == identifier
+                finally:
+                    request_id.reset(token)
+    assert prediction_contexts == [None, None]
+    assert write_contexts == [None, None]
