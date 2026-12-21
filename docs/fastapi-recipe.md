@@ -97,7 +97,11 @@ clear timeout policy before enabling it; `max_queue_size` alone does not bound e
 producers. `max_queue_time` is a collection delay, not a handler deadline.
 
 When lifespan shutdown starts, the app rejects late submissions instead of restarting a drained
-child. It waits for accepted work to finish before clearing application state. Cancelling an HTTP
+child. When both shutdown deadlines are finite, the app defers cancellation of lifespan exit
+until both shutdown attempts complete or time out. A shutdown failure takes precedence over
+that cancellation. With either deadline unbounded, including the defaults, the server can
+interrupt the wait. Both batchers continue draining in the background while the event loop
+runs. The loop's exception handler reports any later shutdown failures. Cancelling an HTTP
 handler does not retract a backend write; caller cancellation and shutdown are not rollback
 guarantees. The CLI demo waits up to two seconds for each response (504 on expiry), then permits
 five seconds for graceful shutdown and one second for force cleanup. `create_app` defaults those
