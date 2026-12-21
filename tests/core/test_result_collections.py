@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from array import array
 
 import pytest
@@ -84,3 +85,61 @@ async def test_oversized_result_iterator_is_not_consumed_without_a_bound(harness
     outcomes = await collect_results(harness, OversizedResults())
     assert all(isinstance(result, ValueError) for result in outcomes)
     assert consumed == [0, 1, 2]
+
+
+@pytest.mark.asyncio
+async def test_scheduled_coroutine_returned_as_collection_stays_with_its_task(harness):
+    async def compute():
+        return [2]
+
+    class Processor(AsyncBatcher):
+        async def process_batch(self, batch):
+            self.owner = harness.spawn(compute())
+            # No suspension between scheduling the task and returning its coroutine.
+            return self.owner.get_coro()
+
+    batcher = harness.create(Processor, max_batch_size=1)
+    with pytest.raises(TypeError, match="ordered result collection"):
+        await batcher.process(1)
+    assert await batcher.owner == [2]
+
+
+@pytest.mark.asyncio
+async def test_unawaited_coroutine_returned_as_collection_is_closed_without_execution(harness):
+    started = False
+
+    async def compute():
+        nonlocal started
+        started = True
+        return [2, 4]
+
+    result = compute()
+    try:
+        outcomes = await collect_results(harness, result)
+        assert all(isinstance(outcome, TypeError) for outcome in outcomes)
+        assert outcomes[0] is outcomes[1]
+        assert not started
+        assert inspect.getcoroutinestate(result) == inspect.CORO_CLOSED
+    finally:
+        result.close()
+
+
+@pytest.mark.asyncio
+async def test_borrowed_suspended_coroutine_is_rejected_without_interrupting_owner(harness):
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def compute():
+        started.set()
+        await release.wait()
+        return [2, 4]
+
+    result = compute()
+    owner = harness.spawn(result)
+    try:
+        await asyncio.wait_for(started.wait(), 1)
+        outcomes = await collect_results(harness, result)
+        assert all(isinstance(outcome, TypeError) for outcome in outcomes)
+    finally:
+        release.set()
+    assert await asyncio.wait_for(owner, 1) == [2, 4]

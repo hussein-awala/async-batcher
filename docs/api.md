@@ -70,7 +70,10 @@ must change. See [workload and metadata ownership](workloads.md).
 
 Return an ordered, sized collection with exactly one result per input, in input order. Lists,
 tuples, and suitable arrays work; generators, mappings, sets, strings, and byte containers do not.
-The complete collection is validated before any request succeeds.
+The complete collection is validated before any request succeeds. In an async processor,
+await the backend call before returning. If the final result is itself a coroutine, the
+source checkout rejects it. It closes an unstarted coroutine only if no task on the
+current loop owns it. A scheduled or suspended coroutine stays with its owner.
 
 | Processor behavior | Caller outcome |
 | --- | --- |
