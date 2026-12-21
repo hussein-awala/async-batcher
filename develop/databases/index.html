@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1201e902bdd1301dd59b38db15da473ecace3031">
+    <meta name="documentation-source" content="4e5c0a5f6708a7ec1851ef1f97f94b4c80d4b58f">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1201e902bdd1301dd59b38db15da473ecace3031"><code>1201e902bdd1</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4e5c0a5f6708a7ec1851ef1f97f94b4c80d4b58f"><code>4e5c0a5f6708</code></a>.
   
 
           </div>
@@ -2189,15 +2189,15 @@ write. If that write fails, later callers still receive <code>MongoDbNotExecuted
 the original operation indexes. Subsequent batches can continue. Earlier successful
 writes are not rolled back.</p>
 <p>Network and write-concern errors fail the whole batch because individual outcomes
-may be uncertain. The source checkout also rejects inconsistent per-operation results,
-such as a delete result at an insert's index. The adapter adds no retries. PyMongo retains
-its own retry policy.
+may be uncertain. In the source checkout, each result must be acknowledged and match
+the original operation at its index. An empty result or a delete result for an insert
+fails the whole batch. The adapter adds no retries. PyMongo retains its own retry policy.
 Unacknowledged writes (<code>w=0</code>) are rejected. The client belongs to the caller and must
 be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/1201e902bdd1301dd59b38db15da473ecace3031/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/4e5c0a5f6708a7ec1851ef1f97f94b4c80d4b58f/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
