@@ -892,9 +892,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         if tasks:
             # shield prevents a timeout or a cancelled stop caller from destroying
             # accepted work. return_exceptions permits expected forced cancellation.
-            results = await asyncio.wait_for(
-                asyncio.shield(asyncio.gather(*tasks, return_exceptions=True)), timeout=timeout
-            )
+            async with asyncio.timeout(timeout):
+                results = await asyncio.shield(asyncio.gather(*tasks, return_exceptions=True))
             for result in results:
                 if isinstance(result, Exception):
                     raise result

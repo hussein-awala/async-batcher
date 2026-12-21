@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from async_batcher.batcher import AsyncBatcher
+from async_batcher import AsyncBatcher, GroupedBatcher
+
+from tests.core_helpers import RecordingBatcher
 
 
 @pytest.mark.asyncio
@@ -52,3 +54,26 @@ async def test_stop_preserves_cleanup_after_public_dispatcher_is_cancelled(force
         if stopping is not None:
             tasks.append(stopping)
         await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("grouped", [False, True])
+async def test_timed_stop_propagates_cancellation_as_shutdown_finishes(grouped):
+    if grouped:
+        batcher = GroupedBatcher(lambda key: RecordingBatcher(max_batch_size=1), group_key=str)
+    else:
+        batcher = RecordingBatcher(max_batch_size=1)
+    assert await batcher.process(1) == 2
+
+    loop = asyncio.get_running_loop()
+    stopping = asyncio.create_task(batcher.stop(timeout=5))
+    try:
+        # Let stop register its gather callback first. Schedule cancellation
+        # after the shield becomes ready but before the stop waiter resumes.
+        await asyncio.sleep(0)
+        shutdown = batcher._shutdown if grouped else batcher._current_task
+        shutdown.add_done_callback(lambda _: loop.call_soon(stopping.cancel))
+        with pytest.raises(asyncio.CancelledError):
+            await stopping
+    finally:
+        await asyncio.wait_for(batcher.stop(), timeout=1)
