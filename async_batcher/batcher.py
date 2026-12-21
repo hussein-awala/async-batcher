@@ -12,7 +12,7 @@ from concurrent import futures
 from contextvars import Context, ContextVar, copy_context
 from functools import partial
 from itertools import islice
-from numbers import Real
+from numbers import Integral, Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, Unpack, overload
 from weakref import ref
 
@@ -476,6 +476,9 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             if not isinstance(cost, Real):
                 discard_callback_result(cost)
             self._validate_cost(cost, "item_cost result")
+            if type(cost) is not int and isinstance(cost, Integral):
+                # Fixed-width scalars can wrap when added to a Python integer.
+                cost = int(cost)
             if cost > self.max_batch_cost:
                 raise ValueError("item_cost result exceeds max_batch_cost")
         if self._stop.is_set():
