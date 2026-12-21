@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="ee5ab7684667794dae534c3b9ec51f123b2a60f3">
+    <meta name="documentation-source" content="5222e605f1356717a19905f5140ab277ba525b0c">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee5ab7684667794dae534c3b9ec51f123b2a60f3"><code>ee5ab7684667</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/5222e605f1356717a19905f5140ab277ba525b0c"><code>5222e605f135</code></a>.
   
 
           </div>
@@ -2145,6 +2145,9 @@ and keeps its capacity occupied; a later <code>stop()</code> can retry cleanup. 
 for cleanup. A later forced call can escalate an ongoing graceful stop. Timeouts
 and cancellation of stop waiters leave shutdown running; await <code>stop()</code> again to
 join it. Running thread functions retain the core's cancellation limitations.</p>
+<p>If a child overrides <code>process()</code> to prepare an input asynchronously, a pending call
+can restart its dispatcher after the first child stop. The source checkout drains
+that dispatcher before releasing the group.</p>
 <p>The async context manager drains on exit, including after a body exception, and
 does not suppress that exception. Nested entry is rejected. Unlike an individual
 batcher, a stopped group manager cannot restart: create a new manager. Factories
