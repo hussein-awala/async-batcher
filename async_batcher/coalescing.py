@@ -120,7 +120,17 @@ class CoalescingBatcher(Generic[K, T, S]):
                 # Observe abandoned errors without taking ownership of callers.
                 request.future.add_done_callback(lambda done: None if done.cancelled() else done.exception())
                 self._requests[key] = request
-                coroutine = self._batcher.process(item)
+
+                async def submit():
+                    try:
+                        return await self._batcher.process(item)
+                    finally:
+                        # Release this key before the scheduled callback delivers
+                        # the outcome to the original waiters.
+                        if self._requests.get(key) is request:
+                            del self._requests[key]
+
+                coroutine = submit()
                 try:
                     task = asyncio.create_task(coroutine)
                 except BaseException:

@@ -345,3 +345,24 @@ async def test_invalid_borrowed_key_observes_late_failure_without_cancelling(har
         release.set()
         await joined.aclose()
         loop.set_exception_handler(previous)
+
+
+@pytest.mark.asyncio
+async def test_completed_key_frees_capacity_before_its_callback_runs(harness):
+    settled = asyncio.Event()
+
+    async def lookup(items):
+        # Resume the next submission just after the child returns and before
+        # its scheduled callback removes the old key.
+        asyncio.get_running_loop().call_soon(settled.set)
+        return items
+
+    batcher = AsyncBatcher.from_callable(lookup, max_batch_size=1)
+    async with batcher, CoalescingBatcher(batcher, key=lambda item: item, max_keys=1) as joined:
+        first = harness.spawn(joined.process(1))
+        async with asyncio.timeout(1):
+            await settled.wait()
+            assert await joined.process(2) == 2
+            assert await first == 1
+        assert joined.in_flight_keys == 0
+    assert batcher.stats().accepted == 2
