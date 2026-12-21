@@ -57,6 +57,10 @@ step as soon as it is observed, even if an earlier ordered result is still pendi
 omit successful results already buffered. A per-request `CancelledError` cancels iteration.
 Use `map_outcomes()` when ordinary item failures should be returned alongside successes.
 
+In the source checkout, a terminal request failure stops further source reads even while
+the consumer is paused. A read already in progress may complete, but its item is discarded.
+Previously submitted work can still run.
+
 When iteration finishes, fails, is cancelled during an iteration step, or is explicitly closed,
 map cancels and joins its own feeder/request tasks and closes the source iterator if it exposes
 `close()` or `aclose()`. It does not stop the shared batcher or cancel unrelated callers.
