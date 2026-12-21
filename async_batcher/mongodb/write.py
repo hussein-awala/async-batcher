@@ -35,13 +35,18 @@ def _ordered_results(
 ) -> list[WriteResult]:
     by_index = {}
     if result is not None:
-        for entries, expected in (
-            (result.insert_results, InsertOne),
-            (result.update_results, (UpdateOne, UpdateMany, ReplaceOne)),
-            (result.delete_results, (DeleteOne, DeleteMany)),
+        for entries, operation_type, result_type in (
+            (result.insert_results, InsertOne, InsertOneResult),
+            (result.update_results, (UpdateOne, UpdateMany, ReplaceOne), UpdateResult),
+            (result.delete_results, (DeleteOne, DeleteMany), DeleteResult),
         ):
             for index, value in entries.items():
-                if not _valid_index(index, len(operations)) or not isinstance(operations[index], expected):
+                if (
+                    not _valid_index(index, len(operations))
+                    or not isinstance(operations[index], operation_type)
+                    or not isinstance(value, result_type)
+                    or not value.acknowledged
+                ):
                     raise RuntimeError("MongoDB returned inconsistent per-operation results")
                 by_index[index] = value
     if len(by_index) != len(operations):
