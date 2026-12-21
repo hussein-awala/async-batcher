@@ -175,3 +175,20 @@ async def test_cancellation_of_real_http_request_keeps_client_owned_by_caller(se
             release.set()
             await batcher.stop(force=True, timeout=5)
             await asyncio.gather(*tasks, return_exceptions=True)
+
+
+@pytest.mark.parametrize("service", ["kinesis", "firehose"])
+async def test_error_message_without_code_cannot_confirm_a_write(service):
+    async def reply(request, values, attempt):
+        entries = [acknowledgement(service, value) for value in values]
+        entries[0]["ErrorMessage"] = "ambiguous result"
+        return response(service, entries)
+
+    async with transport(service, reply, max_batch_size=2) as (batcher, requests):
+        async with asyncio.timeout(10):
+            results = await asyncio.gather(
+                *(batcher.process(item) for item in inputs(service, 2)), return_exceptions=True
+            )
+        assert isinstance(results[0], ValueError)
+        assert results[1] == acknowledgement(service, "1")
+        assert requests == [["0", "1"]]
