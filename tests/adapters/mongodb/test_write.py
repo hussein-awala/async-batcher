@@ -169,3 +169,33 @@ async def test_incomplete_verbose_results_cannot_silently_succeed(client):
     with patch.object(client, "bulk_write", AsyncMock(return_value=result)):
         with pytest.raises(RuntimeError, match="incomplete"):
             await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "details",
+    [
+        bulk_details(insertResults={False: InsertOneResult(1, True)}),
+        bulk_details(deleteResults={0: DeleteResult({"n": 1}, True)}),
+        bulk_details(
+            insertResults={0: InsertOneResult(1, True)}, deleteResults={0: DeleteResult({"n": 1}, True)}
+        ),
+    ],
+)
+async def test_invalid_result_indexes_cannot_acknowledge_an_insert(client, details):
+    result = ClientBulkWriteResult(details, acknowledged=True, has_verbose_results=True)
+    with patch.object(client, "bulk_write", AsyncMock(return_value=result)) as bulk_write:
+        with pytest.raises(RuntimeError, match="per-operation"):
+            await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
+    bulk_write.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_boolean_write_error_index_does_not_identify_a_failed_operation(client):
+    details = bulk_details(anySuccessful=False, writeErrors=[{"idx": False, "code": 121}])
+    error = ClientBulkWriteException(details, verbose=True)
+    with patch.object(client, "bulk_write", AsyncMock(side_effect=error)) as bulk_write:
+        with pytest.raises(ClientBulkWriteException) as raised:
+            await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
+    assert raised.value is error
+    bulk_write.assert_awaited_once()

@@ -153,7 +153,9 @@ raise `MongoDbNotExecutedError`. Subsequent batches can continue. Ordered batche
 are not transactions: earlier writes are not rolled back.
 
 Network and write-concern errors fail the whole batch because individual outcomes
-may be uncertain. The adapter adds no retries; PyMongo retains its own retry policy.
+may be uncertain. The source checkout also rejects inconsistent per-operation results,
+such as a delete result at an insert's index. The adapter adds no retries. PyMongo retains
+its own retry policy.
 Unacknowledged writes (`w=0`) are rejected. The client belongs to the caller and must
 be used on the batcher's event loop, then closed after stopping the batcher.
 
