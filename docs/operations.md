@@ -194,7 +194,8 @@ supervised process for work that must be terminable; the batcher does not own th
 `BoundedExporter.observe` only enqueues an immutable, payload-free `BatchEvent` with `put_nowait`.
 It does not do network I/O, wait for capacity, or create a task per event. One worker drains at most
 `max_events` queued events plus one in-flight event. Keep the exporter context outside batchers so
-their final completion callbacks can still enqueue.
+their final completion callbacks can still enqueue. If the event loop refuses to start the sender,
+context entry raises and closes the unused coroutine. You can retry entry after fixing the startup error.
 
 - `sent` counts successful callback returns, not an independently verified durable delivery.
 - `failed` counts send exceptions, send deadlines, and cancelled futures awaited by the callback.
