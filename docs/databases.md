@@ -158,8 +158,10 @@ async def main():
 Writes execute in order within each batch. Keep the default `concurrency=1` to
 serialize batches. On a write error, earlier successful requests retain their results,
 the failing request raises a PyMongo write error, and later requests in that batch
-raise `MongoDbNotExecutedError`. Subsequent batches can continue. Ordered batches
-are not transactions: earlier writes are not rolled back.
+raise `MongoDbNotExecutedError`. Canceling a caller after dispatch cannot withdraw its
+write. If that write fails, later callers still receive `MongoDbNotExecutedError` with
+the original operation indexes. Subsequent batches can continue. Earlier successful
+writes are not rolled back.
 
 Network and write-concern errors fail the whole batch because individual outcomes
 may be uncertain. The source checkout also rejects inconsistent per-operation results,
