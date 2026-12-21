@@ -142,6 +142,8 @@ class AsyncDynamoDbGetBatcher(AsyncBatcher[GetItem, dict[str, Any] | None]):
                 serialized = serializer.serialize(value)
                 if not serialized.keys() <= {"S", "N", "B"}:
                     raise ValueError("DynamoDB key attributes must be strings, numbers, or binary values")
+                if serialized.get("S") == "" or serialized.get("B") == b"":
+                    raise ValueError("DynamoDB string and binary key attributes must be nonempty")
             if projection is not None and not set(key_names) <= projected_attributes:
                 raise ValueError("projection_expression must include every complete primary-key attribute")
             if item.table_name not in request_items:
