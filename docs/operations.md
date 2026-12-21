@@ -200,7 +200,7 @@ their final completion callbacks can still enqueue.
 - `failed` counts send exceptions, send deadlines, and cancelled futures awaited by the callback.
   The worker continues with later events unless the worker itself is cancelled.
 - `dropped` counts overflow, events offered outside its active lifetime, and unsent events discarded
-  when shutdown expires. Counted loss is intentional: these diagnostics are not a durable audit log.
+  when shutdown expires or is cancelled. Use a separate durable store for audit records.
 
 The async send callback must cooperate with cancellation and use its own bounded I/O operations.
 Exporter shutdown first attempts a bounded drain, then cancels the sender and counts queued losses.

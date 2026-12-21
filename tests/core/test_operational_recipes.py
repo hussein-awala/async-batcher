@@ -309,3 +309,42 @@ async def test_cancelled_send_future_does_not_stop_the_exporter():
         exporter.observe(second)
     assert attempts == [first, second]
     assert exporter.failed == 1 and exporter.sent == 1 and exporter.dropped == 0
+
+
+@pytest.mark.asyncio
+async def test_interrupted_exporter_cleanup_still_accounts_for_queued_events():
+    sending, cleaning, closing = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    release = asyncio.Event()
+
+    async def send(event):
+        sending.set()
+        try:
+            await release.wait()
+        finally:
+            cleaning.set()
+            await release.wait()
+
+    exporter = BoundedExporter(send, max_events=1, send_timeout=30, drain_timeout=30)
+    event = BatchEvent(1, 1, 0, 0, 1, 0, 0)
+
+    async def run():
+        async with exporter:
+            exporter.observe(event)
+            await sending.wait()
+            exporter.observe(event)
+            closing.set()
+
+    task = asyncio.create_task(run())
+    try:
+        await asyncio.wait_for(closing.wait(), 2)
+        task.cancel()  # Interrupt the graceful drain.
+        await asyncio.wait_for(cleaning.wait(), 2)
+        task.cancel()  # Interrupt the sender's cancellation cleanup.
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(task, 2)
+        assert exporter.queued_events == 0
+        assert exporter.dropped == 2
+    finally:
+        release.set()
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
