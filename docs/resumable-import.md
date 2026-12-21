@@ -5,7 +5,7 @@
 It requires only the core package and Python's standard library. It does not change the library's
 batching API or turn an entire import into one transaction.
 
-Each JSONL line must contain exactly a nonempty string `id` and a string `text`:
+Each JSONL line must contain exactly a nonempty, NUL-free string `id` and a string `text`:
 
 ```json
 {"id": "document-1", "text": "First document"}

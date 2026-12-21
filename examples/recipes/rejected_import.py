@@ -15,7 +15,7 @@ from pathlib import Path
 
 from async_batcher import AsyncBatcher
 from examples.recipes.resumable_sqlite import Source
-from examples.recipes.support import Document, decode_jsonl
+from examples.recipes.support import Document, decode_jsonl, valid_document_id
 
 
 @dataclass(frozen=True)
@@ -57,8 +57,7 @@ def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_byt
                     if (
                         not isinstance(value, dict)
                         or set(value) != {"id", "text"}
-                        or not isinstance(value["id"], str)
-                        or not value["id"]
+                        or not valid_document_id(value["id"])
                         or not isinstance(value["text"], str)
                     ):
                         reason = "invalid_document_fields"

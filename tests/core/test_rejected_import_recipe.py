@@ -56,6 +56,7 @@ async def test_mixed_import_commits_good_rows_and_metadata_only_rejections(tmp_p
         (b"\xff\n", "invalid_utf8_or_json"),
         (b"\n", "invalid_utf8_or_json"),
         (b'{"id":"","text":"x"}\n', "invalid_document_fields"),
+        (b'{"id":"a\\u0000b","text":"x"}\n', "invalid_document_fields"),
         (b"x" * 10000 + b"\n", "line_too_large"),
     ],
 )

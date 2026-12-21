@@ -60,8 +60,8 @@ uv run --no-sync python -m examples.recipes.sqlite_stream \
   --input /tmp/documents.jsonl --database /tmp/batcher-records.sqlite
 ```
 
-Each record must contain exactly string `id` and `text` fields. IDs must be nonempty. Repeated
-IDs update existing rows in input order, including across batches. Running the demo again updates
+Each record must contain exactly string `id` and `text` fields. IDs must be nonempty and contain no NUL.
+Repeated IDs update existing rows in input order, including across batches. Running the demo again updates
 the same IDs; use a fresh database path when comparing measurements from fresh imports.
 
 The [file reader](../examples/recipes/support.py) reads at most 32 records per chunk, with a

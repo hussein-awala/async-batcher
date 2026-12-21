@@ -17,7 +17,13 @@ from functools import partial
 from pathlib import Path
 
 from async_batcher import AsyncBatcher
-from examples.recipes.support import BatchMeasurements, Document, JSONLRecordError, decode_jsonl
+from examples.recipes.support import (
+    BatchMeasurements,
+    Document,
+    JSONLRecordError,
+    decode_jsonl,
+    valid_document_id,
+)
 
 
 class SourceChanged(ValueError):
@@ -92,9 +98,9 @@ def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_by
                 raise JSONLRecordError(source.path, start, "Invalid UTF-8 JSON record") from None
             if not isinstance(value, dict) or set(value) != {"id", "text"}:
                 raise JSONLRecordError(source.path, start, "Record must contain exactly id and text")
-            if not isinstance(value["id"], str) or not value["id"] or not isinstance(value["text"], str):
+            if not valid_document_id(value["id"]) or not isinstance(value["text"], str):
                 raise JSONLRecordError(
-                    source.path, start, "Record needs a nonempty string id and string text"
+                    source.path, start, "Record needs a nonempty string id without NUL and string text"
                 )
             records.append(Record(start, stream.tell(), Document(**value)))
         if _stamp(os.fstat(stream.fileno())) != source.stamp:
