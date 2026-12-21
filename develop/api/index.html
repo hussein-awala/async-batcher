@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="b5e5854cedada18ae75600abd232e7e231c1252d">
+    <meta name="documentation-source" content="5c24843cc21da07746e09b8f280684fad98a5fbc">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b5e5854cedada18ae75600abd232e7e231c1252d"><code>b5e5854cedad</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/5c24843cc21da07746e09b8f280684fad98a5fbc"><code>5c24843cc21d</code></a>.
   
 
           </div>
@@ -2343,7 +2343,7 @@ loop. It cannot be moved to another loop, including after stopping. Once dispatc
 completion callbacks finish, the next <code>process()</code> call automatically restarts it on the same loop. During graceful
 draining or forced cleanup, submissions raise <code>RuntimeError("Batcher is stopping")</code>, including
 after a shutdown timeout.</p>
-<p>Use <code>async with</code>, as in the <a href="https://github.com/hussein-awala/async-batcher/blob/b5e5854cedada18ae75600abd232e7e231c1252d/README.md#quickstart">quickstart</a>, or keep <code>await batcher.stop()</code> in a
+<p>Use <code>async with</code>, as in the <a href="https://github.com/hussein-awala/async-batcher/blob/5c24843cc21da07746e09b8f280684fad98a5fbc/README.md#quickstart">quickstart</a>, or keep <code>await batcher.stop()</code> in a
 <code>finally</code> block when you need an explicit timeout or force policy.
 Call it from outside <code>process_batch</code>: a processor or a child task cannot await its own shutdown.</p>
 <p><code>GroupedBatcher(factory, group_key=..., max_groups=128, idle_timeout=60)</code> owns separate fresh child

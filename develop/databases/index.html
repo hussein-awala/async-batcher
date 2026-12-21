@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="b5e5854cedada18ae75600abd232e7e231c1252d">
+    <meta name="documentation-source" content="5c24843cc21da07746e09b8f280684fad98a5fbc">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b5e5854cedada18ae75600abd232e7e231c1252d"><code>b5e5854cedad</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/5c24843cc21da07746e09b8f280684fad98a5fbc"><code>5c24843cc21d</code></a>.
   
 
           </div>
@@ -2141,7 +2141,8 @@ Invalid operation names or missing required values fail their individual request
 valid operations can still execute. The source checkout also checks that required arguments
 are mappings with string field names before selecting a connection. Other model/driver failures
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
-non-counter models; counter models use a COUNTER batch.</p>
+non-counter models. Counter models use a COUNTER batch. A driver timeout fails all callers
+in the batch and leaves the outcome uncertain. Retrying a counter increment can apply it twice.</p>
 <p>The synchronous cqlengine <code>BatchQuery</code> runs in the <a href="../api/#synchronous-processors-and-executors">core executor</a>.
 A forced stop can cancel the caller while a write is still running. Keep the connection and
 cluster open until the write finishes. If you supply a thread pool, stop the batcher and
@@ -2197,7 +2198,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/b5e5854cedada18ae75600abd232e7e231c1252d/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/5c24843cc21da07746e09b8f280684fad98a5fbc/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
