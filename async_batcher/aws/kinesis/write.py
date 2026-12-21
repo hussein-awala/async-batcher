@@ -47,7 +47,7 @@ class AsyncKinesisBatcher(AsyncBatcher[KinesisRecord, dict[str, Any]]):
         **kwargs: Unpack[CoreOptions[KinesisRecord]],
     ) -> None:
         super().__init__(max_batch_size=max_batch_size, **kwargs)
-        validate_options(self.max_batch_size, max_retries, retry_jitter)
+        validate_options(client, self.max_batch_size, max_retries, retry_jitter)
         if (stream_name is None) == (stream_arn is None):
             raise ValueError("provide exactly one of stream_name or stream_arn")
         value = stream_name if stream_name is not None else stream_arn

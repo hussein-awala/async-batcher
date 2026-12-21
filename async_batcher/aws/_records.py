@@ -22,13 +22,27 @@ class RecordBatchError(Exception):
         super().__init__(f"{code}: {message} (after {attempts} attempt(s))")
 
 
-def validate_options(max_batch_size: int, max_retries: int, retry_jitter: bool = False) -> None:
+def validate_options(
+    client: object, max_batch_size: int, max_retries: int, retry_jitter: bool = False
+) -> None:
     if not 1 <= max_batch_size <= 500:
         raise ValueError("max_batch_size must be between 1 and 500")
     if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
         raise ValueError("max_retries must be a non-negative integer")
     if not isinstance(retry_jitter, bool):
         raise TypeError("retry_jitter must be a boolean")
+
+    # A synchronous put can send records before awaiting its return value fails.
+    # Only check SDK clients so custom async clients need no botocore import.
+    try:
+        from botocore.client import BaseClient
+    except ModuleNotFoundError:
+        return
+    if isinstance(client, BaseClient):
+        from aiobotocore.client import AioBaseClient
+
+        if not isinstance(client, AioBaseClient):
+            raise TypeError("Stream batching requires an asynchronous aiobotocore or aioboto3 client")
 
 
 def _record_error(entry: Any, success_keys: tuple[str, ...]) -> ValueError | None:

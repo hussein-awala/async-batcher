@@ -7,8 +7,10 @@ for Python requirements and release availability:
 python -m pip install 'async-batcher[aws]==0.3.0'
 ```
 These adapters accept an asynchronous client from
-aioboto3 or aiobotocore. You own the client: keep it open until the batcher has
-stopped. One batcher targets one stream.
+aioboto3 or aiobotocore. The source checkout rejects a synchronous boto3 client at
+construction because a blocking call could send records before the await fails.
+You own the client and must keep it open until the batcher has stopped.
+One batcher targets one stream.
 
 ```python
 import asyncio
