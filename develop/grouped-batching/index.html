@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="53da4ba3c0c234f4a07084a5e2818c48f15bb60c">
+    <meta name="documentation-source" content="4d7addc98d39c851eb8bc977fd8111f92a8825a3">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/53da4ba3c0c234f4a07084a5e2818c48f15bb60c"><code>53da4ba3c0c2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4d7addc98d39c851eb8bc977fd8111f92a8825a3"><code>4d7addc98d39</code></a>.
   
 
           </div>
@@ -2130,7 +2130,9 @@ unbounded number of new groups. Applications can wait and resubmit or reject.</p
 starts cleanup as soon as a group becomes idle. Idle groups are automatically
 stopped and removed. A new request for a group currently closing waits for that
 cleanup before creating a replacement. Cancellation of that wait leaves cleanup
-running. <code>group_count</code> includes children still closing.</p>
+running. <code>group_count</code> includes children still closing. If the event loop refuses to
+schedule idle cleanup, the source checkout keeps the group for a later retry and
+logs the failure according to the manager's <code>log_exceptions</code> setting.</p>
 <p>Batch size, queue size, and concurrency are configured by the factory <strong>per
 group</strong>. With 16 groups and child concurrency 2, up to 32 batches may run. Use
 finite child queue limits as well as the group cap to bound application memory.</p>
