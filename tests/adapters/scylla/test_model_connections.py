@@ -56,9 +56,17 @@ def test_mixed_connections_fail_before_any_write(models, operation):
     execute.assert_not_called()
 
 
-def test_invalid_operations_do_not_select_the_connection():
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"operation": "INSERT"},
+        {"operation": "DELETE", "key": [1]},
+        {"operation": "UPDATE", "key": {"id": 2}, "data": {1: "not a column name"}},
+    ],
+)
+def test_invalid_operations_do_not_select_the_connection(invalid):
     batch = [
-        scylla_module.WriteOperation(operation="INSERT", model=OtherRecord),
+        scylla_module.WriteOperation(model=OtherRecord, **invalid),
         make_operation(ArchiveRecord, "UPDATE"),
     ]
     with patch("cassandra.cqlengine.query.conn.execute", return_value=[]) as execute:
@@ -76,9 +84,13 @@ def test_invalid_operations_do_not_select_the_connection():
         {"operation": "DELETE", "key": {}},
         {"operation": "UPDATE", "key": {}, "data": {"value": "missing key"}},
         {"operation": "UPDATE", "key": {"id": 2}, "data": {}},
+        {"operation": "INSERT", "data": ["invalid"]},
+        {"operation": "DELETE", "key": {1: 2}},
+        {"operation": "UPDATE", "key": "id", "data": {"value": "invalid"}},
+        {"operation": ["DELETE"], "key": {"id": 2}},
     ],
 )
-def test_empty_write_arguments_do_not_discard_valid_neighbors(invalid):
+def test_invalid_write_arguments_do_not_discard_valid_neighbors(invalid):
     batch = [
         make_operation(ArchiveRecord, "INSERT", 1),
         scylla_module.WriteOperation(model=ArchiveRecord, **invalid),

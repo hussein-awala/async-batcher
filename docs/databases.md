@@ -103,8 +103,9 @@ async def insert_rows(model):
 
 `INSERT` requires `data`. Both `UPDATE` and `DELETE` require a nonempty `key`, and `UPDATE`
 also requires nonempty `data`. Successful requests return `None`.
-Invalid operation names or missing required values fail
-their individual requests while valid operations can still execute. Other model/driver failures
+Invalid operation names or missing required values fail their individual requests while
+valid operations can still execute. The source checkout also checks that required arguments
+are mappings with string field names before selecting a connection. Other model/driver failures
 can fail the entire batch. Valid operations must share one connection and cannot mix counter and
 non-counter models; counter models use a COUNTER batch.
 
