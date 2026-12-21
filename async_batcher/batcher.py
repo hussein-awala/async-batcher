@@ -575,7 +575,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     # A cancelled boundary item may have been skipped above.
                     self._next_batch_item = item
                     break
-                if self.max_batch_cost is not None and batch_cost + item.cost > self.max_batch_cost:
+                next_cost = batch_cost + item.cost
+                if self.max_batch_cost is not None and next_cost > self.max_batch_cost:
                     # Keep this request ahead of the queue with its original age.
                     # It still counts toward queue capacity until collection resumes.
                     self._next_batch_item = item
@@ -584,7 +585,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 # Moving a request into a batch frees shared queue capacity,
                 # including a request retained after a cost-limited split.
                 self._queue_space_available.set()
-                batch_cost += item.cost
+                batch_cost = next_cost
                 if self._work_sequences.get(item.future) in self._flush_targets:
                     break
                 if deadline is None:
