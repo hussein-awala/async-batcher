@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pymongo import DeleteMany, DeleteOne, InsertOne, ReplaceOne, UpdateMany, UpdateOne
+from pymongo import DeleteMany, DeleteOne, InsertOne, MongoClient, ReplaceOne, UpdateMany, UpdateOne
 from pymongo.errors import ClientBulkWriteException, DuplicateKeyError, WriteError
 from pymongo.results import DeleteResult, InsertOneResult, UpdateResult
 
@@ -64,6 +64,9 @@ class AsyncMongoDbWriteBatcher(AsyncBatcher[WriteOperation, WriteResult]):
     """
 
     def __init__(self, *, client: AsyncMongoClient, **kwargs):
+        # A synchronous bulk_write can commit before awaiting its return value fails.
+        if isinstance(client, MongoClient):
+            raise TypeError("MongoDB batching requires an AsyncMongoClient")
         if not client.write_concern.acknowledged:
             raise ValueError("MongoDB batching requires acknowledged writes")
         super().__init__(**kwargs)
