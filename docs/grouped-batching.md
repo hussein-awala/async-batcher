@@ -56,7 +56,9 @@ unbounded number of new groups. Applications can wait and resubmit or reject.
 starts cleanup as soon as a group becomes idle. Idle groups are automatically
 stopped and removed. A new request for a group currently closing waits for that
 cleanup before creating a replacement. Cancellation of that wait leaves cleanup
-running. `group_count` includes children still closing.
+running. `group_count` includes children still closing. If the event loop refuses to
+schedule idle cleanup, the source checkout keeps the group for a later retry and
+logs the failure according to the manager's `log_exceptions` setting.
 
 Batch size, queue size, and concurrency are configured by the factory **per
 group**. With 16 groups and child concurrency 2, up to 32 batches may run. Use
