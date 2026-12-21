@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="38f0422f43e4f25cc6f9c1bd7f4ec6eed325250b">
+    <meta name="documentation-source" content="62d1969c1b68d02320d902699177a03f39546e0d">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/38f0422f43e4f25cc6f9c1bd7f4ec6eed325250b"><code>38f0422f43e4</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/62d1969c1b68d02320d902699177a03f39546e0d"><code>62d1969c1b68</code></a>.
   
 
           </div>
@@ -1961,7 +1961,8 @@ and groups them by an explicit topic and partition. The caller supplies and star
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">publish</span><span class="p">())</span>
 </code></pre></div>
 <p><code>KafkaRecord</code> accepts <code>topic</code>, <code>partition</code>, <code>key</code>, <code>value</code>, <code>timestamp_ms</code> (epoch milliseconds),
-and <code>headers</code> (string/bytes-or-None pairs). A keyed <code>value=None</code> is a tombstone. Choose partitions
+and <code>headers</code> (string/bytes-or-None pairs). Supply a timestamp from 0 through <code>2**63 - 1</code> or
+leave it as <code>None</code> for the producer to set. A keyed <code>value=None</code> is a tombstone. Choose partitions
 in your application; the adapter does not invoke the producer's partitioner. Key/value objects use
 the supplied producer's serializers, which must be deterministic: a record can be serialized again
 when it fills one native batch and is retried in the next.</p>
@@ -1981,7 +1982,7 @@ The adapter does not retry whole application batches or roll back successful rec
 Stop the batcher before stopping the producer. Cancellation or <code>stop(force=True)</code> cannot retract
 records already accepted by Kafka; pending producer deliveries continue and may succeed after the
 caller is cancelled. Avoid blind resubmission when the delivery outcome is unknown.</p>
-<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/38f0422f43e4f25cc6f9c1bd7f4ec6eed325250b/CONTRIBUTING.md#integration-tests">live test setup</a>.</p>
+<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/62d1969c1b68d02320d902699177a03f39546e0d/CONTRIBUTING.md#integration-tests">live test setup</a>.</p>
 
 
 
