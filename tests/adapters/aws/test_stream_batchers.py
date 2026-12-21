@@ -431,3 +431,32 @@ async def test_conflicting_acknowledgement_and_error_do_not_trigger_another_send
     assert results[0] == first
     assert isinstance(results[1], ValueError)
     sleep.assert_awaited_once_with(0.1)
+
+
+@pytest.mark.asyncio
+async def test_malformed_record_preserves_peer_acknowledgements_and_retries(stream, monkeypatch):
+    monkeypatch.setattr(_records.asyncio, "sleep", AsyncMock())
+    first, second, third = stream["successes"]
+    call = AsyncMock(
+        side_effect=[
+            {stream["key"]: [first, second | stream["error"], stream["error"]]},
+            {stream["key"]: [third]},
+        ]
+    )
+    monkeypatch.setattr(stream["client"], stream["method"], call)
+    results = await stream["batcher"].process_batch(stream["inputs"])
+    assert results[0] == first
+    assert isinstance(results[1], ValueError)
+    assert results[2] == third
+    assert call.await_count == 2
+    assert call.await_args.kwargs["Records"] == stream["records"][2:]
+
+
+@pytest.mark.asyncio
+async def test_short_response_cannot_be_routed_by_position(stream, monkeypatch):
+    call = AsyncMock(return_value={stream["key"]: stream["successes"][:2]})
+    monkeypatch.setattr(stream["client"], stream["method"], call)
+    results = await stream["batcher"].process_batch(stream["inputs"])
+    assert len(results) == 3
+    assert all(isinstance(error, ValueError) for error in results)
+    call.assert_awaited_once()

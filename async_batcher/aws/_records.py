@@ -31,6 +31,23 @@ def validate_options(max_batch_size: int, max_retries: int, retry_jitter: bool =
         raise TypeError("retry_jitter must be a boolean")
 
 
+def _record_error(entry: Any, success_keys: tuple[str, ...]) -> ValueError | None:
+    if not isinstance(entry, dict):
+        return ValueError("record response must be a mapping")
+    if "ErrorCode" in entry:
+        if (
+            not isinstance(entry["ErrorCode"], str)
+            or not entry["ErrorCode"]
+            or not isinstance(entry.get("ErrorMessage", ""), str)
+        ):
+            return ValueError("record response contains an invalid error code or message")
+        if any(key in entry for key in success_keys):
+            return ValueError("record response contains both acknowledgement and error fields")
+    elif not all(isinstance(entry.get(key), str) and entry[key] for key in success_keys):
+        return ValueError("record response lacks an acknowledgement or error code")
+    return None
+
+
 async def send_records(
     operation: Callable[..., Awaitable[dict[str, Any]]],
     records: list[dict[str, Any]],
@@ -64,20 +81,6 @@ async def send_records(
                 entries = response.get(response_key)
                 if not isinstance(entries, list) or len(entries) != len(pending):
                     raise ValueError(f"{response_key} must contain one result per submitted record")
-                for entry in entries:
-                    if not isinstance(entry, dict):
-                        raise ValueError("record response must be a mapping")
-                    if "ErrorCode" in entry:
-                        if (
-                            not isinstance(entry["ErrorCode"], str)
-                            or not entry["ErrorCode"]
-                            or not isinstance(entry.get("ErrorMessage", ""), str)
-                        ):
-                            raise ValueError("record response contains an invalid error code or message")
-                        if any(key in entry for key in success_keys):
-                            raise ValueError("record response contains both acknowledgement and error fields")
-                    elif not all(isinstance(entry.get(key), str) and entry[key] for key in success_keys):
-                        raise ValueError("record response lacks an acknowledgement or error code")
             except Exception as error:
                 # An earlier response may already have acknowledged other records.
                 # Do not replace those outcomes or resend them after a request error.
@@ -86,6 +89,12 @@ async def send_records(
                 break
             retry = []
             for index, entry in zip(pending, entries, strict=True):
+                # With a complete positional response, a malformed record cannot
+                # invalidate a neighboring acknowledgement or rejection.
+                invalid = _record_error(entry, success_keys)
+                if invalid is not None:
+                    results[index] = invalid
+                    continue
                 code = entry.get("ErrorCode")
                 if code is None:
                     results[index] = entry
