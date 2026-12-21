@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="a9caa89ef7b9f92a6b7114388e7361393d14c3b7">
+    <meta name="documentation-source" content="a3ee5a9901e506be57704a1bc9e8a5ba61c66af8">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a9caa89ef7b9f92a6b7114388e7361393d14c3b7"><code>a9caa89ef7b9</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a3ee5a9901e506be57704a1bc9e8a5ba61c66af8"><code>a3ee5a9901e5</code></a>.
   
 
           </div>
@@ -2086,12 +2086,14 @@ limits or invalid keys.</p>
 <p>Both adapters accept <code>region_name</code>, <code>endpoint_url</code>, <code>use_ssl</code>, <code>verify</code>, <code>config</code>, and an optional
 <code>aioboto3_session</code>. TLS is enabled by default. Each dispatch opens and closes its own DynamoDB
 resource context from that session; there is no client for the caller to close through the batcher.
-Use the <a href="https://github.com/hussein-awala/async-batcher/blob/a9caa89ef7b9f92a6b7114388e7361393d14c3b7/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
+Use the <a href="https://github.com/hussein-awala/async-batcher/blob/a3ee5a9901e506be57704a1bc9e8a5ba61c66af8/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
 <p>Unprocessed keys/items are retried up to <code>max_retries</code> times after the first request (default 5;
 0 disables retries). Backoff starts at 0.1 seconds and caps at 5 seconds. Exhaustion raises
 <code>DynamoDBRetryError</code>, available from <code>async_batcher.aws.dynamodb.exceptions</code>, for the whole
-dispatch. Previously completed writes are not rolled back, and partial read results are not
-returned when the dispatch fails. SDK retries are configured separately on the client/session.</p>
+dispatch. If a retry raises an SDK exception, every caller receives that exception even
+if some writes already succeeded. Previously completed writes are not rolled back, and
+partial read results are not returned when the dispatch fails. SDK retries are configured
+separately on the client/session.</p>
 <h2 id="read-consistency">Read consistency<a class="headerlink" href="#read-consistency" title="Permanent link">&para;</a></h2>
 <p>Reads are eventually consistent by default. <code>consistent_read=True</code> applies strongly consistent
 reads to every requested table and is preserved for unprocessed-key retries. Strong reads have
