@@ -59,8 +59,9 @@ For a Cohere/Pinecone application, adapt the existing [provider recipe](cohere-p
 to `CohereEmbedder`, extract its validated vector values, and upsert `VectorRecord` values to the
 already compatible Pinecone index/namespace. Validate the index dimension before starting stage 1,
 as that recipe does. Choose count/byte/token limits for those actual providers; the generic spool
-example does not impose their quotas or wire-size constraints. Local tests exercise the native
-Cohere HTTP and Pinecone SDK boundary, including a lost acknowledgement after a committed write.
+example does not impose their quotas or wire-size constraints. Check Pinecone's upsert count before
+returning IDs. A short count cannot identify which vectors were stored, so leave the whole batch
+pending. Local HTTP tests cover that case and a lost acknowledgement after a complete write.
 
 Run only one application worker per job, and finish stage 1 before stage 2. There is no distributed
 lease, concurrent-producer protocol, background worker, or automatic retry loop. Different job IDs
