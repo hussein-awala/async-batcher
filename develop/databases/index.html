@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="05e02098eed36537ddaf108a1cf20d01a2fd06d3">
+    <meta name="documentation-source" content="b13f38c66a6aaa4fd2b88e215435483a42c0c323">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/05e02098eed36537ddaf108a1cf20d01a2fd06d3"><code>05e02098eed3</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b13f38c66a6aaa4fd2b88e215435483a42c0c323"><code>b13f38c66a6a</code></a>.
   
 
           </div>
@@ -2136,7 +2136,8 @@ or ordering for dependent writes; consult the driver's <a href="https://python-d
 <h2 id="mongodb">MongoDB<a class="headerlink" href="#mongodb" title="Permanent link">&para;</a></h2>
 <p>Install <code>python -m pip install 'async-batcher[mongodb]==0.3.0'</code> to use
 <code>AsyncMongoDbWriteBatcher</code> with <strong>PyMongo 4.19+ and MongoDB Server 8.0+</strong>. It uses PyMongo's
-native async client; Motor is not required.
+native async client. The source checkout rejects a synchronous <code>MongoClient</code> at
+construction so a blocking write cannot run on the event loop before the await fails.
 Pass native <code>InsertOne</code>, <code>UpdateOne</code>, <code>UpdateMany</code>, <code>DeleteOne</code>, <code>DeleteMany</code>, or
 <code>ReplaceOne</code> operations with a <code>namespace</code> such as <code>"app.items"</code>. A batch can target
 multiple collections. Each caller receives its own <code>InsertOneResult</code>, <code>UpdateResult</code>,
@@ -2179,7 +2180,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/05e02098eed36537ddaf108a1cf20d01a2fd06d3/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/b13f38c66a6aaa4fd2b88e215435483a42c0c323/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
