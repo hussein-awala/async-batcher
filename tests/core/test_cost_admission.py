@@ -103,3 +103,47 @@ async def test_stream_from_callable_combines_count_cost_and_queue_limits(ordered
     assert all(len(batch) <= 3 and sum(batch) <= 5 for batch in batches)
     assert not await batcher.is_running()
     assert not batcher._pending_futures
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("discard", [False, True])
+async def test_flush_excludes_admission_released_by_a_cancelled_cost_head(harness, discard):
+    events = []
+    batcher = harness.create(
+        GatedBatcher,
+        max_batch_cost=5,
+        item_cost=int,
+        max_queue_size=1,
+        max_queue_time=3600,
+        discard_cancelled=discard,
+        on_batch=events.append,
+    )
+    async with asyncio.timeout(2):
+        first = harness.submit(batcher, 4)[0]
+        await wait_until(lambda: batcher.stats().accepted == 1 and batcher.stats().queued_items == 0)
+        retained = harness.submit(batcher, 3)[0]
+        assert await batcher.started.get() == [4]
+        waiting = harness.spawn(batcher.process(2, wait_for_space=True))
+        await wait_until(lambda: batcher.stats().admission_waiters == 1)
+        flushing = harness.spawn(batcher.flush())
+        await wait_until(lambda: bool(batcher._flush_targets))
+        retained.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await retained
+        assert batcher.stats().queued_items == 1
+        batcher.release.set()
+        await flushing
+        assert await first == 8
+
+        # The waiting 2 would exactly fill a batch with the retained 3,
+        # but it entered the queue after this flush had captured its target.
+        await wait_until(lambda: batcher.stats().accepted == 3 and batcher.stats().queued_items == 0)
+        assert not waiting.done()
+        assert batcher.stats().batches_dispatched == (1 if discard else 2)
+        assert batcher.batches == ([[4]] if discard else [[4], [3]])
+        assert sum(event.cancelled for event in events) == int(not discard)
+        await batcher.flush()
+        assert await waiting == 4
+        assert batcher.batches[-1] == [2]
+        stats = batcher.stats()
+        assert (stats.succeeded, stats.cancelled, stats.admission_waiters) == (2, 1, 0)

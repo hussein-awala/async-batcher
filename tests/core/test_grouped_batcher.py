@@ -13,6 +13,24 @@ def echo_factory(key):
 
 
 @pytest.mark.asyncio
+async def test_synchronous_class_factory_can_create_an_async_callable_child():
+    class StreamingChild(AsyncBatcher):
+        def __init__(self, key):
+            super().__init__(max_batch_size=1)
+            self.key = key
+
+        async def __call__(self, items):
+            async for result in self.map(items):
+                yield result
+
+        async def process_batch(self, batch):
+            return [(self.key, item) for item in batch]
+
+    async with GroupedBatcher(StreamingChild, group_key=str) as grouped:
+        assert await asyncio.wait_for(grouped.process(1), 1) == ("1", 1)
+
+
+@pytest.mark.asyncio
 async def test_groups_separate_compatible_requests_and_route_results():
     batches = []
     children = []
@@ -424,3 +442,154 @@ async def test_grouped_callable_cost_limits_and_observability_compose():
         assert stats.accepted == stats.succeeded == 6
         assert stats.failed == stats.cancelled == stats.pending_items == stats.in_flight_items == 0
         assert stats.active_batches == stats.queued_items == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limit", ["max_groups", "max_pending_items"])
+async def test_completed_child_frees_capacity_before_its_callback_runs(harness, limit):
+    settled = asyncio.Event()
+
+    async def lookup(items):
+        # Wake the next producer before the child completion callback runs.
+        asyncio.get_running_loop().call_soon(settled.set)
+        return items
+
+    def factory(key):
+        return AsyncBatcher.from_callable(lookup, max_batch_size=1)
+
+    async with GroupedBatcher(factory, group_key=lambda item: item, **{limit: 1}) as grouped:
+        first = harness.spawn(grouped.process(1))
+        async with asyncio.timeout(1):
+            await settled.wait()
+            assert await grouped.process(2) == 2
+            assert await first == 1
+        assert grouped.pending_items == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("callback", ["factory", "group_key", "item_cost"])
+async def test_invalid_callback_future_is_observed_without_cancelling(callback):
+    observed = asyncio.Event()
+
+    class Borrowed(asyncio.Future):
+        def exception(self):
+            observed.set()
+            return super().exception()
+
+    borrowed = Borrowed()
+
+    def factory(key):
+        if callback == "factory":
+            return borrowed
+        if callback == "item_cost":
+            return AsyncBatcher.from_callable(
+                lambda items: items, max_batch_cost=1, item_cost=lambda _: borrowed
+            )
+        return echo_factory(key)
+
+    def group_key(item):
+        return borrowed if callback == "group_key" else item
+
+    async with GroupedBatcher(factory, group_key=group_key) as grouped:
+        with pytest.raises(ValueError if callback == "item_cost" else TypeError):
+            await grouped.process(1)
+        assert not borrowed.done()
+        assert grouped.pending_items == 0
+        borrowed.set_exception(ValueError("borrowed failure"))
+        try:
+            await asyncio.wait_for(observed.wait(), 1)
+        finally:
+            # The original owner can still inspect its failure.
+            with pytest.raises(ValueError, match="borrowed failure"):
+                await borrowed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delay_stop_return", [False, True])
+async def test_group_shutdown_joins_child_restarted_by_an_owned_submission(delay_stop_return):
+    preparing = asyncio.Event()
+    release = asyncio.Event()
+    stopped = asyncio.Event()
+    finish_stop = asyncio.Event()
+
+    class PreparingChild(AsyncBatcher):
+        async def process(self, item, **kwargs):
+            preparing.set()
+            await release.wait()
+            return await super().process(item, **kwargs)
+
+        async def process_batch(self, batch):
+            return batch
+
+        async def stop(self, *args, **kwargs):
+            await super().stop(*args, **kwargs)
+            stopped.set()
+            if delay_stop_return:
+                await finish_stop.wait()
+
+    child = PreparingChild(max_batch_size=1)
+    grouped = GroupedBatcher(lambda key: child, group_key=str)
+    request = asyncio.create_task(grouped.process(1))
+    try:
+        await asyncio.wait_for(preparing.wait(), 1)
+        closing = asyncio.create_task(grouped.stop())
+        await asyncio.wait_for(stopped.wait(), 1)
+        assert not closing.done()
+        release.set()
+        assert await asyncio.wait_for(request, 1) == 1
+        assert grouped.pending_items == 0
+        # A custom stop can still be releasing resources when the owned
+        # request completes and removes itself from the pending set.
+        finish_stop.set()
+        await asyncio.wait_for(closing, 1)
+        assert grouped.pending_items == grouped.group_count == 0
+        assert not await child.is_running()
+    finally:
+        finish_stop.set()
+        release.set()
+        await grouped.stop(force=True)
+        await child.stop(force=True)
+        await asyncio.gather(request, return_exceptions=True)
+
+
+def test_async_generator_callbacks_are_rejected_before_group_selection():
+    async def generate(item):
+        yield item
+
+    class Generator:
+        __call__ = staticmethod(generate)
+
+    for callback in (generate, Generator()):
+        with pytest.raises(TypeError, match="synchronous"):
+            GroupedBatcher(callback, group_key=str)
+        with pytest.raises(TypeError, match="synchronous"):
+            GroupedBatcher(echo_factory, group_key=callback)
+
+
+@pytest.mark.asyncio
+async def test_group_eviction_orders_idle_transitions_even_with_equal_clock_readings():
+    from unittest.mock import patch
+
+    class CoarseClockGroups(GroupedBatcher):
+        def _schedule_idle_close(self, group):
+            # Simulate several completions in one timer tick without freezing
+            # the event loop while requests and shutdown run.
+            with patch.object(self._loop, "time", return_value=tick):
+                super()._schedule_idle_close(group)
+
+    async def echo(items):
+        return items
+
+    created = []
+
+    def factory(key):
+        created.append(key)
+        return AsyncBatcher.from_callable(echo, max_batch_size=1)
+
+    tick = asyncio.get_running_loop().time()
+    async with asyncio.timeout(2), CoarseClockGroups(factory, group_key=str, max_groups=2) as grouped:
+        for key in ("a", "b", "a", "c", "a"):
+            assert await grouped.process(key) == key
+        # The second visit to A made B the least recently idle child.
+        assert created == ["a", "b", "c"]
+        assert grouped.group_count == 2

@@ -28,14 +28,17 @@ curl --fail-with-body http://127.0.0.1:8000/metrics
 ```
 
 `/predict` returns `{"score":2.3}` for this input. `/documents` returns HTTP 201 and the stored ID.
-The same ID updates its previous value. Each write batch has its own transaction; several HTTP
-requests are not one global transaction. The database path persists across restarts; choose a new
-path when you need an empty demo database.
+The same ID updates its previous value. Each write batch has its own transaction. If SQLite skips
+any upsert, that transaction rolls back and all waiting requests in the batch receive HTTP 500.
+Earlier batches stay committed. The database path persists across restarts. Choose a new path when
+you need an empty demo database.
 
-The input models require three finite numeric features between -1,000,000 and 1,000,000, and
-document IDs of 1–128 characters with text up to 4,096 characters. Invalid bodies return HTTP 422
-before reaching a batcher. These are demonstration bounds, not a limit on the entire HTTP body:
-set appropriate request-body and connection limits in your serving infrastructure too.
+Predictions require three finite JSON numbers between -1,000,000 and 1,000,000. Strings and
+booleans are rejected. Document IDs must contain 1–128 characters without NUL. Text may contain
+up to 4,096 characters. Invalid bodies return HTTP 422 before reaching a batcher.
+Validation errors identify the field, message, and error type. They omit rejected values so even a
+number outside the finite floating-point range or a lone surrogate can receive a JSON response.
+Configure request-body and connection limits separately in your serving infrastructure.
 
 ## Batch concurrent requests and inspect measurements
 
@@ -70,8 +73,9 @@ asyncio.run(main())
 
 `/metrics` reads `stats()` on the owning event loop and aggregates `on_batch` completion events.
 It returns counts and actual batch-size histograms, with no request payloads. Values accumulate
-since this app's lifespan started, including earlier requests. They are JSON diagnostics, not a
-Prometheus endpoint. See [observability](observability.md) for exporter integration.
+since this app's lifespan started, including earlier requests. A cancelled document request
+counts as cancelled even if its accepted write later commits in a batch with another request.
+The metrics endpoint returns JSON diagnostics. See [observability](observability.md) for exporter integration.
 
 Client elapsed time includes HTTP overhead and the chosen demonstration workload; it is not a
 benchmark speedup claim. There are no performance thresholds in CI. The tests make real in-process
@@ -95,11 +99,17 @@ clear timeout policy before enabling it; `max_queue_size` alone does not bound e
 producers. `max_queue_time` is a collection delay, not a handler deadline.
 
 When lifespan shutdown starts, the app rejects late submissions instead of restarting a drained
-child. It waits for accepted work to finish before clearing application state. Cancelling an HTTP
+child. When both shutdown deadlines are finite, the app defers cancellation of lifespan exit
+until both shutdown attempts complete or time out. A shutdown failure takes precedence over
+that cancellation. With either deadline unbounded, including the defaults, the server can
+interrupt the wait. Both batchers continue draining in the background while the event loop
+runs. The loop's exception handler reports any later shutdown failures. Cancelling an HTTP
 handler does not retract a backend write; caller cancellation and shutdown are not rollback
 guarantees. The CLI demo waits up to two seconds for each response (504 on expiry), then permits
 five seconds for graceful shutdown and one second for force cleanup. `create_app` defaults those
-three optional settings to `None`; choose explicit budgets for your application. A response timeout
+three optional settings to `None`. For `shutdown_grace` and `shutdown_force`, use nonnegative
+seconds or `None` for an unbounded wait. The app converts positive infinity to `None` and
+rejects invalid shutdown settings before startup. A response timeout
 does not stop accepted backend work. A force-cleanup timeout is surfaced instead of silently ignored.
 See [operational deadlines](operations.md) for backend timeouts, server/supervisor budgets, and
 thread ownership: running synchronous functions cannot be interrupted by cancelling asyncio tasks.
@@ -109,6 +119,10 @@ run in the thread executor; async functions must avoid blocking the event loop. 
 models/clients in lifespan before entering the batcher contexts, then close them after those contexts
 finish. The example does not close a separately supplied model/client callable on the caller's behalf.
 Each SQLite operation owns and closes its own connection in its worker thread.
+
+Both batchers use an empty `contextvars.Context` for their workers. This keeps the first HTTP
+caller's request ID and other context variables out of later batches, including SQLite worker
+threads. Pass any required per-item metadata explicitly and authorize each request before admission.
 
 These limits and metrics apply **per application process**. Multiple Uvicorn workers create separate
 batchers, while SQLite still serializes database writes. Use the single-worker command above for the

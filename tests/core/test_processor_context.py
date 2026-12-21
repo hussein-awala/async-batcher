@@ -4,7 +4,7 @@ import asyncio
 from contextvars import Context, ContextVar
 
 import pytest
-from async_batcher import AsyncBatcher
+from async_batcher import AsyncBatcher, GroupedBatcher
 
 from tests.core_helpers import wait_until
 
@@ -81,6 +81,35 @@ async def test_service_context_preserves_nested_shutdown_ancestry(harness):
 
 
 @pytest.mark.asyncio
+async def test_group_idle_cleanup_keeps_parent_guard_without_inheriting_request_context():
+    idle_started = asyncio.Event()
+
+    class Child(AsyncBatcher):
+        async def process_batch(self, batch):
+            return batch
+
+        async def stop(self, *args, **kwargs):
+            await super().stop(*args, **kwargs)
+            idle_started.set()
+            assert value.get() == "empty"
+            with pytest.raises(RuntimeError, match="flush.*process_batch"):
+                await parent.flush(timeout=1)
+
+    async def process(items):
+        value.set("request")
+        result = await grouped.process(items[0])
+        await idle_started.wait()
+        await grouped.stop()
+        return [result]
+
+    child = Child(max_batch_size=1, processor_context=Context())
+    grouped = GroupedBatcher(lambda _: child, group_key=str, idle_timeout=0)
+    async with AsyncBatcher.from_callable(process, max_batch_size=1) as parent:
+        assert await asyncio.wait_for(parent.process(1), 2) == 1
+        assert grouped.group_count == 0
+
+
+@pytest.mark.asyncio
 async def test_service_context_preserves_thread_shutdown_guard(harness):
     loop = asyncio.get_running_loop()
 
@@ -99,3 +128,47 @@ async def test_service_context_preserves_thread_shutdown_guard(harness):
 def test_invalid_processor_context_is_rejected(context):
     with pytest.raises(TypeError, match="processor_context"):
         AsyncBatcher.from_callable(lambda items: items, processor_context=context)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["stop", "flush"])
+@pytest.mark.parametrize("service_context", [None, Context()])
+async def test_running_child_rejects_shutdown_of_current_parent_processor(harness, action, service_context):
+    class Child(AsyncBatcher):
+        async def process_batch(self, batch):
+            if batch == [1]:
+                await getattr(parent, action)()
+            return batch
+
+    class Parent(AsyncBatcher):
+        async def process_batch(self, batch):
+            return [await child.process(item) for item in batch]
+
+    child = harness.create(Child, max_batch_size=1, processor_context=service_context)
+    parent = harness.create(Parent, max_batch_size=1, processor_context=service_context)
+    # Start the child outside the parent so its dispatcher has no parent ancestry.
+    assert await child.process(0) == 0
+    with pytest.raises(RuntimeError, match=rf"{action}.*process_batch"):
+        await asyncio.wait_for(parent.process(1), 1)
+    assert parent.stats().state == "running"
+    assert await asyncio.wait_for(parent.process(2), 1) == 2
+
+
+@pytest.mark.asyncio
+async def test_mixed_batch_checks_every_waiting_parent(harness):
+    class Child(AsyncBatcher):
+        async def process_batch(self, batch):
+            for parent in parents:
+                with pytest.raises(RuntimeError, match="flush.*process_batch"):
+                    await parent.flush()
+            return batch
+
+    class Parent(AsyncBatcher):
+        async def process_batch(self, batch):
+            return [await child.process(batch[0])]
+
+    child = harness.create(Child, max_batch_size=2, max_queue_time=60)
+    parents = [harness.create(Parent, max_batch_size=1) for _ in range(2)]
+    async with asyncio.timeout(2):
+        assert await asyncio.gather(parents[0].process(1), parents[1].process(2)) == [1, 2]
+    assert child.stats().batches_completed == 1

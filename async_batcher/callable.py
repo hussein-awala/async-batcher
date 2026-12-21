@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import inspect
 from contextvars import copy_context
+from functools import partial
 from typing import TYPE_CHECKING, TypeVar, Unpack, cast
 
+from async_batcher._tasks import discard_callback_result
 from async_batcher.batcher import AsyncBatcher, _run_sync_batch
 
 if TYPE_CHECKING:
@@ -45,33 +47,46 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
         except asyncio.CancelledError:
             # Python cannot interrupt the thread. Observe its eventual result
             # and dispose a fresh coroutine instead of starting it after stop.
-            future.add_done_callback(_discard_late_result)
+            future.add_done_callback(partial(_discard_late_result, log_exceptions=self._log_exceptions))
             raise
         # Decorators and regular callable objects can return awaitables without
         # being recognized as coroutine functions. Await them on the event loop.
+        if isinstance(results, asyncio.Future) and results.get_loop() is not loop:
+            # A shield would leave a callback on the foreign loop even after
+            # our wait fails. Completed futures need no callback.
+            if results.done():
+                return await results
+            raise RuntimeError("The returned Future is attached to a different loop")
+        if isinstance(results, asyncio.Future):
+            # An existing Future or Task may also have other consumers.
+            # Cancellation stops our wait without cancelling their work.
+            try:
+                return await asyncio.shield(results)
+            except asyncio.CancelledError:
+                # The shield can detach before the borrowed future fails.
+                discard_callback_result(results)
+                raise
         if inspect.isawaitable(results):
             return await results
         return results
 
 
-def _discard_late_result(future: asyncio.Future) -> None:
+def _discard_late_result(future: asyncio.Future, *, log_exceptions: bool = True) -> None:
     try:
         result = future.result()
     except BaseException:
         return
     try:
-        if inspect.iscoroutine(result):
-            result.close()
-        elif inspect.isawaitable(result) and not isinstance(result, asyncio.Future):
+        if inspect.iscoroutine(result) or isinstance(result, asyncio.Future):
+            discard_callback_result(result)
+        elif inspect.isawaitable(result):
             # __await__ can execute arbitrary work. Only an explicit cleanup
             # method is safe to request after cancellation; never start waiting.
             close = getattr(result, "close", None)
             if callable(close) and not inspect.iscoroutinefunction(close):
-                returned = close()
-                if inspect.iscoroutine(returned):
-                    returned.close()
+                discard_callback_result(close())
     except Exception:
-        AsyncBatcher.logger.error("Error closing a late callable result", exc_info=True)
+        AsyncBatcher.logger.error("Error closing a late callable result", exc_info=log_exceptions)
 
 
 def create_batcher(

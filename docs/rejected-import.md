@@ -13,10 +13,13 @@ uv run --no-sync python -m examples.recipes.rejected_import \
   --input /tmp/documents.jsonl --database /tmp/reviewed-import.sqlite --run-id review-1
 ```
 
-Valid lines contain exactly a nonempty string `id` and a string `text`. Invalid UTF-8/JSON, invalid
+Valid lines contain exactly a nonempty, NUL-free string `id` and a string `text`. Invalid UTF-8/JSON, invalid
 fields, and lines above 64 KiB become one rejection each. An oversized line is drained in bounded
 pieces through its real newline; its suffix is never treated as another record. Offsets are zero-based
 UTF-8 byte positions, including line endings. A final line need not end in a newline.
+
+Repeated field names in one object are classified as `invalid_utf8_or_json` so conflicting IDs
+or text cannot silently overwrite one another during decoding.
 
 A rejection stores `run_id`, starting/ending byte offsets, and one of `invalid_utf8_or_json`,
 `invalid_document_fields`, or `line_too_large`. It does not store the rejected payload or decoder
@@ -38,7 +41,9 @@ object overhead; use application-specific sizes before increasing them.
 
 Each transaction atomically stores its audit rows and valid document upserts. Duplicate IDs within
 one run overwrite earlier values in source order. The output counts input records, not unique IDs.
-A database failure rolls back its entire batch while earlier transactions remain committed.
+The importer checks that SQLite registered the run and wrote each audit record and document.
+If a trigger skips a write, the affected transaction rolls back and the import stops. Earlier
+transactions remain committed.
 
 Inspect rejections with an application-owned SQLite client:
 
@@ -57,7 +62,9 @@ Cancellation closes the map and drains accepted writes, so more rows may commit 
 observed. The caller owns the shared thread pool and must join it before releasing resources; the
 CLI does that after the event loop finishes. Connections use WAL and `synchronous=FULL`; durability
 still depends on storage honoring synchronization. Keep SQLite database/WAL files together and
-use a supported local filesystem. Source-change checks detect ordinary mutation, not adversarial races.
+use a supported local filesystem. The reader checks both the source path and the file handle used
+for each chunk. If the handle refers to a different file, the import stops.
+These checks detect ordinary changes and provide no protection against adversarial races.
 
 ## Run the repository checks
 

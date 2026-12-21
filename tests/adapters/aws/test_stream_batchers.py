@@ -416,3 +416,66 @@ async def test_malformed_error_with_ack_fields_preserves_prior_chunk_success(str
 def test_firehose_rejects_invalid_stream_names(target):
     with pytest.raises(ValueError, match="delivery_stream_name"):
         AsyncFirehoseBatcher(None, delivery_stream_name=target)
+
+
+@pytest.mark.asyncio
+async def test_conflicting_acknowledgement_and_error_do_not_trigger_another_send(stream, monkeypatch):
+    sleep = AsyncMock()
+    monkeypatch.setattr(_records.asyncio, "sleep", sleep)
+    first, second = stream["successes"][:2]
+    respond(stream, stream["records"][:2], [first, stream["error"]])
+    respond(stream, stream["records"][1:2], [second | stream["error"]])
+
+    results = await stream["batcher"].process_batch(stream["inputs"][:2])
+
+    assert results[0] == first
+    assert isinstance(results[1], ValueError)
+    sleep.assert_awaited_once_with(0.1)
+
+
+@pytest.mark.asyncio
+async def test_malformed_record_preserves_peer_acknowledgements_and_retries(stream, monkeypatch):
+    monkeypatch.setattr(_records.asyncio, "sleep", AsyncMock())
+    first, second, third = stream["successes"]
+    call = AsyncMock(
+        side_effect=[
+            {stream["key"]: [first, second | stream["error"], stream["error"]]},
+            {stream["key"]: [third]},
+        ]
+    )
+    monkeypatch.setattr(stream["client"], stream["method"], call)
+    results = await stream["batcher"].process_batch(stream["inputs"])
+    assert results[0] == first
+    assert isinstance(results[1], ValueError)
+    assert results[2] == third
+    assert call.await_count == 2
+    assert call.await_args.kwargs["Records"] == stream["records"][2:]
+
+
+@pytest.mark.asyncio
+async def test_short_response_cannot_be_routed_by_position(stream, monkeypatch):
+    call = AsyncMock(return_value={stream["key"]: stream["successes"][:2]})
+    monkeypatch.setattr(stream["client"], stream["method"], call)
+    results = await stream["batcher"].process_batch(stream["inputs"])
+    assert len(results) == 3
+    assert all(isinstance(error, ValueError) for error in results)
+    call.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "service, batcher_type, target",
+    [
+        ("kinesis", AsyncKinesisBatcher, {"stream_name": "events"}),
+        ("firehose", AsyncFirehoseBatcher, {"delivery_stream_name": "events"}),
+    ],
+)
+def test_blocking_boto3_client_is_rejected_before_it_can_submit_records(service, batcher_type, target):
+    boto3 = pytest.importorskip("boto3")
+    client = boto3.Session().client(
+        service, region_name="us-east-1", aws_access_key_id="test", aws_secret_access_key="test"
+    )
+    try:
+        with pytest.raises(TypeError, match="asynchronous"):
+            batcher_type(client, **target)
+    finally:
+        client.close()

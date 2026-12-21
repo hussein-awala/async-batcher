@@ -70,8 +70,11 @@ The [Cohere request](https://docs.cohere.com/v2/reference/embed) uses `texts`,
 
 The response must contain exactly one finite numeric vector per input, with the configured
 dimension. Every row is validated before any vector from that response is returned to storage.
-Malformed output fails that entire embedding dispatch. Document IDs stay attached to vectors;
-the write stage sends only IDs and values, without raw text metadata.
+Malformed JSON, duplicate response fields and nonstandard numeric constants such as
+`NaN` or `Infinity` anywhere in the response fail the entire embedding dispatch.
+`CohereEmbedder.embed` captures the IDs in request order before sending the texts. Reordering
+the input list while awaiting the response cannot reassign vectors to different IDs. The write
+stage sends only IDs and values, without raw text metadata.
 
 Two bounded maps each retain at most 64 submitted-but-unconsumed items by default. The JSONL
 reader adds one chunk of up to 32 lines, each at most 64 KiB. Embedding batches also have a
@@ -90,10 +93,11 @@ the payload. Count limits alone are insufficient for high-dimensional vectors.
 
 ## Failures, replay, and ownership
 
-Use unique source IDs. The adapter rejects duplicates within one upsert dispatch, which can happen
-after embedding costs were incurred. Duplicates in different dispatches overwrite existing values;
-there is no global deduplication set. The pipeline keeps input order and storage concurrency one,
-but other processes writing the same IDs can still race.
+Use unique source IDs. The embedder rejects duplicate IDs within each batch before calling Cohere.
+A Pinecone upsert can combine vectors from different embedding calls. The adapter checks for
+duplicates again at that point, after embedding costs may have been incurred. Duplicate IDs in
+different upserts overwrite existing values. There is no global deduplication set. The pipeline
+keeps input order and storage concurrency one, but other writers using the same IDs can still race.
 
 This example adds no retry loop. Cohere HTTP errors, including throttling, propagate from HTTPX2.
 The native Pinecone REST client has its own [built-in retries](https://sdk.pinecone.io/python/guides/retries.html),
@@ -106,8 +110,9 @@ retry owner per operation and counting actual attempts.
 A successful result means Pinecone acknowledged the vector, not that a subsequent query can
 already see it. Errors, cancellation, or a lost response can leave earlier writes committed and
 embedding requests billed. The map contexts close their sources and the batcher contexts drain
-accepted work before the CLI closes its clients. There is no transaction across Cohere and
-Pinecone, rollback, persistent checkpoint, or exactly-once claim. Replay stable IDs only with the
+accepted work before the CLI closes its clients. An in-flight embedding can finish after cancellation
+without reaching the write stage. Already accepted upserts may still commit. There is no transaction
+across Cohere and Pinecone, rollback, persistent checkpoint, or exactly-once claim. Replay stable IDs only with the
 same intended content/model/namespace policy; upsert convergence does not remove repeated embedding
 charges. The [durable embedding handoff recipe](durable-embeddings.md) demonstrates persisting
 validated embeddings before delivery and replaying unfinished upserts. It binds the job to source

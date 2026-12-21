@@ -64,6 +64,8 @@ asyncio.run(main())
 
 Choose positive finite timeout values from your own backend and deployment budgets. `None` disables
 the intake/backend/shutdown timeout; the telemetry exporter instead requires finite positive budgets.
+Only expiry of the graceful drain deadline triggers forced cleanup. A `TimeoutError` raised by the
+batcher during drain propagates to the caller without cancelling accepted work.
 If force cleanup also times out, `Intake.shutdown` raises and keeps intake closed. Cleanup can still
 be running. Keep references to the batcher and its resources; retry `stop(force=True)` when
 appropriate, or let the process supervisor enforce its separate termination policy. Do not
@@ -153,8 +155,14 @@ inside the backend section, not the number of waiting producer tasks or per-grou
 Each child queue here holds at most 64 waiting items and `max_groups` bounds children. A semaphore
 is a concurrency limit, not a rate limiter. It does not itself implement fairness between tenants.
 
-For synchronous processors, share a bounded **caller-owned executor** instead. Keep its context
-outside `asyncio.run`, so its actual threads join before the surrounding client resources close:
+For synchronous processors, share a bounded **caller-owned executor**. The thread recipe rejects
+awaitable results because the pool cannot limit work that runs later on the event loop. Use
+`async_groups` for that work. `thread_groups` rejects async processors at construction.
+If a synchronous wrapper returns a coroutine, the recipe rejects it and leaves cleanup
+to its owner. A task on another loop may already own the coroutine before its first step.
+The recipe observes late failures from returned asyncio futures without cancelling them.
+Keep the executor outside `asyncio.run` so its threads join before the surrounding client
+resources close.
 
 ```python
 import asyncio
@@ -192,12 +200,14 @@ supervised process for work that must be terminable; the batcher does not own th
 `BoundedExporter.observe` only enqueues an immutable, payload-free `BatchEvent` with `put_nowait`.
 It does not do network I/O, wait for capacity, or create a task per event. One worker drains at most
 `max_events` queued events plus one in-flight event. Keep the exporter context outside batchers so
-their final completion callbacks can still enqueue.
+their final completion callbacks can still enqueue. If the event loop refuses to start the sender,
+context entry raises and closes the unused coroutine. You can retry entry after fixing the startup error.
 
 - `sent` counts successful callback returns, not an independently verified durable delivery.
-- `failed` counts send exceptions and send deadlines; the worker continues with later events.
+- `failed` counts send exceptions, send deadlines, and cancelled futures awaited by the callback.
+  The worker continues with later events unless the worker itself is cancelled.
 - `dropped` counts overflow, events offered outside its active lifetime, and unsent events discarded
-  when shutdown expires. Counted loss is intentional: these diagnostics are not a durable audit log.
+  when shutdown expires or is cancelled. Use a separate durable store for audit records.
 
 The async send callback must cooperate with cancellation and use its own bounded I/O operations.
 Exporter shutdown first attempts a bounded drain, then cancels the sender and counts queued losses.

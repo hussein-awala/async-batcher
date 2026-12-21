@@ -2,8 +2,8 @@
 
 This example batches `/put` and `/get` requests against DynamoDB Local. It uses dummy
 credentials, region `us-west-2`, and `http://localhost:8000`; the application listens on 8001.
-Both batchers drain during FastAPI shutdown. Their two-second queue delay makes batching visible
-in the demo; tune it for your application. See the [DynamoDB guide](../../docs/dynamodb.md).
+FastAPI shutdown waits for both batchers to drain and reports any cleanup failures together.
+Their two-second queue delay makes batching visible in the demo. Tune it for your application. See the [DynamoDB guide](../../docs/dynamodb.md).
 
 ## Install and start the local database
 

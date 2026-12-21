@@ -211,8 +211,16 @@ async def test_last_throttled_attempt_still_defers_other_shared_calls(clock):
 
 
 @pytest.mark.asyncio
-async def test_total_budget_expires_during_backoff_without_another_attempt(monkeypatch):
+async def test_total_budget_expires_during_backoff_without_another_attempt(clock, monkeypatch):
+    now, waits = clock
+    loop = asyncio.get_running_loop()
+    origin = loop.time()
+    monkeypatch.setattr(loop, "time", lambda: origin + now[0])
+
     async def stalled_sleep(seconds):
+        # Expire the real asyncio timer only after the first rejection enters backoff.
+        waits.append(seconds)
+        now[0] += seconds
         await asyncio.Future()
 
     monkeypatch.setattr(policy, "sleep", stalled_sleep)
@@ -222,7 +230,8 @@ async def test_total_budget_expires_during_backoff_without_another_attempt(monke
         raise policy.Throttled("1")
 
     with pytest.raises(TimeoutError):
-        await limiter.run(throttled, total_timeout=0.01)
+        await limiter.run(throttled, total_timeout=0.5)
+    assert waits == [1]
     assert limiter.attempts == 1 and limiter.retry_attempts == 0
 
 
@@ -257,3 +266,28 @@ async def test_immediate_throttling_still_yields_to_cancellation_at_extreme_rate
         await task
     assert calls == 5
     assert limiter.attempts == 5 and limiter.retry_attempts == 4
+
+
+@pytest.mark.asyncio
+async def test_expired_budget_cannot_start_a_retry_before_the_timeout_callback_runs(clock, monkeypatch):
+    now, waits = clock
+    loop = asyncio.get_running_loop()
+    origin = loop.time()
+    monkeypatch.setattr(loop, "time", lambda: origin + now[0])
+    pacer = policy.Pacer(requests_per_second=10)
+    limiter = policy.ProviderPolicy(pacer)
+    starts = []
+
+    async def operation():
+        starts.append(now[0])
+        if len(starts) == 1:
+            raise policy.Throttled("2")
+        return "unexpected retry"
+
+    # The fake pacer finishes its sleep inline, ahead of the event loop timer.
+    with pytest.raises(TimeoutError):
+        await limiter.run(operation, total_timeout=1)
+    assert starts == [0]
+    assert limiter.attempts == 1 and limiter.retry_attempts == 0
+    await pacer.acquire()
+    assert waits == [2]  # The expired caller did not spend the peer's next slot.

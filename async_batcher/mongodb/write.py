@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pymongo import DeleteMany, DeleteOne, InsertOne, ReplaceOne, UpdateMany, UpdateOne
+from pymongo import DeleteMany, DeleteOne, InsertOne, MongoClient, ReplaceOne, UpdateMany, UpdateOne
 from pymongo.errors import ClientBulkWriteException, DuplicateKeyError, WriteError
 from pymongo.results import DeleteResult, InsertOneResult, UpdateResult
 
@@ -26,15 +26,32 @@ class MongoDbNotExecutedError(AsyncBatchException):
         super().__init__(f"Operation {index} was not executed because operation {failed_index} failed")
 
 
-def _ordered_results(result: ClientBulkWriteResult | None, count: int) -> list[WriteResult]:
+def _valid_index(index: object, count: int) -> bool:
+    return isinstance(index, int) and not isinstance(index, bool) and 0 <= index < count
+
+
+def _ordered_results(
+    result: ClientBulkWriteResult | None, operations: list[WriteOperation]
+) -> list[WriteResult]:
     by_index = {}
     if result is not None:
-        by_index.update(result.insert_results)
-        by_index.update(result.update_results)
-        by_index.update(result.delete_results)
-    if set(by_index) != set(range(count)):
+        for entries, operation_type, result_type in (
+            (result.insert_results, InsertOne, InsertOneResult),
+            (result.update_results, (UpdateOne, UpdateMany, ReplaceOne), UpdateResult),
+            (result.delete_results, (DeleteOne, DeleteMany), DeleteResult),
+        ):
+            for index, value in entries.items():
+                if (
+                    not _valid_index(index, len(operations))
+                    or not isinstance(operations[index], operation_type)
+                    or not isinstance(value, result_type)
+                    or not value.acknowledged
+                ):
+                    raise RuntimeError("MongoDB returned inconsistent per-operation results")
+                by_index[index] = value
+    if len(by_index) != len(operations):
         raise RuntimeError("MongoDB returned incomplete per-operation results")
-    return [by_index[index] for index in range(count)]
+    return [by_index[index] for index in range(len(operations))]
 
 
 class AsyncMongoDbWriteBatcher(AsyncBatcher[WriteOperation, WriteResult]):
@@ -52,6 +69,9 @@ class AsyncMongoDbWriteBatcher(AsyncBatcher[WriteOperation, WriteResult]):
     """
 
     def __init__(self, *, client: AsyncMongoClient, **kwargs):
+        # A synchronous bulk_write can commit before awaiting its return value fails.
+        if isinstance(client, MongoClient):
+            raise TypeError("MongoDB batching requires an AsyncMongoClient")
         if not client.write_concern.acknowledged:
             raise ValueError("MongoDB batching requires acknowledged writes")
         super().__init__(**kwargs)
@@ -68,9 +88,11 @@ class AsyncMongoDbWriteBatcher(AsyncBatcher[WriteOperation, WriteResult]):
                 raise
             details = write_errors[0]
             failed_index = details.get("idx")
-            if not isinstance(failed_index, int) or not 0 <= failed_index < len(batch):
+            if not _valid_index(failed_index, len(batch)):
                 raise
-            results: list[WriteResult | Exception] = _ordered_results(error.partial_result, failed_index)
+            results: list[WriteResult | Exception] = _ordered_results(
+                error.partial_result, batch[:failed_index]
+            )
             code = details.get("code")
             exception_type = DuplicateKeyError if code in {11000, 11001, 12582} else WriteError
             results.append(exception_type(details.get("errmsg", "MongoDB write failed"), code, details))
@@ -78,4 +100,4 @@ class AsyncMongoDbWriteBatcher(AsyncBatcher[WriteOperation, WriteResult]):
                 MongoDbNotExecutedError(index, failed_index) for index in range(failed_index + 1, len(batch))
             )
             return results
-        return _ordered_results(result, len(batch))
+        return _ordered_results(result, batch)

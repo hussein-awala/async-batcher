@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from typing import TYPE_CHECKING
 
 from async_batcher.batcher import AsyncBatcher
@@ -55,19 +56,31 @@ class KerasAsyncBatcher(AsyncBatcher):
         self.model = model
 
     def process_batch(self, batch):
+        if len(batch) == 0:
+            return []
+
         import numpy as np
 
-        predictions = self.model.predict(np.asarray(batch), batch_size=len(batch))
+        predict = self.model.predict
+        if inspect.iscoroutinefunction(predict) or inspect.iscoroutinefunction(predict.__call__):
+            raise ValueError("Keras predict must be synchronous")
+        predictions = predict(np.asarray(batch), batch_size=len(batch))
+        if inspect.iscoroutine(predictions):
+            # Even an unstarted coroutine can belong to a task scheduled on another loop.
+            raise ValueError("Keras predict must return synchronous outputs with a leading batch dimension")
         return self._split_predictions(predictions, len(batch))
 
     @classmethod
     def _split_predictions(cls, predictions, batch_size):
+        if isinstance(predictions, str | bytes | bytearray):
+            raise ValueError("Each Keras output must have a leading batch dimension")
         if isinstance(predictions, dict):
             outputs = {name: cls._split_predictions(value, batch_size) for name, value in predictions.items()}
             return [{name: value[index] for name, value in outputs.items()} for index in range(batch_size)]
         if isinstance(predictions, list | tuple):
             outputs = [cls._split_predictions(value, batch_size) for value in predictions]
-            container = tuple if isinstance(predictions, tuple) else list
+            # namedtuple._make rebuilds the same named fields from an iterable.
+            container = getattr(predictions, "_make", tuple) if isinstance(predictions, tuple) else list
             return [container(value[index] for value in outputs) for index in range(batch_size)]
         try:
             result_count = len(predictions)

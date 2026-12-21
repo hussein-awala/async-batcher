@@ -46,16 +46,28 @@ queries and partial updates remain direct SDK operations.
 
 Each dispatch makes one native SDK call. `max_batch_size` defaults to 100 and must be
 between 1 and 1,000. All three batchers require IDs of 1–512 ASCII characters without NUL.
+Pass IDs and namespaces exactly as stored. The SDK handles URL encoding for fetches, so
+`a+b`, `a b` and `a%2Bb` identify three distinct vectors in both fetches and deletes.
 Upserts also have a [2 MB request limit](https://docs.pinecone.io/reference/api/database-limits/operation-limits);
 large vectors or metadata need a smaller batch size. SDK validation, size and service errors
-fail that dispatch, with no extra adapter retries or rollback. Duplicate upsert IDs within
+fail that dispatch, with no extra adapter retries or rollback. A short upsert count also
+fails every caller with `RuntimeError` because the reply cannot identify which vectors were
+accepted. Check the stored IDs before deciding which writes to repeat.
+With `concurrency` above one, a later dispatch can fail while an earlier one still awaits
+a reply. Each dispatch reports its own outcome. Duplicate upsert IDs within
 one dispatch are rejected before writing; use `concurrency=1` (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
-deletes deduplicate IDs within a dispatch.
+deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
+dispatch if a returned vector's ID differs from its key in the response. A missing key
+still returns `None`.
 
 Writes are eventually consistent: an acknowledgement does not guarantee immediate visibility
 in a subsequent fetch or query, and deletion success does not establish that an ID existed.
+Cancelling one caller after an upsert was sent cannot retract its vector. Other callers
+still wait for the shared acknowledgement, so avoid blindly resubmitting the cancelled write.
 The caller owns the index and must keep it open until every batcher using it has stopped.
+A forced stop cancels pending callers and releases the interrupted HTTP request. The shared
+index remains usable, but the write may already have reached the service.
 The adapters never create, enter, or close the index.
 
 

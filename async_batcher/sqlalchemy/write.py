@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import asyncio
+from contextlib import nullcontext
 from itertools import groupby
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import Row, insert, inspect, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm import Mapper
+from sqlalchemy.pool import StaticPool
 
 from async_batcher.batcher import AsyncBatcher
 
@@ -54,14 +57,17 @@ class AsyncSqlalchemyWriteBatcher(AsyncBatcher[dict[str, Any], Row[tuple[Any, ..
             self._returning_columns = [returning]
         if operation == "update" and self._returning_columns:
             raise ValueError("RETURNING is not supported for bulk UPDATE operations")
+        # StaticPool shares a single connection, so one session's rollback
+        # could otherwise undo a different batch's successful writes.
+        self._transaction_guard = (
+            asyncio.Lock() if isinstance(async_engine.pool, StaticPool) else nullcontext()
+        )
 
     async def process_batch(self, batch: list[dict[str, Any]]) -> Sequence[Row[tuple[Any, ...]]] | None:
         if not batch:
-            if self.returning is None or (isinstance(self.returning, list | tuple) and not self.returning):
-                return None
-            return []
+            return [] if self._returning_columns else None
         session: AsyncSession
-        async with self.async_session_maker() as session:
+        async with self._transaction_guard, self.async_session_maker() as session, session.begin():
             if self.operation == "insert":
                 statement = insert(self.model)
             elif self.operation == "update":
@@ -78,7 +84,9 @@ class AsyncSqlalchemyWriteBatcher(AsyncBatcher[dict[str, Any], Row[tuple[Any, ..
             for parameters in parameter_batches:
                 res = await session.execute(statement=statement, params=parameters)
                 if self._returning_columns:
-                    results.extend(res.all())
-            await session.commit()
-            if self._returning_columns:
-                return results
+                    rows = res.all()
+                    if len(rows) != len(parameters):
+                        raise ValueError("INSERT RETURNING must yield one row per input")
+                    results.extend(rows)
+        if self._returning_columns:
+            return results

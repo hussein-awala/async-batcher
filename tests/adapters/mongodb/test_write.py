@@ -9,7 +9,16 @@ import pytest_asyncio
 pytest.importorskip("pymongo")
 
 from async_batcher.mongodb import AsyncMongoDbWriteBatcher, MongoDbNotExecutedError  # noqa: E402
-from pymongo import AsyncMongoClient, DeleteMany, DeleteOne, InsertOne, ReplaceOne, UpdateMany, UpdateOne  # noqa: E402
+from pymongo import (  # noqa: E402
+    AsyncMongoClient,
+    DeleteMany,
+    DeleteOne,
+    InsertOne,
+    MongoClient,
+    ReplaceOne,
+    UpdateMany,
+    UpdateOne,
+)
 from pymongo.errors import ClientBulkWriteException, DuplicateKeyError, InvalidOperation, WriteError  # noqa: E402
 from pymongo.results import ClientBulkWriteResult, DeleteResult, InsertOneResult, UpdateResult  # noqa: E402
 
@@ -153,6 +162,14 @@ async def test_empty_batch_does_not_call_client(client):
     bulk_write.assert_not_awaited()
 
 
+def test_synchronous_client_is_rejected_before_it_can_submit_a_write():
+    with MongoClient("mongodb://localhost:27017", connect=False) as client:
+        with patch.object(client, "bulk_write") as bulk_write:
+            with pytest.raises(TypeError, match="AsyncMongoClient"):
+                AsyncMongoDbWriteBatcher(client=client)
+            bulk_write.assert_not_called()
+
+
 @pytest.mark.asyncio
 async def test_unacknowledged_writes_are_rejected():
     client = AsyncMongoClient("mongodb://localhost:27017", w=0)
@@ -169,3 +186,97 @@ async def test_incomplete_verbose_results_cannot_silently_succeed(client):
     with patch.object(client, "bulk_write", AsyncMock(return_value=result)):
         with pytest.raises(RuntimeError, match="incomplete"):
             await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "details",
+    [
+        bulk_details(insertResults={False: InsertOneResult(1, True)}),
+        bulk_details(deleteResults={0: DeleteResult({"n": 1}, True)}),
+        bulk_details(
+            insertResults={0: InsertOneResult(1, True)}, deleteResults={0: DeleteResult({"n": 1}, True)}
+        ),
+    ],
+)
+async def test_invalid_result_indexes_cannot_acknowledge_an_insert(client, details):
+    result = ClientBulkWriteResult(details, acknowledged=True, has_verbose_results=True)
+    with patch.object(client, "bulk_write", AsyncMock(return_value=result)) as bulk_write:
+        with pytest.raises(RuntimeError, match="per-operation"):
+            await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
+    bulk_write.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_boolean_write_error_index_does_not_identify_a_failed_operation(client):
+    details = bulk_details(anySuccessful=False, writeErrors=[{"idx": False, "code": 121}])
+    error = ClientBulkWriteException(details, verbose=True)
+    with patch.object(client, "bulk_write", AsyncMock(side_effect=error)) as bulk_write:
+        with pytest.raises(ClientBulkWriteException) as raised:
+            await AsyncMongoDbWriteBatcher(client=client).process_batch([InsertOne({}, namespace="db.items")])
+    assert raised.value is error
+    bulk_write.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_caller_does_not_shift_ordered_write_errors(client):
+    started = asyncio.Event()
+    release = asyncio.Event()
+    operations = [InsertOne({"_id": index}, namespace="db.items") for index in range(3)]
+    inserted = InsertOneResult(0, True)
+
+    async def write(*args, **kwargs):
+        started.set()
+        await release.wait()
+        raise ClientBulkWriteException(
+            bulk_details(
+                insertResults={0: inserted}, writeErrors=[{"idx": 1, "code": 11000, "errmsg": "duplicate"}]
+            ),
+            verbose=True,
+        )
+
+    batcher = AsyncMongoDbWriteBatcher(client=client, max_batch_size=3, max_queue_time=1)
+    with patch.object(client, "bulk_write", AsyncMock(side_effect=write)) as bulk_write:
+        tasks = [asyncio.create_task(batcher.process(operation)) for operation in operations]
+        try:
+            async with asyncio.timeout(5):
+                await started.wait()
+                tasks[1].cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await tasks[1]
+                release.set()
+                assert await tasks[0] is inserted
+                with pytest.raises(MongoDbNotExecutedError) as skipped:
+                    await tasks[2]
+                assert skipped.value.index == 2
+                assert skipped.value.failed_index == 1
+                bulk_write.assert_awaited_once_with(operations, ordered=True, verbose_results=True)
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "unexpected",
+    [
+        None,
+        InsertOneResult(2, False),
+        DeleteResult({"n": 1}, True),
+        UpdateResult({"n": 1, "nModified": 1}, True),
+    ],
+    ids=["empty", "unacknowledged", "delete", "update"],
+)
+async def test_insert_result_must_be_a_native_insert_acknowledgement(client, unexpected):
+    details = bulk_details(insertResults={0: InsertOneResult(1, True), 1: unexpected})
+    response = ClientBulkWriteResult(details, acknowledged=True, has_verbose_results=True)
+    operations = [InsertOne({"_id": index}, namespace="db.items") for index in (1, 2)]
+    with patch.object(client, "bulk_write", AsyncMock(return_value=response)) as bulk_write:
+        async with AsyncMongoDbWriteBatcher(client=client, max_batch_size=2, max_queue_time=1) as batcher:
+            async with asyncio.timeout(5):
+                results = await asyncio.gather(
+                    *(batcher.process(op) for op in operations), return_exceptions=True
+                )
+        assert all(isinstance(error, RuntimeError) and "per-operation" in str(error) for error in results)
+        bulk_write.assert_awaited_once_with(operations, ordered=True, verbose_results=True)

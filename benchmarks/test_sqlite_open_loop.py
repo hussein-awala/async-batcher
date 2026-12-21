@@ -4,12 +4,14 @@ import asyncio
 import json
 import math
 import tempfile
+import threading
 import unittest
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import AsyncMock, call, patch
 
 from benchmarks.sqlite_open_loop import (
+    ApplicationBatcher,
     Config,
     SQLiteWriter,
     arrivals,
@@ -41,6 +43,27 @@ class ScheduleTests(unittest.TestCase):
         ):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 replace(Config(), **values).validate()
+
+    def test_per_key_summary_does_not_rescan_records_for_every_key(self):
+        class Records(list):
+            passes = 0
+
+            def __iter__(self):
+                self.passes += 1
+                return super().__iter__()
+
+        def summary(keys):
+            records = Records(
+                {"key": key, "status": "rejected", "launched": 0, "scheduled": 0} for key in keys
+            )
+            result = summarize(records, 1, 1, [], 0, [])
+            return result["per_key"], records.passes
+
+        _, one_key = summary([0] * 100)
+        groups, many_keys = summary(reversed(range(100)))
+        self.assertEqual(list(groups), [str(key) for key in range(100)])
+        self.assertEqual(groups["87"]["rejected"], 1)
+        self.assertEqual(one_key, many_keys)
 
     def test_summary_includes_scheduled_delay_rejection_and_drain(self):
         records = [
@@ -132,6 +155,42 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                 self.database.unlink()
                 self.assertEqual(asyncio.all_tasks(), before)
 
+    async def test_wrong_result_count_fails_all_application_requests_and_worker_recovers(self):
+        for malformed in ([1], [1, 2, 3]):
+            with self.subTest(malformed=malformed):
+                writer = AsyncMock()
+                writer.process.side_effect = [malformed, [3, 4]]
+                batcher = ApplicationBatcher(writer, replace(self.config, batch_size=2, queue_time=60))
+                try:
+                    async with asyncio.timeout(2):
+                        failed = await asyncio.gather(
+                            batcher.process(1), batcher.process(2), return_exceptions=True
+                        )
+                        self.assertTrue(all(isinstance(error, ValueError) for error in failed))
+                        self.assertEqual(await asyncio.gather(batcher.process(3), batcher.process(4)), [3, 4])
+                finally:
+                    await batcher.stop()
+
+    async def test_misrouted_warmup_stops_before_measured_writes(self):
+        original = SQLiteWriter.write
+        before = asyncio.all_tasks()
+        measured = []
+
+        def misroute(writer, rows):
+            results = original(writer, rows)
+            if rows[0].identifier < 0:
+                return [(identifier - 1, started, finished) for identifier, started, finished in results]
+            measured.append(rows)
+            return results
+
+        for mode in ("direct", "application", "library", "grouped"):
+            with self.subTest(mode=mode), patch.object(SQLiteWriter, "write", misroute):
+                with self.assertRaisesRegex(RuntimeError, "warmup"):
+                    await trial(self.config, mode, "burst", self.database)
+                self.assertEqual(measured, [])
+                self.assertEqual(asyncio.all_tasks(), before)
+            self.database.unlink()
+
     async def test_warmup_failure_closes_worker_connection_and_tasks(self):
         before = asyncio.all_tasks()
         for mode in ("direct", "application", "library", "grouped"):
@@ -141,6 +200,33 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                         await trial(self.config, mode, "burst", self.database)
                 self.database.unlink()
                 self.assertEqual(asyncio.all_tasks(), before)
+
+    async def test_rejected_warmup_task_releases_started_siblings(self):
+        started = []
+        refused = []
+        create = asyncio.create_task
+
+        def schedule(coroutine):
+            if started:
+                refused.append(coroutine)
+                raise RuntimeError("no tasks")
+            task = create(coroutine)
+            started.append(task)
+            return task
+
+        try:
+            with patch("asyncio.create_task", side_effect=schedule):
+                with self.assertRaisesRegex(RuntimeError, "no tasks"):
+                    await trial(self.config, "direct", "burst", self.database)
+            self.assertEqual(len(started), 1)
+            self.assertTrue(started[0].done())
+            self.assertIsNone(refused[0].cr_frame)
+        finally:
+            for task in started:
+                task.cancel()
+            await asyncio.gather(*started, return_exceptions=True)
+            for coroutine in refused:
+                coroutine.close()
 
     async def test_cancelled_trial_cleans_up_pending_warmup(self):
         before = asyncio.all_tasks()
@@ -175,6 +261,26 @@ class SQLiteTests(unittest.IsolatedAsyncioTestCase):
                     await trial(self.config, mode, "burst", self.database)
             self.database.unlink()
             self.assertEqual(asyncio.all_tasks(), before)
+
+    async def test_verification_consumes_rows_on_the_database_thread(self):
+        original = SQLiteWriter.contents
+        owner = None
+
+        def stream(writer):
+            nonlocal owner
+            owner = threading.get_ident()
+            rows = original(writer)
+
+            def read():
+                self.assertEqual(threading.get_ident(), owner)
+                yield from rows
+
+            return read()
+
+        with patch.object(SQLiteWriter, "contents", stream):
+            report = await trial(self.config, "direct", "burst", self.database)
+        self.assertNotEqual(owner, threading.get_ident())
+        self.assertEqual(report["persisted_rows_verified"], 8)
 
     async def test_persisted_row_mismatch_fails_instead_of_reporting_performance(self):
         with patch.object(SQLiteWriter, "contents", return_value=[]):

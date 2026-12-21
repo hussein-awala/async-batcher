@@ -6,6 +6,8 @@ from collections.abc import AsyncIterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, TypeVar
 
+from async_batcher._tasks import start_task
+
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
 
@@ -116,27 +118,35 @@ async def _map_items(submit, source, *, max_pending, ordered):
 
     async def feed():
         index = 0
-        try:
-            while True:
-                # A slot covers source consumption, admission, processing, and
-                # any completed result still waiting to be yielded.
-                await capacity.acquire()
-                try:
-                    item = await anext(iterator) if asynchronous else next(iterator)
-                except exhausted:
-                    break
-                if closing:
-                    break
-                task = asyncio.create_task(request(index, item))
-                index += 1
-                pending[task] = None
-                task.add_done_callback(completed)
-                changed.set()
-        finally:
+        while True:
+            # A slot covers source consumption, admission, processing, and
+            # any completed result still waiting to be yielded.
+            await capacity.acquire()
+            if failure is not None:
+                break
+            try:
+                item = await anext(iterator) if asynchronous else next(iterator)
+            except exhausted:
+                break
+            # A pending source read can finish after a request failed while
+            # the consumer was paused. Do not start new work in that window.
+            if closing or failure is not None:
+                break
+            task = start_task(request(index, item))
+            index += 1
+            pending[task] = None
+            task.add_done_callback(completed)
+            # pending owns this task until delivery. A slow next source read
+            # should not retain an input and result the consumer has released.
+            del task, item
             changed.set()
 
-    feeder = asyncio.create_task(feed())
+    feeder = None
+    cancellation = None
     try:
+        feeder = start_task(feed())
+        # A feeder cancelled before its first step never enters the coroutine.
+        feeder.add_done_callback(lambda _: changed.set())
         while True:
             changed.clear()
             if feeder.done():
@@ -159,17 +169,31 @@ async def _map_items(submit, source, *, max_pending, ordered):
                 break
             else:
                 await changed.wait()
+    except asyncio.CancelledError as error:
+        cancellation = error
+        raise
     finally:
         closing = True
-        feeder.cancel()
-        for task in pending:
+        tasks = list(pending)
+        if feeder is not None:
+            tasks.append(feeder)
+        for task in tasks:
             task.cancel()
         try:
-            await asyncio.gather(feeder, *pending, return_exceptions=True)
+            await asyncio.gather(*tasks, return_exceptions=True)
+        except asyncio.CancelledError as error:
+            cancellation = error
+            raise
         finally:
-            close = getattr(iterator, "aclose" if asynchronous else "close", None)
-            if close is not None:
-                if asynchronous:
-                    await close()
-                else:
-                    close()
+            try:
+                close = getattr(iterator, "aclose" if asynchronous else "close", None)
+                if close is not None:
+                    if asynchronous:
+                        await close()
+                    else:
+                        close()
+            except Exception as error:
+                if cancellation is None:
+                    raise
+                # Preserve task cancellation and keep the cleanup error available.
+                raise cancellation from error

@@ -41,12 +41,20 @@ asyncio.run(main())
 ```
 
 Inputs are combined with `numpy.asarray(batch)` along a new leading batch axis. Supply one dense
-sample with consistent shape, not an already batched array. Multiple-input, ragged, and custom
-input structures require a custom `process_batch` implementation.
+sample per request. When sample shapes differ and NumPy cannot stack them, every caller in
+that batch receives an error before prediction. The batcher can still process the next group
+of consistent samples. Pad variable-length samples to a common shape or implement a custom
+`process_batch` for ragged, multiple-input or other custom structures.
+
+Keras `predict` runs synchronously in an executor. In the source checkout, an async
+`predict` method fails the batch with `ValueError` before the adapter calls it.
+If a synchronous wrapper returns a coroutine, the adapter rejects the result and leaves
+cleanup to its owner. A task may already be scheduled to run that coroutine.
 
 Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
-retain their nested structure for each caller; every tensor leaf must have one row per input.
-A malformed output fails the entire batch.
+retain their nested structure for each caller. In the source checkout, a named tuple also
+keeps its field names, so callers can access prediction heads by name. Every tensor leaf
+must have one row per input. A malformed output fails the entire batch.
 
 Keras also supports TensorFlow and PyTorch; follow its [backend installation guide](https://keras.io/getting_started/)
 and validate your model on the chosen backend. Keras 2 is unsupported. Prefer the native `.keras`
@@ -83,12 +91,17 @@ async def main():
 asyncio.run(main())
 ```
 
-Dense feature rows are passed as a batch. If any input is a SciPy sparse vector or single-row
+Dense feature rows are passed as a batch. In the source checkout, a direct `process_batch`
+call checks a dense NumPy batch by row count. A single zero-valued sample still produces
+a prediction, while zero rows skip the estimator.
+If any input is a SciPy sparse vector or single-row
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
-into that batch. Each input must represent exactly one sample. Sparse predictions remain CSR
+into that batch. The source checkout treats dense tuples such as `(1, 2)` as feature values
+even in a sparse batch. Each input must represent exactly one sample. Sparse predictions remain CSR
 rows with shape `(1, n_outputs)`; dense predictions follow the estimator's per-sample output shape.
-Missing `predict`, invalid shapes, and prediction errors fail the batch. Training and model
-mutation remain application responsibilities; finish them before submitting predictions.
+Missing `predict`, invalid shapes, and prediction errors fail the batch. In the source checkout,
+a bare `None` from `predict` also fails the batch. Individual predictions can still be `None`.
+Finish training and model changes before submitting predictions.
 
 Both prediction wrappers forward additional [core options](api.md), including
 `max_batch_cost`, `item_cost`, and `on_batch`. A cost function receives each original sample

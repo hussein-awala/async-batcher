@@ -16,8 +16,13 @@ from async_batcher.pinecone import (  # noqa: E402
 )
 
 
+@pytest.fixture
+def upsert_gate():
+    return asyncio.Event(), asyncio.Event()
+
+
 @pytest_asyncio.fixture
-async def pinecone_server():
+async def pinecone_server(upsert_gate):
     requests = []
     failures = []
 
@@ -41,7 +46,16 @@ async def pinecone_server():
             elif "rejected" in identifiers:
                 status, response = "400 Bad Request", {"code": 3, "message": "test rejection"}
             elif url.path == "/vectors/upsert":
-                status, response = "200 OK", {"upsertedCount": len(payload["vectors"])}
+                if "held" in identifiers or "interrupted" in identifiers:
+                    received, release = upsert_gate
+                    received.set()
+                    await release.wait()
+                    if "interrupted" in identifiers:
+                        return
+                count = 1 if "partial" in identifiers else len(payload["vectors"])
+                status, response = "200 OK", {"upsertedCount": count}
+            elif "mismatched" in identifiers:
+                status, response = "200 OK", {"vectors": {"mismatched": {"id": "other", "values": [1.0]}}}
             elif url.path == "/vectors/fetch":
                 status, response = (
                     "200 OK",
@@ -161,3 +175,154 @@ async def test_upsert_size_rejection_is_propagated_without_hidden_bulk_splitting
         finally:
             await batcher.stop()
     assert len(requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_fetch_rejects_mismatched_vector_ids_and_allows_reuse(pinecone_server):
+    host, requests = pinecone_server
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=2) as index:
+        batcher = AsyncPineconeFetchBatcher(index=index)
+        with pytest.raises(RuntimeError, match="vector ID"):
+            await batcher.process_batch(["mismatched", "missing", "mismatched"])
+        dense, missing = await batcher.process_batch(["dense", "missing"])
+        assert dense.id == "dense"
+        assert missing is None
+    assert [request[2]["ids"] for request in requests] == [["mismatched", "missing"], ["dense", "missing"]]
+
+
+@pytest.mark.asyncio
+async def test_cancellation_after_upsert_submission_preserves_peer_and_index(pinecone_server, upsert_gate):
+    host, requests = pinecone_server
+    received, release = upsert_gate
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=5) as index:
+        batcher = AsyncPineconeUpsertBatcher(index=index, max_batch_size=2, max_queue_time=1)
+        first, peer = [
+            asyncio.create_task(batcher.process(sdk.Vector(id=identifier, values=[1.0])))
+            for identifier in ("held", "peer")
+        ]
+        try:
+            async with asyncio.timeout(10):
+                await received.wait()
+                first.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await first
+                assert not peer.done()
+                release.set()
+                assert await peer is None
+                await batcher.stop()
+                # The application can still use the same SDK client after shutdown.
+                await index.delete(ids=["held", "peer"])
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(first, peer, return_exceptions=True)
+
+    assert [request[1] for request in requests] == ["/vectors/upsert", "/vectors/delete"]
+    assert [vector["id"] for vector in requests[0][3]["vectors"]] == ["held", "peer"]
+
+
+@pytest.mark.asyncio
+async def test_partial_upsert_count_fails_all_callers_without_replaying_writes(pinecone_server):
+    host, requests = pinecone_server
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=2) as index:
+        async with AsyncPineconeUpsertBatcher(index=index, max_batch_size=2, max_queue_time=1) as batcher:
+
+            async def submit(*ids):
+                return await asyncio.gather(
+                    *(batcher.process(sdk.Vector(id=identifier, values=[1.0])) for identifier in ids),
+                    return_exceptions=True,
+                )
+
+            async with asyncio.timeout(10):
+                results = await submit("partial", "peer")
+                assert all(isinstance(error, RuntimeError) and "1 of 2" in str(error) for error in results)
+                assert await submit("next", "last") == [None, None]
+
+    assert [[v["id"] for v in request[3]["vectors"]] for request in requests] == [
+        ["partial", "peer"],
+        ["next", "last"],
+    ]
+
+
+@pytest.mark.asyncio
+async def test_fetch_and_delete_preserve_literal_ids_and_namespace_in_sdk_requests(pinecone_server):
+    host, requests = pinecone_server
+    namespace = "team + QA"
+    ids = ["dense", "a+b", "a b", "a%2Bb", "doc/1?x=5&ids=sparse#part", "z" * 512]
+    repeated = [*ids, "a+b", "dense"]
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=2) as index:
+        fetch = AsyncPineconeFetchBatcher(index=index, namespace=namespace)
+        delete = AsyncPineconeDeleteBatcher(index=index, namespace=namespace)
+        async with asyncio.timeout(10):
+            results = await fetch.process_batch(repeated)
+            assert results[0].id == results[-1].id == "dense"
+            assert results[1:-1] == [None] * (len(repeated) - 2)
+            assert await delete.process_batch(repeated) == [None] * len(repeated)
+
+    # Fetch uses URL query parameters, while delete sends a JSON body.
+    assert len(requests) == 2
+    assert requests[0][2] == {"ids": ids, "namespace": [namespace]}
+    assert requests[1][3] == {"ids": ids, "namespace": namespace}
+
+
+@pytest.mark.asyncio
+async def test_concurrent_upsert_failure_does_not_cancel_an_earlier_dispatch(pinecone_server, upsert_gate):
+    host, requests = pinecone_server
+    received, release = upsert_gate
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=10) as index:
+        batcher = AsyncPineconeUpsertBatcher(index=index, concurrency=2, max_batch_size=2, max_queue_time=1)
+
+        def submit(*ids):
+            return asyncio.gather(
+                *(batcher.process(sdk.Vector(id=identifier, values=[1.0])) for identifier in ids),
+                return_exceptions=True,
+            )
+
+        first = submit("held", "first-peer")
+        try:
+            async with asyncio.timeout(10):
+                await received.wait()
+                errors = await submit("rejected", "second-peer")
+                assert all(isinstance(error, sdk.ApiError) and error.status_code == 400 for error in errors)
+                assert not first.done()
+                release.set()
+                assert await first == [None, None]
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(first, return_exceptions=True)
+
+    assert [[v["id"] for v in request[3]["vectors"]] for request in requests] == [
+        ["held", "first-peer"],
+        ["rejected", "second-peer"],
+    ]
+
+
+@pytest.mark.asyncio
+async def test_forced_stop_releases_the_only_connection_on_a_borrowed_index(pinecone_server, upsert_gate):
+    host, requests = pinecone_server
+    received, release = upsert_gate
+    async with sdk.AsyncIndex(
+        host=host, api_key="local-test-key", timeout=15, connection_pool_maxsize=1
+    ) as index:
+        batcher = AsyncPineconeUpsertBatcher(index=index, max_batch_size=2, max_queue_time=1)
+        tasks = [
+            asyncio.create_task(batcher.process(sdk.Vector(id=identifier, values=[1.0])))
+            for identifier in ("interrupted", "peer")
+        ]
+        try:
+            async with asyncio.timeout(10):
+                await received.wait()
+                await batcher.stop(force=True)
+                results = await asyncio.gather(*tasks, return_exceptions=True)
+                assert all(isinstance(error, asyncio.CancelledError) for error in results)
+
+                # The server is still holding the first request. Reuse requires a free pool slot.
+                await index.delete(ids=["other"])
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    assert [request[1] for request in requests] == ["/vectors/upsert", "/vectors/delete"]
+    assert requests[1][3]["ids"] == ["other"]

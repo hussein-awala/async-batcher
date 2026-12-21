@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Unpack, cast
 
 from aiokafka.errors import MessageSizeTooLargeError
 
+from async_batcher._tasks import start_task
 from async_batcher.batcher import AsyncBatcher
 
 if TYPE_CHECKING:
@@ -63,7 +64,7 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
         self.producer = producer
 
     @staticmethod
-    def _validate(record: KafkaRecord) -> None:
+    def _validate(record: KafkaRecord) -> list[tuple[str, bytes | None]]:
         if not isinstance(record, KafkaRecord):
             raise TypeError("Expected a KafkaRecord")
         if not isinstance(record.topic, str) or not record.topic:
@@ -80,26 +81,41 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
             isinstance(record.timestamp_ms, bool) or not isinstance(record.timestamp_ms, int)
         ):
             raise TypeError("timestamp_ms must be an integer or None")
+        if record.timestamp_ms is not None and not 0 <= record.timestamp_ms < 2**63:
+            raise ValueError("timestamp_ms must be a nonnegative signed 64-bit integer")
+        # Read headers once. A native batch split must reuse the validated
+        # pairs even if the caller supplied a one-shot iterable.
+        headers = []
         for key, value in record.headers:
             if not isinstance(key, str) or (value is not None and not isinstance(value, bytes)):
                 raise TypeError("headers must contain string keys and bytes or None values")
+            headers.append((key, value))
+        return headers
 
     async def process_batch(self, batch: list[KafkaRecord]) -> list[RecordMetadata | None | BaseException]:
         results: list[object] = [_UNSET] * len(batch)
         partitions = defaultdict(list)
         for index, record in enumerate(batch):
             try:
-                self._validate(record)
+                headers = self._validate(record)
             except Exception as error:
                 results[index] = error
             else:
-                partitions[record.topic, record.partition].append((index, record))
-        await asyncio.gather(
-            *(
-                self._process_partition(topic, partition, records, results)
-                for (topic, partition), records in partitions.items()
-            )
-        )
+                partitions[record.topic, record.partition].append((index, record, headers))
+        workers = {}
+        for (topic, partition), records in partitions.items():
+            try:
+                worker = start_task(self._process_partition(topic, partition, records, results))
+            except (Exception, asyncio.CancelledError) as error:
+                self._fail_remaining(records, results, error)
+            else:
+                workers[worker] = records
+        # A worker cancelled before its first step cannot settle its own records.
+        # Wait for the other partitions unless the batch itself is cancelled.
+        outcomes = await asyncio.gather(*workers, return_exceptions=True)
+        for records, outcome in zip(workers.values(), outcomes, strict=True):
+            if isinstance(outcome, BaseException):
+                self._fail_remaining(records, results, outcome)
         if any(result is _UNSET for result in results):
             raise RuntimeError("A Kafka record did not receive a result")
         return cast("list[RecordMetadata | None | BaseException]", results)
@@ -108,15 +124,17 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
         try:
             builder = self.producer.create_batch()
             pending = []
-            for index, record in records:
+            for index, record, headers in records:
+                # append runs synchronously. A serializer can read a cancelled
+                # future without the partition worker itself being cancelled.
                 try:
                     metadata = builder.append(
                         timestamp=record.timestamp_ms,
                         key=record.key,
                         value=record.value,
-                        headers=list(record.headers),
+                        headers=headers,
                     )
-                except Exception as error:
+                except (Exception, asyncio.CancelledError) as error:
                     results[index] = error
                     continue
                 if metadata is None:
@@ -128,9 +146,9 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
                             timestamp=record.timestamp_ms,
                             key=record.key,
                             value=record.value,
-                            headers=list(record.headers),
+                            headers=headers,
                         )
-                    except Exception as error:
+                    except (Exception, asyncio.CancelledError) as error:
                         results[index] = error
                         continue
                 if metadata is None:
@@ -147,7 +165,7 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
 
     @staticmethod
     def _fail_remaining(records, results, error):
-        for index, _ in records:
+        for index, _, _ in records:
             if results[index] is _UNSET:
                 results[index] = error
 

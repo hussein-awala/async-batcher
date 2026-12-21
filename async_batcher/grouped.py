@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from numbers import Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
+from async_batcher._tasks import discard_callback_result, is_async_callback, start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import AsyncBatchException, QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
@@ -30,7 +31,7 @@ class _Group(Generic[K, T, S]):
     key: K
     batcher: AsyncBatcher[T, S]
     pending: set[asyncio.Task[S]] = field(default_factory=set)
-    idle_since: float = 0
+    idle_order: int = 0
     timer: asyncio.TimerHandle | None = None
     closing: bool = False
     close_task: asyncio.Task[None] | None = None
@@ -59,10 +60,7 @@ class GroupedBatcher(Generic[K, T, S]):
     ) -> None:
         if not callable(factory) or not callable(group_key):
             raise TypeError("factory and group_key must be callable")
-        if any(
-            inspect.iscoroutinefunction(fn) or inspect.iscoroutinefunction(fn.__call__)
-            for fn in (factory, group_key)
-        ):
+        if is_async_callback(factory) or is_async_callback(group_key):
             raise TypeError("factory and group_key must be synchronous")
         if not isinstance(log_exceptions, bool):
             raise TypeError("log_exceptions must be a boolean")
@@ -91,6 +89,7 @@ class GroupedBatcher(Generic[K, T, S]):
         self.max_groups = max_groups
         self.max_pending_items = max_pending_items
         self._pending_items = 0
+        self._idle_sequence = 0
         self.idle_timeout = idle_timeout
         self._groups: dict[K, _Group[K, T, S]] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -126,16 +125,24 @@ class GroupedBatcher(Generic[K, T, S]):
             group.timer = None
 
     def _request_done(self, group: _Group[K, T, S], task: asyncio.Task[S]) -> None:
+        # The completion callback still observes abandoned exceptions after
+        # the child has released its slot, or handles pre-start cancellation.
+        if task.done() and not task.cancelled():
+            task.exception()
         if task not in group.pending:
             return
         group.pending.remove(task)
         self._pending_items -= 1
-        if not task.cancelled():
-            # A caller can stop waiting while accepted work continues.
-            task.exception()
+        self._schedule_idle_close(group)
+
+    def _schedule_idle_close(self, group: _Group[K, T, S]) -> None:
         if not group.pending and not group.closing and not self._closed:
-            group.idle_since = self._loop.time()
-            group.timer = self._loop.call_later(self.idle_timeout, self._begin_close, group)
+            # Several groups can become idle within one event-loop clock tick.
+            self._idle_sequence += 1
+            group.idle_order = self._idle_sequence
+            group.timer = self._loop.call_later(
+                self.idle_timeout, self._close_idle, group, **group.batcher._context_options()
+            )
 
     async def _close_group(self, group: _Group[K, T, S]) -> None:
         # A failed custom stop must not release capacity while its work may
@@ -143,6 +150,10 @@ class GroupedBatcher(Generic[K, T, S]):
         await group.batcher.stop()
         if group.pending:
             await asyncio.gather(*group.pending, return_exceptions=True)
+        # A custom process() can restart the child and finish its submission
+        # while the original stop() is still performing its own cleanup.
+        if await group.batcher.is_running():
+            await group.batcher.stop()
         if self._groups.get(group.key) is group:
             del self._groups[group.key]
 
@@ -150,17 +161,28 @@ class GroupedBatcher(Generic[K, T, S]):
     def _failed(task: asyncio.Task[None] | None) -> bool:
         return task is not None and task.done() and (task.cancelled() or task.exception() is not None)
 
+    def _log_cleanup_error(self, error: BaseException) -> None:
+        self.logger.error(
+            "Error stopping an idle batch group", exc_info=error if self._log_exceptions else None
+        )
+
+    def _close_idle(self, group: _Group[K, T, S]) -> None:
+        try:
+            self._begin_close(group)
+        except Exception as error:
+            # A timer has no waiting caller. Keep the group for a later retry
+            # and apply the same logging policy as a failed cleanup task.
+            self._log_cleanup_error(error)
+
     def _cleanup_done(self, task: asyncio.Task[None]) -> None:
         if not task.cancelled() and (error := task.exception()) is not None:
-            self.logger.error(
-                "Error stopping an idle batch group", exc_info=error if self._log_exceptions else None
-            )
+            self._log_cleanup_error(error)
 
     def _begin_close(self, group: _Group[K, T, S]) -> asyncio.Task[None]:
         if group.close_task is None or self._failed(group.close_task):
             group.closing = True
             self._cancel_timer(group)
-            group.close_task = asyncio.create_task(self._close_group(group))
+            group.close_task = start_task(self._close_group(group))
             group.close_task.add_done_callback(self._cleanup_done)
         return group.close_task
 
@@ -177,8 +199,7 @@ class GroupedBatcher(Generic[K, T, S]):
             if len(self._groups) < self.max_groups:
                 batcher = self._factory(key)
                 if not isinstance(batcher, AsyncBatcher):
-                    if inspect.iscoroutine(batcher):
-                        batcher.close()
+                    discard_callback_result(batcher)
                     raise TypeError("factory must return an unused AsyncBatcher instance")
                 if batcher._loop is not None or any(g.batcher is batcher for g in self._groups.values()):
                     raise ValueError("factory must return a fresh unused batcher for each group")
@@ -188,7 +209,7 @@ class GroupedBatcher(Generic[K, T, S]):
             idle = [group for group in self._groups.values() if not group.pending]
             if not idle:
                 raise GroupLimitError("All batch groups are busy; wait or increase max_groups")
-            oldest = min(idle, key=lambda group: group.idle_since)
+            oldest = min(idle, key=lambda group: group.idle_order)
             await asyncio.shield(self._begin_close(oldest))
 
     def map(
@@ -226,24 +247,33 @@ class GroupedBatcher(Generic[K, T, S]):
         """
         self._get_loop()
         self._check_open()
+        AsyncBatcher._validate_admission_options(wait_for_space, enqueue_timeout)
         if self.max_pending_items is not None and self._pending_items >= self.max_pending_items:
             raise QueueFullException("GroupedBatcher aggregate pending-item limit reached")
         self._pending_items += 1
         try:
             key = self._group_key(item)
-            if inspect.isawaitable(key):
-                if inspect.iscoroutine(key):
-                    key.close()
+            if inspect.isawaitable(key) or inspect.isasyncgen(key):
+                discard_callback_result(key)
                 raise TypeError("group_key must return a hashable key directly")
             hash(key)
             group = await self._get_group(key)
-            coroutine = group.batcher.process(
-                item, wait_for_space=wait_for_space, enqueue_timeout=enqueue_timeout
-            )
+
+            async def submit():
+                try:
+                    return await group.batcher.process(
+                        item, wait_for_space=wait_for_space, enqueue_timeout=enqueue_timeout
+                    )
+                finally:
+                    # Release capacity before other ready producers run.
+                    self._request_done(group, asyncio.current_task())
+
             try:
-                task = asyncio.create_task(coroutine)
+                task = start_task(submit())
             except BaseException:
-                coroutine.close()
+                # Selection cancelled any idle timer. No child completion
+                # callback will rearm it when task creation fails.
+                self._schedule_idle_close(group)
                 raise
             group.pending.add(task)
             task.add_done_callback(lambda completed: self._request_done(group, completed))
@@ -281,13 +311,7 @@ class GroupedBatcher(Generic[K, T, S]):
                     boundaries.append((child, boundary))
             async with asyncio.timeout(timeout):
                 for child, boundary in boundaries:
-                    coroutine = child._flush_accepted(*boundary)
-                    try:
-                        task = asyncio.create_task(coroutine)
-                    except BaseException:
-                        coroutine.close()
-                        raise
-                    tasks.append(task)
+                    tasks.append(start_task(child._flush_accepted(*boundary)))
                 if tasks:
                     await asyncio.gather(*tasks)
         finally:
@@ -303,10 +327,19 @@ class GroupedBatcher(Generic[K, T, S]):
                     child._end_flush(boundary[0])
 
     async def _stop_groups(self) -> None:
-        groups = list(self._groups.values())
-        results = await asyncio.gather(
-            *(self._begin_close(group) for group in groups), return_exceptions=True
-        )
+        closures = []
+        refused = None
+        for group in list(self._groups.values()):
+            try:
+                closures.append(self._begin_close(group))
+            except Exception as error:
+                # A task factory can reject one close. Keep that child for a
+                # retry and still start and join the other children's cleanup.
+                if refused is None:
+                    refused = error
+        results = await asyncio.gather(*closures, return_exceptions=True)
+        if refused is not None:
+            raise refused
         for result in results:
             if isinstance(result, BaseException):
                 raise result
@@ -319,20 +352,22 @@ class GroupedBatcher(Generic[K, T, S]):
                 ancestor() in group.batcher._processing_tasks for ancestor in _processing_ancestors.get()
             ):
                 raise RuntimeError("stop() cannot be awaited from a grouped processor")
+        AsyncBatcher._validate_stop_options(force, timeout)
         self._closed = True
         forcing = []
         if force:
             for group in self._groups.values():
                 if group.force_task is None or self._failed(group.force_task):
-                    group.force_task = asyncio.create_task(group.batcher.stop(force=True))
+                    group.force_task = start_task(group.batcher.stop(force=True))
                     group.force_task.add_done_callback(self._cleanup_done)
                 forcing.append(group.force_task)
         if self._shutdown is None or self._failed(self._shutdown):
-            self._shutdown = asyncio.create_task(self._stop_groups())
+            self._shutdown = start_task(self._stop_groups())
         waiting = asyncio.gather(self._shutdown, *forcing)
         # Observe late failure even if this particular stop waiter times out.
         waiting.add_done_callback(lambda done: None if done.cancelled() else done.exception())
-        await asyncio.wait_for(asyncio.shield(waiting), timeout)
+        async with asyncio.timeout(timeout):
+            await asyncio.shield(waiting)
 
     async def __aenter__(self) -> Self:
         self._get_loop()

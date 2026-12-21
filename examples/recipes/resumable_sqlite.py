@@ -10,14 +10,22 @@ import os
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import aclosing, closing
+from contextlib import aclosing, closing, contextmanager
 from contextvars import Context
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
 from async_batcher import AsyncBatcher
-from examples.recipes.support import BatchMeasurements, Document, JSONLRecordError
+from examples.recipes.support import (
+    BatchMeasurements,
+    Document,
+    JSONLRecordError,
+    check_reader_limits,
+    check_sqlite_output,
+    decode_jsonl,
+    valid_document_id,
+)
 
 
 class SourceChanged(ValueError):
@@ -60,6 +68,18 @@ class Source:
         if stamp != self.stamp:
             raise SourceChanged("Source changed during import; restore the original immutable file")
 
+    @contextmanager
+    def open_checked(self):
+        """Check both the source path and the specific handle used to read a chunk."""
+        self.check()
+        with self.path.open("rb") as stream:
+            if _stamp(os.fstat(stream.fileno())) != self.stamp:
+                raise SourceChanged("Source was replaced before reading")
+            yield stream
+            if _stamp(os.fstat(stream.fileno())) != self.stamp:
+                raise SourceChanged("Source changed while reading")
+        self.check()
+
 
 @dataclass(frozen=True)
 class Record:
@@ -71,13 +91,9 @@ class Record:
 def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_bytes: int = 65536):
     if not 0 <= offset <= source.size:
         raise ValueError("Offset must be within the source")
-    if chunk_size < 1 or max_line_bytes < 1:
-        raise ValueError("Chunk size and line limit must be positive")
-    source.check()
+    check_reader_limits(chunk_size, max_line_bytes)
     records = []
-    with source.path.open("rb") as stream:
-        if _stamp(os.fstat(stream.fileno())) != source.stamp:
-            raise SourceChanged("Source was replaced before reading")
+    with source.open_checked() as stream:
         stream.seek(offset)
         for _ in range(chunk_size):
             start = stream.tell()
@@ -87,19 +103,16 @@ def read_chunk(source: Source, offset: int, *, chunk_size: int = 32, max_line_by
             if len(line) > max_line_bytes:
                 raise JSONLRecordError(source.path, start, "JSONL record exceeds the line limit")
             try:
-                value = json.loads(line.decode("utf-8"))
-            except (ValueError, UnicodeError):
+                value = decode_jsonl(line)
+            except (ValueError, RecursionError):
                 raise JSONLRecordError(source.path, start, "Invalid UTF-8 JSON record") from None
             if not isinstance(value, dict) or set(value) != {"id", "text"}:
                 raise JSONLRecordError(source.path, start, "Record must contain exactly id and text")
-            if not isinstance(value["id"], str) or not value["id"] or not isinstance(value["text"], str):
+            if not valid_document_id(value["id"]) or not isinstance(value["text"], str):
                 raise JSONLRecordError(
-                    source.path, start, "Record needs a nonempty string id and string text"
+                    source.path, start, "Record needs a nonempty string id without NUL and string text"
                 )
             records.append(Record(start, stream.tell(), Document(**value)))
-        if _stamp(os.fstat(stream.fileno())) != source.stamp:
-            raise SourceChanged("Source changed while reading")
-    source.check()
     return records
 
 
@@ -124,6 +137,7 @@ class CheckpointWriter:
 
     def initialize(self) -> tuple[int, int]:
         self.source.check()
+        check_sqlite_output(self.source.path, self.database)
         with closing(self._connect()) as connection, connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
@@ -169,16 +183,20 @@ class CheckpointWriter:
                         "Batch is not contiguous with the saved checkpoint; restart the import"
                     )
                 offset = record.end
-            connection.executemany(
+            documents = connection.executemany(
                 "INSERT INTO import_documents VALUES (?, ?, ?) "
                 "ON CONFLICT(job_id, id) DO UPDATE SET text = excluded.text",
                 [(self.job_id, record.document.id, record.document.text) for record in records],
             )
-            connection.execute(
+            if documents.rowcount != len(records):
+                raise sqlite3.IntegrityError("SQLite skipped a document upsert")
+            checkpoint = connection.execute(
                 "UPDATE import_jobs SET next_offset = ?, processed_rows = processed_rows + ? "
                 "WHERE job_id = ?",
                 (offset, len(records), self.job_id),
             )
+            if checkpoint.rowcount != 1:
+                raise sqlite3.IntegrityError("SQLite skipped the checkpoint update")
             self.source.check()
         return [record.document.id for record in records]
 
@@ -196,8 +214,6 @@ async def import_jsonl(
     loop = asyncio.get_running_loop()
     source = await loop.run_in_executor(executor, Source.inspect, source_path)
     writer = CheckpointWriter(database, job_id, source)
-    offset, previous_rows = await loop.run_in_executor(executor, writer.initialize)
-    started = time.perf_counter()
     measurements = BatchMeasurements()
 
     async def records():
@@ -223,6 +239,10 @@ async def import_jsonl(
     )
     completed = 0
     async with batcher, aclosing(batcher.map(records(), max_pending=max_pending)) as results:
+        # Constructing the batcher and map validates both limits. Bind the job
+        # only after those checks and before the lazy source reads its offset.
+        offset, previous_rows = await loop.run_in_executor(executor, writer.initialize)
+        started = time.perf_counter()
         async for _ in results:
             completed += 1
     final_offset, processed_rows = await loop.run_in_executor(executor, writer.initialize)

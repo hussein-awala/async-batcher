@@ -12,12 +12,14 @@ import sqlite3
 import statistics
 import tempfile
 import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher._tasks import start_task
 
 from benchmarks.core import metadata, percentiles, sample_lag
 
@@ -132,9 +134,19 @@ class SQLiteWriter:
             return await self.call(self.write, rows)
 
     def contents(self):
-        return self.connection.execute(
-            "SELECT id, group_key, payload FROM records WHERE id >= 0 ORDER BY id"
-        ).fetchall()
+        return self.connection.execute("SELECT id, group_key, payload FROM records WHERE id >= 0 ORDER BY id")
+
+    def verify_rows(self, expected):
+        # The primary key guarantees unique IDs. Stream each payload once
+        # on the owning thread instead of retaining a second copy of the table.
+        count = 0
+        for identifier, key, value in self.contents():
+            if expected.get(identifier) != (key, value):
+                raise RuntimeError("persisted SQLite rows differ from accepted requests")
+            count += 1
+        if count != len(expected):
+            raise RuntimeError("persisted SQLite rows differ from accepted requests")
+        return count
 
     async def close(self):
         try:
@@ -162,7 +174,7 @@ class ApplicationBatcher:
         self.writer = writer
         self.config = config
         self.queue = asyncio.Queue()
-        self.worker = asyncio.create_task(self.run())
+        self.worker = start_task(self.run())
 
     async def process(self, row):
         future = asyncio.get_running_loop().create_future()
@@ -188,6 +200,8 @@ class ApplicationBatcher:
                 batch.append(entry)
             try:
                 results = await self.writer.process([row for row, _, _ in batch])
+                if len(results) != len(batch):
+                    raise ValueError(f"Expected {len(batch)} SQLite results, got {len(results)}")
             except Exception as error:
                 for _, future, _ in batch:
                     if not future.done():
@@ -235,6 +249,10 @@ def summarize(records, duration, finished, calls, peak, lag):
     if len(accepted) + len(rejected) != len(records):
         raise RuntimeError("a benchmark request did not settle successfully")
 
+    by_key = defaultdict(list)
+    for record in records:
+        by_key[record["key"]].append(record)
+
     def metrics(rows):
         completed = [row for row in rows if row["status"] == "completed"]
         return {
@@ -257,10 +275,7 @@ def summarize(records, duration, finished, calls, peak, lag):
         "event_loop_lag_ms": percentiles(lag),
         "batch_sizes": percentiles([call["size"] for call in calls]),
         "transaction_count": len(calls),
-        "per_key": {
-            str(key): metrics([row for row in records if row["key"] == key])
-            for key in sorted({row["key"] for row in records})
-        },
+        "per_key": {str(key): metrics(by_key[key]) for key in sorted(by_key)},
     }
 
 
@@ -281,15 +296,19 @@ async def trial(config, mode, profile, database):
         async with asyncio.timeout(config.duration + config.drain_timeout + 5):
             await writer.call(writer.initialize)
             batcher = strategy(mode, writer, config)
-            pending = {
-                asyncio.create_task(batcher.process(Row(-index - 1, index % config.keys, payload)))
-                for index in range(config.warmup)
-            }
+
+            async def warmup(row):
+                identifier, _, _ = await batcher.process(row)
+                if identifier != row.identifier:
+                    raise RuntimeError("processor returned the wrong warmup request ID")
+
+            for index in range(config.warmup):
+                pending.add(start_task(warmup(Row(-index - 1, index % config.keys, payload))))
             await asyncio.gather(*pending)
             pending.clear()
             writer.calls.clear()
             ready = asyncio.Event()
-            sampler = asyncio.create_task(sample_lag(0.005, lag, ready))
+            sampler = start_task(sample_lag(0.005, lag, ready))
             await ready.wait()
             origin = time.perf_counter()
 
@@ -334,7 +353,7 @@ async def trial(config, mode, profile, database):
                 row = Row(identifier, key, payload)
                 expected_rows[identifier] = (key, payload)
                 record["status"] = "pending"
-                pending.add(asyncio.create_task(execute(row, record)))
+                pending.add(start_task(execute(row, record)))
                 peak = max(peak, len(pending))
             await wait_until_due(origin + config.duration)
             if pending:
@@ -345,11 +364,7 @@ async def trial(config, mode, profile, database):
             await batcher.stop()
             sampler.cancel()
             await asyncio.gather(sampler, return_exceptions=True)
-            actual = {
-                identifier: (key, value) for identifier, key, value in await writer.call(writer.contents)
-            }
-            if actual != expected_rows:
-                raise RuntimeError("persisted SQLite rows differ from accepted requests")
+            verified = await writer.call(writer.verify_rows, expected_rows)
             calls = [
                 {**call, "started": call["started"] - origin, "finished": call["finished"] - origin}
                 for call in writer.calls
@@ -360,7 +375,7 @@ async def trial(config, mode, profile, database):
                 "transactions": calls,
                 "lag_samples_ms": lag,
                 "sqlite_settings": writer.settings,
-                "persisted_rows_verified": len(actual),
+                "persisted_rows_verified": verified,
             }
     finally:
         for task in pending:

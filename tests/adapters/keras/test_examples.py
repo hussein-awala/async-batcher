@@ -6,6 +6,7 @@ import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -14,7 +15,10 @@ np = pytest.importorskip("numpy")
 
 
 class ExampleApp:
-    def on_event(self, name):
+    def __init__(self, *, lifespan):
+        self.lifespan = lifespan
+
+    def exception_handler(self, error):
         return lambda handler: handler
 
     def post(self, path):
@@ -26,7 +30,7 @@ class ExampleApp:
 async def test_examples_load_legacy_model_and_predict_dense_inputs(monkeypatch, tmp_path, example):
     # Exercise real Keras model loading/prediction with CI's JAX backend while
     # keeping web servers and TensorFlow installation outside this adapter suite.
-    monkeypatch.setitem(sys.modules, "fastapi", SimpleNamespace(FastAPI=ExampleApp))
+    monkeypatch.setitem(sys.modules, "fastapi", Mock(FastAPI=ExampleApp))
     monkeypatch.setitem(sys.modules, "grpc", SimpleNamespace())
     monkeypatch.setitem(sys.modules, "predictor_pb2", SimpleNamespace())
     monkeypatch.setitem(sys.modules, "predictor_pb2_grpc", SimpleNamespace(KerasPredictorServicer=object))
@@ -51,7 +55,7 @@ async def test_examples_load_legacy_model_and_predict_dense_inputs(monkeypatch, 
 
 @pytest.mark.asyncio
 async def test_unbatched_prediction_keeps_the_event_loop_responsive(monkeypatch):
-    monkeypatch.setitem(sys.modules, "fastapi", SimpleNamespace(FastAPI=ExampleApp))
+    monkeypatch.setitem(sys.modules, "fastapi", Mock(FastAPI=ExampleApp))
     namespace = runpy.run_path(str(Path(__file__).resolve().parents[3] / "examples" / "keras" / "main.py"))
     started = asyncio.Event()
     release = threading.Event()

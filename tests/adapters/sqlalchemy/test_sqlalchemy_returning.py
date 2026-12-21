@@ -57,3 +57,14 @@ def test_bulk_update_rejects_returning_before_execution():
             )
     finally:
         mapper_registry.dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_empty_and_nonempty_inserts_use_the_same_returning_snapshot(database, enabled):
+    engine, table = database
+    returning = [table.c.id] if enabled else []
+    batcher = AsyncSqlalchemyWriteBatcher(model=table, async_engine=engine, returning=returning)
+    returning[:] = [] if enabled else [table.c.id]
+    assert await batcher.process_batch([]) == ([] if enabled else None)
+    assert await batcher.process_batch([{"id": 1}]) == ([(1,)] if enabled else None)

@@ -15,7 +15,13 @@ from pathlib import Path
 
 from async_batcher import AsyncBatcher
 from examples.recipes.resumable_sqlite import Source
-from examples.recipes.support import Document
+from examples.recipes.support import (
+    Document,
+    check_reader_limits,
+    check_sqlite_output,
+    decode_jsonl,
+    valid_document_id,
+)
 
 
 @dataclass(frozen=True)
@@ -28,11 +34,11 @@ class ImportRow:
 
 def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_bytes: int = 65536):
     """Turn known input errors into metadata; I/O/source-change errors still raise."""
-    if chunk_size < 1 or max_line_bytes < 1 or not 0 <= offset <= source.size:
-        raise ValueError("Invalid reader limits or source offset")
-    source.check()
+    if not 0 <= offset <= source.size:
+        raise ValueError("Offset must be within the source")
+    check_reader_limits(chunk_size, max_line_bytes)
     rows = []
-    with source.path.open("rb") as stream:
+    with source.open_checked() as stream:
         stream.seek(offset)
         for _ in range(chunk_size):
             start = stream.tell()
@@ -50,22 +56,20 @@ def read_rows(source: Source, offset: int, *, chunk_size: int = 32, max_line_byt
                         break
             else:
                 try:
-                    value = json.loads(line.decode("utf-8"))
-                except (ValueError, UnicodeError):
+                    value = decode_jsonl(line)
+                except (ValueError, RecursionError):
                     reason = "invalid_utf8_or_json"
                 else:
                     if (
                         not isinstance(value, dict)
                         or set(value) != {"id", "text"}
-                        or not isinstance(value["id"], str)
-                        or not value["id"]
+                        or not valid_document_id(value["id"])
                         or not isinstance(value["text"], str)
                     ):
                         reason = "invalid_document_fields"
                     else:
                         document = Document(**value)
             rows.append(ImportRow(start, stream.tell(), document, reason))
-    source.check()
     return rows
 
 
@@ -89,6 +93,7 @@ class ImportStore:
 
     def initialize(self):
         self.source.check()
+        check_sqlite_output(self.source.path, self.database)
         with closing(self.connect()) as connection, connection:
             connection.executescript(
                 "CREATE TABLE IF NOT EXISTS rejected_import_runs "
@@ -101,26 +106,32 @@ class ImportStore:
                 "text TEXT NOT NULL, PRIMARY KEY(run_id, id));"
             )
             # No implicit replay policy: partial and finished runs both need a new ID.
-            connection.execute(
+            run = connection.execute(
                 "INSERT INTO rejected_import_runs VALUES (?, ?, ?)",
                 (self.run_id, str(self.source.path), self.source.sha256),
             )
+            if run.rowcount != 1:
+                raise sqlite3.IntegrityError("SQLite skipped run registration")
 
     def write(self, rows: list[ImportRow]) -> list[bool]:
         self.source.check()
         with closing(self.connect()) as connection, connection:
             connection.execute("BEGIN IMMEDIATE")
             for row in rows:
-                connection.execute(
+                audit = connection.execute(
                     "INSERT INTO rejected_import_rows VALUES (?, ?, ?, ?)",
                     (self.run_id, row.start, row.end, row.rejection),
                 )
+                if audit.rowcount != 1:
+                    raise sqlite3.IntegrityError("SQLite skipped an audit record")
                 if row.document is not None:
-                    connection.execute(
+                    document = connection.execute(
                         "INSERT INTO rejected_import_documents VALUES (?, ?, ?) "
                         "ON CONFLICT(run_id, id) DO UPDATE SET text = excluded.text",
                         (self.run_id, row.document.id, row.document.text),
                     )
+                    if document.rowcount != 1:
+                        raise sqlite3.IntegrityError("SQLite skipped a document upsert")
             self.source.check()
         return [row.rejection is None for row in rows]
 

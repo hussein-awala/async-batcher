@@ -112,8 +112,10 @@ exceptions are logged without changing request results. `KeyboardInterrupt`, `Sy
 other `BaseException` subclasses are not swallowed. Cleanup happens before invocation.
 
 Async functions, async generators, and objects with async `__call__` are rejected at construction.
-If a synchronous wrapper unexpectedly returns an awaitable, it is logged as misuse: a coroutine
-is closed, and an explicit synchronous `close()` on a custom awaitable is called when available.
+If a synchronous wrapper unexpectedly returns an awaitable, the batcher logs the misuse.
+In the source checkout, it closes unused coroutines. Coroutines scheduled on the current
+loop or already suspended stay with their owner. It calls a custom awaitable's explicit
+synchronous `close()` when available.
 The library never invokes a custom `__await__()` or awaits asynchronous cleanup. Custom resources
 without that synchronous cleanup protocol remain the callback owner's responsibility. Returned
 asyncio futures/tasks are left running because the observer might have borrowed them; their
@@ -208,3 +210,7 @@ original exception still reaches its caller; application logging of that excepti
 requires its own policy. Set the option on both `GroupedBatcher` and its child
 factory to cover manager cleanup and processing failures respectively. This controls
 library error records, not logs produced by a client, model, or user callback.
+
+The source checkout applies this policy to dispatcher failures even if a new
+submission restarts the batcher before `stop()` can observe the failed dispatcher.
+A caller awaiting that dispatcher can still receive the original exception.
