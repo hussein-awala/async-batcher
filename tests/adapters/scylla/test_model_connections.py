@@ -147,3 +147,29 @@ async def test_forced_stop_can_return_before_a_scylla_write_finishes():
             release.set()
             await batcher.stop(force=True, timeout=5)
             await asyncio.gather(request, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_late_model_validation_failure_discards_the_partly_built_query():
+    validation_error = pytest.importorskip("cassandra.cqlengine").ValidationError
+    first = make_operation(ArchiveRecord, "INSERT", 1)
+    malformed = make_operation(ArchiveRecord, "INSERT", "not-an-integer")
+    with patch("cassandra.cqlengine.query.conn.execute", return_value=[]) as execute:
+        async with scylla_module.AsyncScyllaDbWriteBatcher(max_batch_size=2, max_queue_time=1) as batcher:
+            async with asyncio.timeout(5):
+                errors = await asyncio.gather(
+                    batcher.process(first), batcher.process(malformed), return_exceptions=True
+                )
+                assert all(isinstance(error, validation_error) for error in errors)
+                execute.assert_not_called()
+
+                corrected = make_operation(ArchiveRecord, "INSERT", 2)
+                assert await asyncio.gather(batcher.process(first), batcher.process(corrected)) == [
+                    None,
+                    None,
+                ]
+
+    execute.assert_called_once()
+    query, parameters = execute.call_args.args[:2]
+    assert query.count("INSERT INTO") == 2
+    assert {value for value in parameters.values() if isinstance(value, int)} == {1, 2}
