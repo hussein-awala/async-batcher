@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from numbers import Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
-from async_batcher._tasks import start_task
+from async_batcher._tasks import discard_callback_result, start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import AsyncBatchException, QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
@@ -182,8 +182,7 @@ class GroupedBatcher(Generic[K, T, S]):
             if len(self._groups) < self.max_groups:
                 batcher = self._factory(key)
                 if not isinstance(batcher, AsyncBatcher):
-                    if inspect.iscoroutine(batcher):
-                        batcher.close()
+                    discard_callback_result(batcher)
                     raise TypeError("factory must return an unused AsyncBatcher instance")
                 if batcher._loop is not None or any(g.batcher is batcher for g in self._groups.values()):
                     raise ValueError("factory must return a fresh unused batcher for each group")
@@ -237,8 +236,7 @@ class GroupedBatcher(Generic[K, T, S]):
         try:
             key = self._group_key(item)
             if inspect.isawaitable(key):
-                if inspect.iscoroutine(key):
-                    key.close()
+                discard_callback_result(key)
                 raise TypeError("group_key must return a hashable key directly")
             hash(key)
             group = await self._get_group(key)

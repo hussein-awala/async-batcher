@@ -5,7 +5,7 @@ import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
-from async_batcher._tasks import start_task
+from async_batcher._tasks import discard_callback_result, start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import QueueFullException
 
@@ -102,12 +102,7 @@ class CoalescingBatcher(Generic[K, T, S]):
         try:
             key = self._key(item)
             if inspect.isawaitable(key):
-                if inspect.iscoroutine(key):
-                    key.close()
-                elif isinstance(key, asyncio.Future):
-                    # A mistaken callback may return a borrowed task. Observe
-                    # late errors without cancelling it or driving an awaitable.
-                    key.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+                discard_callback_result(key)
                 raise TypeError("key must return a hashable key directly")
             hash(key)
             request = self._requests.get(key)

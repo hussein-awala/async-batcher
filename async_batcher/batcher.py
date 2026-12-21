@@ -16,6 +16,7 @@ from numbers import Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, Unpack, overload
 from weakref import ref
 
+from async_batcher._tasks import discard_callback_result
 from async_batcher.exceptions import QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
 from async_batcher.observability import BatcherStats, BatchEvent, _BatchTiming
@@ -472,9 +473,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         cost = 0
         if self.item_cost is not None:
             cost = self.item_cost(item)
-            # A mistakenly async callback must not leak an unawaited coroutine.
-            if inspect.iscoroutine(cost):
-                cost.close()
+            if not isinstance(cost, Real):
+                discard_callback_result(cost)
             self._validate_cost(cost, "item_cost result")
             if cost > self.max_batch_cost:
                 raise ValueError("item_cost result exceeds max_batch_cost")
