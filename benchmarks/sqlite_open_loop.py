@@ -134,9 +134,19 @@ class SQLiteWriter:
             return await self.call(self.write, rows)
 
     def contents(self):
-        return self.connection.execute(
-            "SELECT id, group_key, payload FROM records WHERE id >= 0 ORDER BY id"
-        ).fetchall()
+        return self.connection.execute("SELECT id, group_key, payload FROM records WHERE id >= 0 ORDER BY id")
+
+    def verify_rows(self, expected):
+        # The primary key guarantees unique IDs. Stream each payload once
+        # on the owning thread instead of retaining a second copy of the table.
+        count = 0
+        for identifier, key, value in self.contents():
+            if expected.get(identifier) != (key, value):
+                raise RuntimeError("persisted SQLite rows differ from accepted requests")
+            count += 1
+        if count != len(expected):
+            raise RuntimeError("persisted SQLite rows differ from accepted requests")
+        return count
 
     async def close(self):
         try:
@@ -354,11 +364,7 @@ async def trial(config, mode, profile, database):
             await batcher.stop()
             sampler.cancel()
             await asyncio.gather(sampler, return_exceptions=True)
-            actual = {
-                identifier: (key, value) for identifier, key, value in await writer.call(writer.contents)
-            }
-            if actual != expected_rows:
-                raise RuntimeError("persisted SQLite rows differ from accepted requests")
+            verified = await writer.call(writer.verify_rows, expected_rows)
             calls = [
                 {**call, "started": call["started"] - origin, "finished": call["finished"] - origin}
                 for call in writer.calls
@@ -369,7 +375,7 @@ async def trial(config, mode, profile, database):
                 "transactions": calls,
                 "lag_samples_ms": lag,
                 "sqlite_settings": writer.settings,
-                "persisted_rows_verified": len(actual),
+                "persisted_rows_verified": verified,
             }
     finally:
         for task in pending:
