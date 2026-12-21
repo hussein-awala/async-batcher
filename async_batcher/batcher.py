@@ -560,6 +560,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     self._work_sequences.pop(item.future, None)
                     self._work_changed.set()
                     self._queue_space_available.set()
+                    del item  # The next queue wait may be indefinite.
                     continue
                 if batch and any(
                     self._work_sequences.get(batch[0].future, math.inf)
@@ -586,6 +587,16 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     deadline = item.enqueued_at + self.max_queue_time
                 if self.max_batch_cost is not None and batch_cost >= self.max_batch_cost:
                     break
+        # Keep the filter's item references local to this collection.
+        if self._discard_cancelled:
+            retained = []
+            for item in batch:
+                if item.future.cancelled():
+                    self._work_sequences.pop(item.future, None)
+                    self._work_changed.set()
+                else:
+                    retained.append(item)
+            batch = retained
         return batch
 
     async def _batch_run(self, batch: list[QueueItem], timing: _BatchTiming):
@@ -761,15 +772,6 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     batch = await self._fill_batch_from_queue()
                     if self._force_stopped:
                         break
-                    if self._discard_cancelled:
-                        retained = []
-                        for item in batch:
-                            if item.future.cancelled():
-                                self._work_sequences.pop(item.future, None)
-                                self._work_changed.set()
-                            else:
-                                retained.append(item)
-                        batch = retained
                     if batch:
                         self._batches_dispatched += 1
                         self._in_flight_items += len(batch)
@@ -787,6 +789,9 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                         # The completion callback now owns this semaphore permit.
                         semaphore_acquired = False
                         task_id += 1
+                        # The running-task registry and callback own these until
+                        # cleanup. Do not retain a completed batch while idle.
+                        del batch, worker, task
                 finally:
                     if semaphore_acquired:
                         self._concurrency_semaphore.release()
