@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from collections import defaultdict
 from dataclasses import replace
 from unittest.mock import AsyncMock
@@ -419,3 +420,49 @@ async def test_one_shot_headers_survive_validation_and_native_batch_split(produc
     assert [result.offset for result in results] == [0, 1]
     assert [message.record_count for message in deliveries] == [1, 1]
     assert decoded(deliveries[1])[0].headers == headers
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["refused", "cancelled"])
+async def test_partition_startup_failure_preserves_other_deliveries(producer_factory, failure):
+    producer, deliveries = producer_factory()
+    batcher = AsyncKafkaBatcher(producer=producer)
+    first = KafkaRecord(topic="events", partition=0, value=b"first")
+    rejected = replace(first, partition=1)
+    records = [first, rejected, replace(first, topic="other"), rejected]
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    workers = []
+    refused = []
+
+    def factory(loop, coroutine, **kwargs):
+        if coroutine.__name__ != "_process_partition":
+            return asyncio.Task(coroutine, loop=loop, **kwargs)
+        if len(workers) == 1 and not refused and failure == "refused":
+            refused.append(coroutine)
+            raise RuntimeError("partition startup refused")
+        task = asyncio.Task(coroutine, loop=loop, **kwargs)
+        workers.append(task)
+        if len(workers) == 2 and failure == "cancelled":
+            task.cancel()
+        return task
+
+    try:
+        loop.set_task_factory(factory)
+        async with asyncio.timeout(5):
+            results = await batcher.process_batch(records)
+        assert all(worker.done() for worker in workers)
+        if failure == "refused":
+            assert inspect.getcoroutinestate(refused[0]) == inspect.CORO_CLOSED
+            assert isinstance(results[1], RuntimeError)
+        else:
+            assert isinstance(results[1], asyncio.CancelledError)
+        assert results[1] is results[3]
+        assert [results[0].topic, results[2].topic] == ["events", "other"]
+        assert {message.tp.topic for message in deliveries} == {"events", "other"}
+        assert all(message.tp.partition == 0 for message in deliveries)
+    finally:
+        loop.set_task_factory(previous)
+        for coroutine in refused:
+            coroutine.close()
+        await asyncio.gather(*workers, return_exceptions=True)

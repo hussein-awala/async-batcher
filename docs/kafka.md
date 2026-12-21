@@ -59,7 +59,9 @@ CreateTime uses the individual record's timestamp; LogAppendTime uses the broker
 Unknown offsets/timestamps remain unknown. With `acks=0`, the result is `None` and delivery is
 unconfirmed. Validation, serialization, enqueue, and broker failures affect their corresponding
 records; `asyncio.gather(..., return_exceptions=True)` lets callers inspect partial successes.
-The adapter does not retry whole application batches or roll back successful records.
+In the source checkout, a partition worker that cannot start fails only its own records.
+The batcher still waits for the other partitions. The adapter does not retry whole
+application batches or roll back successful records.
 
 The caller owns producer start/stop, retries, acknowledgements, serializers, and transactions.
 Stop the batcher before stopping the producer. Cancellation or `stop(force=True)` cannot retract

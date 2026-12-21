@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Unpack, cast
 
 from aiokafka.errors import MessageSizeTooLargeError
 
+from async_batcher._tasks import start_task
 from async_batcher.batcher import AsyncBatcher
 
 if TYPE_CHECKING:
@@ -101,12 +102,20 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
                 results[index] = error
             else:
                 partitions[record.topic, record.partition].append((index, record, headers))
-        await asyncio.gather(
-            *(
-                self._process_partition(topic, partition, records, results)
-                for (topic, partition), records in partitions.items()
-            )
-        )
+        workers = {}
+        for (topic, partition), records in partitions.items():
+            try:
+                worker = start_task(self._process_partition(topic, partition, records, results))
+            except (Exception, asyncio.CancelledError) as error:
+                self._fail_remaining(records, results, error)
+            else:
+                workers[worker] = records
+        # A worker cancelled before its first step cannot settle its own records.
+        # Wait for the other partitions unless the batch itself is cancelled.
+        outcomes = await asyncio.gather(*workers, return_exceptions=True)
+        for records, outcome in zip(workers.values(), outcomes, strict=True):
+            if isinstance(outcome, BaseException):
+                self._fail_remaining(records, results, outcome)
         if any(result is _UNSET for result in results):
             raise RuntimeError("A Kafka record did not receive a result")
         return cast("list[RecordMetadata | None | BaseException]", results)
