@@ -15,7 +15,7 @@ from pathlib import Path
 
 from async_batcher import AsyncBatcher
 from examples.recipes.resumable_sqlite import Source
-from examples.recipes.support import Document, decode_jsonl, valid_document_id
+from examples.recipes.support import Document, check_sqlite_output, decode_jsonl, valid_document_id
 
 
 @dataclass(frozen=True)
@@ -88,6 +88,7 @@ class ImportStore:
 
     def initialize(self):
         self.source.check()
+        check_sqlite_output(self.source.path, self.database)
         with closing(self.connect()) as connection, connection:
             connection.executescript(
                 "CREATE TABLE IF NOT EXISTS rejected_import_runs "

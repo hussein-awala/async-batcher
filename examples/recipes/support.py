@@ -42,6 +42,12 @@ class BatchMeasurements:
         }
 
 
+def check_sqlite_output(source: Path, database: Path) -> None:
+    # An empty JSONL file is also a valid starting point for SQLite.
+    if source == database or (database.exists() and source.samefile(database)):
+        raise ValueError("The SQLite output must be separate from the JSONL input")
+
+
 def valid_document_id(value: object) -> bool:
     # SQLite length() stops at the first NUL, even in a nonempty string.
     return isinstance(value, str) and bool(value) and "\x00" not in value

@@ -74,3 +74,27 @@ async def test_invalid_document_fails_at_its_byte_offset_before_storage(tmp_path
     assert "DO-NOT-LOG" not in rendered
     assert "UnicodeEncodeError" not in rendered
     assert "RecursionError" not in rendered
+
+
+@pytest.mark.parametrize(
+    "recipe, options",
+    [
+        ("sqlite_stream", ["--database", "alias.sqlite"]),
+        ("embedding_vectors", ["--database", "alias.sqlite"]),
+        ("resumable_sqlite", ["--database", "alias.sqlite", "--job-id", "job"]),
+        ("rejected_import", ["--database", "alias.sqlite", "--run-id", "run"]),
+        ("durable_embeddings", ["--spool", "alias.sqlite", "--sink", "sink.sqlite", "--job-id", "job"]),
+        ("durable_embeddings", ["--spool", "spool.sqlite", "--sink", "alias.sqlite", "--job-id", "job"]),
+    ],
+)
+def test_sqlite_outputs_cannot_overwrite_the_jsonl_input(tmp_path, monkeypatch, recipe, options):
+    from importlib import import_module
+
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "input.jsonl"
+    source.touch()
+    (tmp_path / "alias.sqlite").hardlink_to(source)
+    monkeypatch.setattr("sys.argv", [recipe, "--input", "input.jsonl", *options])
+    with pytest.raises(ValueError, match="JSONL input"):
+        import_module(f"examples.recipes.{recipe}").main()
+    assert source.read_bytes() == b""
