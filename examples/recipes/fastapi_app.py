@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import tempfile
 from contextlib import asynccontextmanager
@@ -52,6 +53,22 @@ class Services:
     prediction_intake: Intake
     document_intake: Intake
     accepting: bool = True
+
+
+_background_drains: set[asyncio.Future] = set()
+
+
+def _shutdown_failure(drain):
+    errors = [outcome for outcome in drain.result() if isinstance(outcome, BaseException)]
+    return BaseExceptionGroup("Batcher shutdown failed", errors) if errors else None
+
+
+def _observe_background_drain(drain):
+    _background_drains.discard(drain)
+    if not drain.cancelled() and (failure := _shutdown_failure(drain)):
+        drain.get_loop().call_exception_handler(
+            {"message": "Batcher shutdown failed after lifespan cancellation", "exception": failure}
+        )
 
 
 def create_app(
@@ -109,16 +126,31 @@ def create_app(
             prediction_intake.close()
             document_intake.close()
             try:
-                outcomes = await asyncio.gather(
+                drain = asyncio.gather(
                     *(
                         intake.shutdown(grace_timeout=shutdown_grace, force_timeout=shutdown_force)
                         for intake in (prediction_intake, document_intake)
                     ),
                     return_exceptions=True,
                 )
-                errors = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
-                if errors:
-                    raise BaseExceptionGroup("Batcher shutdown failed", errors)
+                bounded = all(
+                    value is not None and math.isfinite(value) for value in (shutdown_grace, shutdown_force)
+                )
+                cancellation = None
+                while not drain.done():
+                    try:
+                        await asyncio.shield(drain)
+                    except asyncio.CancelledError as error:
+                        if not bounded:
+                            # Let the server leave immediately, even if neither stop has started yet.
+                            _background_drains.add(drain)
+                            drain.add_done_callback(_observe_background_drain)
+                            raise
+                        cancellation = cancellation or error
+                if failure := _shutdown_failure(drain):
+                    raise failure from cancellation
+                if cancellation is not None:
+                    raise cancellation
             finally:
                 app.state.services = None
 
