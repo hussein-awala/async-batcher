@@ -102,6 +102,7 @@ async def main(args):
             for w in args.windows
         },
     }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result["median_seconds"]), flush=True)
 
@@ -118,4 +119,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.requests < 1 or args.repetitions < 1 or any(w < 1 for w in args.windows):
         parser.error("requests, repetitions and windows must be positive")
+    if len(set(args.windows)) != len(args.windows):
+        parser.error("windows must be distinct")
     asyncio.run(main(args))
