@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="7101a47a31e3d817fea416753ea8ece4989b95ec">
+    <meta name="documentation-source" content="71730dd1ed6c7a991d7478b598246a321b5bb406">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/7101a47a31e3d817fea416753ea8ece4989b95ec"><code>7101a47a31e3</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/71730dd1ed6c7a991d7478b598246a321b5bb406"><code>71730dd1ed6c</code></a>.
   
 
           </div>
@@ -2140,7 +2140,10 @@ map cancels and joins its own feeder/request tasks and closes the source iterato
 <code>close()</code> or <code>aclose()</code>. It does not stop the shared batcher or cancel unrelated callers.
 The source iterator belongs to that map operation; do not consume or close it concurrently.
 Source cleanup must cooperate with cancellation; a source that refuses to finish cleanup can
-delay closing the map.</p>
+delay closing the map.
+In the source checkout, cancellation while waiting for the next result or joining
+the map's tasks takes precedence over an ordinary exception from the iterator's final
+<code>close()</code> or <code>aclose()</code>. The cleanup error is chained to <code>CancelledError</code>.</p>
 <p>A plain <code>break</code> does not guarantee immediate async-generator cleanup. Use
 <code>contextlib.aclosing(batcher.map(...))</code>, as above, or call <code>await results.aclose()</code> in a <code>finally</code>
 block, including when consumer code raises outside an iteration step. Accepted work may still
