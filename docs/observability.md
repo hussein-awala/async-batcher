@@ -210,3 +210,7 @@ original exception still reaches its caller; application logging of that excepti
 requires its own policy. Set the option on both `GroupedBatcher` and its child
 factory to cover manager cleanup and processing failures respectively. This controls
 library error records, not logs produced by a client, model, or user callback.
+
+The source checkout applies this policy to dispatcher failures even if a new
+submission restarts the batcher before `stop()` can observe the failed dispatcher.
+A caller awaiting that dispatcher can still receive the original exception.

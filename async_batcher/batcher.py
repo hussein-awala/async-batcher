@@ -180,7 +180,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             raise TypeError("on_batch must be a synchronous callable")
         if not isinstance(log_exceptions, bool):
             raise TypeError("log_exceptions must be a boolean")
-        self._log_exceptions = log_exceptions
+        self._log_exceptions: bool = log_exceptions
         if not isinstance(discard_cancelled, bool):
             raise TypeError("discard_cancelled must be a boolean")
         self._discard_cancelled = discard_cancelled
@@ -453,7 +453,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
     def _dispatcher_done(self, dispatcher: asyncio.Task) -> None:
         # Cancellation before the first step bypasses _run's cleanup, including
         # on automatic startup. An old callback must never abort a restart.
-        if dispatcher is self._current_task and dispatcher.cancelled() and not self._force_stopped:
+        if not dispatcher.cancelled():
+            # A restart may replace this task before stop() joins it.
+            if (error := dispatcher.exception()) is not None:
+                self.logger.error(
+                    "Error running batch dispatcher", exc_info=error if self._log_exceptions else None
+                )
+        elif dispatcher is self._current_task and not self._force_stopped:
             self._force_stopped = True
             self._begin_shutdown()
             self._cancel_pending()

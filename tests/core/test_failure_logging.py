@@ -157,3 +157,39 @@ async def test_refused_idle_cleanup_obeys_log_policy_and_remains_retryable(caplo
         await asyncio.wait_for(grouped.stop(), 1)
     assert grouped.group_count == 0
     assert not await child.is_running()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("details", [False, True])
+async def test_failed_automatic_dispatcher_is_observed_before_restart(details, caplog):
+    import gc
+
+    loop = asyncio.get_running_loop()
+    previous_factory = loop.get_task_factory()
+    previous_handler = loop.get_exception_handler()
+    unhandled = []
+
+    def refuse_worker(loop, coroutine, **kwargs):
+        if coroutine.__name__ == "_batch_run":
+            raise RuntimeError(SECRET)
+        return asyncio.Task(coroutine, loop=loop, **kwargs)
+
+    async def echo(items):
+        return items
+
+    batcher = AsyncBatcher.from_callable(echo, max_batch_size=1, log_exceptions=details)
+    try:
+        loop.set_exception_handler(lambda loop, context: unhandled.append(context))
+        loop.set_task_factory(refuse_worker)
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(batcher.process(1), 1)
+        loop.set_task_factory(previous_factory)
+        assert await asyncio.wait_for(batcher.process(2), 1) == 2
+        gc.collect()
+        assert not unhandled
+        assert "Error running batch dispatcher" in caplog.text
+        assert (SECRET in caplog.text) is details
+    finally:
+        loop.set_task_factory(previous_factory)
+        loop.set_exception_handler(previous_handler)
+        await batcher.stop(force=True)
