@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="e7098c155a479cff874345af1d57fcd88d10d9e5">
+    <meta name="documentation-source" content="d1af645f528feba008df33212ec2c10f5c5cafe4">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e7098c155a479cff874345af1d57fcd88d10d9e5"><code>e7098c155a47</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d1af645f528feba008df33212ec2c10f5c5cafe4"><code>d1af645f528f</code></a>.
   
 
           </div>
@@ -2048,7 +2048,15 @@ install the async driver for their chosen dialect, such as <code>asyncpg</code> 
 The repository's <code>adapter-test</code> development group is only needed when running its adapter tests.</p>
 <p><code>AsyncSqlalchemyWriteBatcher</code> takes a model, a caller-owned <code>AsyncEngine</code>, and <code>operation="insert"</code>
 or <code>"update"</code>. Each batch uses its own session and commits once all of its statements succeed.
-The adapter does not dispose the engine and does not join an application-owned transaction.</p>
+In the source checkout, each batcher serializes its transactions on a single-connection
+<code>StaticPool</code>, including in-memory SQLite. Avoid concurrent use of that connection by
+other batchers or application code.</p>
+<p>The rollback guarantee requires SQLAlchemy's default <code>pool_reset_on_return="rollback"</code>.
+Disabling it can leave failed SQLite writes visible to the next user of the connection.
+The adapter does not dispose the engine and does not join an application-owned transaction.
+In the source checkout, a deferred constraint error at commit rolls back the transaction
+before the connection returns to the pool. Callers receive the error even when each
+<code>INSERT RETURNING</code> statement produced a row.</p>
 <p>This runnable example uses an in-memory SQLite database:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
@@ -2186,7 +2194,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/e7098c155a479cff874345af1d57fcd88d10d9e5/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/d1af645f528feba008df33212ec2c10f5c5cafe4/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
