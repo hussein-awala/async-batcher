@@ -60,7 +60,9 @@ Cancellation closes the map and drains accepted writes, so more rows may commit 
 observed. The caller owns the shared thread pool and must join it before releasing resources; the
 CLI does that after the event loop finishes. Connections use WAL and `synchronous=FULL`; durability
 still depends on storage honoring synchronization. Keep SQLite database/WAL files together and
-use a supported local filesystem. Source-change checks detect ordinary mutation, not adversarial races.
+use a supported local filesystem. The reader checks both the source path and the file handle used
+for each chunk. If the handle refers to a different file, the import stops.
+These checks detect ordinary changes and provide no protection against adversarial races.
 
 ## Run the repository checks
 
