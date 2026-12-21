@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75">
+    <meta name="documentation-source" content="45aead33543ad9bb75981c6cc2faad5e6291cc49">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75"><code>c91e6cf49b6d</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/45aead33543ad9bb75981c6cc2faad5e6291cc49"><code>45aead33543a</code></a>.
   
 
           </div>
@@ -2068,7 +2068,9 @@ boto3's DynamoDB serializer.</p>
 </code></pre></div>
 <p>Reads return an item dictionary or <code>None</code> for a missing item. Requests for the same table must
 use the same primary-key attribute names. Duplicate keys are deduplicated for the service call
-and mapped back to every caller. The response order from DynamoDB does not affect caller order.</p>
+and mapped back to every caller. The response order from DynamoDB does not affect caller order.
+In the source checkout, a row with an incomplete, unexpected or repeated key fails the read
+batch. A key with no matching row still returns <code>None</code>.</p>
 <p>Writes accept <code>WriteOperation(operation="PUT", ...)</code> with a full item or <code>operation="DELETE"</code>
 with its key. They return <code>None</code>; deleting a missing item succeeds. Conditional writes and updates
 are outside this batch API. Repeated operations on the same item in a write batch are not deduplicated
@@ -2083,7 +2085,7 @@ limits or invalid keys.</p>
 <p>Both adapters accept <code>region_name</code>, <code>endpoint_url</code>, <code>use_ssl</code>, <code>verify</code>, <code>config</code>, and an optional
 <code>aioboto3_session</code>. TLS is enabled by default. Each dispatch opens and closes its own DynamoDB
 resource context from that session; there is no client for the caller to close through the batcher.
-Use the <a href="https://github.com/hussein-awala/async-batcher/blob/c91e6cf49b6deeacdaeec8b9dea3186cca5f8f75/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
+Use the <a href="https://github.com/hussein-awala/async-batcher/blob/45aead33543ad9bb75981c6cc2faad5e6291cc49/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
 <p>Unprocessed keys/items are retried up to <code>max_retries</code> times after the first request (default 5;
 0 disables retries). Backoff starts at 0.1 seconds and caps at 5 seconds. Exhaustion raises
 <code>DynamoDBRetryError</code>, available from <code>async_batcher.aws.dynamodb.exceptions</code>, for the whole
