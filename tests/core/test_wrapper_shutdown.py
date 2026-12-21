@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import asyncio
+import inspect
+
+import pytest
+from async_batcher import AsyncBatcher, CoalescingBatcher, GroupedBatcher
+
+from tests.core_helpers import GatedBatcher
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("refused", ["_drain", "_stop_groups", "_close_group", "stop"])
+async def test_refused_cleanup_closes_coroutine_and_allows_retry(harness, refused):
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    rejected = []
+
+    def factory(loop, coroutine, **kwargs):
+        if coroutine.__name__ == refused:
+            rejected.append(coroutine)
+            raise RuntimeError("cleanup refused")
+        return asyncio.Task(coroutine, loop=loop, **kwargs)
+
+    def child(key):
+        return AsyncBatcher.from_callable(lambda items: items, max_batch_size=1)
+
+    grouped = GroupedBatcher(child, group_key=str)
+    joined = CoalescingBatcher(harness.create(), key=str)
+    assert await grouped.process(1) == 1
+    try:
+        loop.set_task_factory(factory)
+        with pytest.raises(RuntimeError, match="cleanup refused"):
+            if refused == "_drain":
+                await joined.aclose()
+            else:
+                await grouped.stop(force=refused == "stop")
+        assert len(rejected) == 1
+        assert inspect.getcoroutinestate(rejected[0]) == inspect.CORO_CLOSED
+    finally:
+        loop.set_task_factory(previous)
+        for coroutine in rejected:
+            coroutine.close()
+        await grouped.stop()
+        await joined.aclose()
+    assert grouped.group_count == 0
+
+
+@pytest.mark.asyncio
+async def test_cancelled_drain_before_first_step_can_be_retried(harness):
+    loop = asyncio.get_running_loop()
+    previous = loop.get_task_factory()
+    child = harness.create(GatedBatcher, max_batch_size=1)
+    joined = CoalescingBatcher(child, key=str)
+    request = harness.spawn(joined.process(1))
+
+    def factory(loop, coroutine, **kwargs):
+        task = asyncio.Task(coroutine, loop=loop, **kwargs)
+        if coroutine.__name__ == "_drain":
+            task.cancel()
+        return task
+
+    try:
+        await asyncio.wait_for(child.started.get(), 1)
+        loop.set_task_factory(factory)
+        with pytest.raises(asyncio.CancelledError):
+            await joined.aclose()
+        assert not request.done()
+    finally:
+        loop.set_task_factory(previous)
+        child.release.set()
+    await asyncio.wait_for(joined.aclose(), 1)
+    assert await request == 2
+    assert joined.in_flight_keys == 0

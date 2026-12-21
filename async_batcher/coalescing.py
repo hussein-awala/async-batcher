@@ -5,6 +5,7 @@ import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
+from async_batcher._tasks import start_task
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import QueueFullException
 
@@ -130,11 +131,9 @@ class CoalescingBatcher(Generic[K, T, S]):
                         if self._requests.get(key) is request:
                             del self._requests[key]
 
-                coroutine = submit()
                 try:
-                    task = asyncio.create_task(coroutine)
+                    task = start_task(submit())
                 except BaseException:
-                    coroutine.close()
                     del self._requests[key]
                     request.future.cancel()
                     raise
@@ -162,8 +161,8 @@ class CoalescingBatcher(Generic[K, T, S]):
         ):
             raise RuntimeError("aclose() cannot be awaited from a coalesced processor")
         self._closed = True
-        if self._shutdown is None:
-            self._shutdown = asyncio.create_task(self._drain())
+        if self._shutdown is None or self._shutdown.cancelled():
+            self._shutdown = start_task(self._drain())
         await asyncio.shield(self._shutdown)
 
     async def __aenter__(self) -> Self:
