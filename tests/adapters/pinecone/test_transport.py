@@ -50,7 +50,8 @@ async def pinecone_server(upsert_gate):
                     received, release = upsert_gate
                     received.set()
                     await release.wait()
-                status, response = "200 OK", {"upsertedCount": len(payload["vectors"])}
+                count = 1 if "partial" in identifiers else len(payload["vectors"])
+                status, response = "200 OK", {"upsertedCount": count}
             elif "mismatched" in identifiers:
                 status, response = "200 OK", {"vectors": {"mismatched": {"id": "other", "values": [1.0]}}}
             elif url.path == "/vectors/fetch":
@@ -216,3 +217,26 @@ async def test_cancellation_after_upsert_submission_preserves_peer_and_index(pin
 
     assert [request[1] for request in requests] == ["/vectors/upsert", "/vectors/delete"]
     assert [vector["id"] for vector in requests[0][3]["vectors"]] == ["held", "peer"]
+
+
+@pytest.mark.asyncio
+async def test_partial_upsert_count_fails_all_callers_without_replaying_writes(pinecone_server):
+    host, requests = pinecone_server
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=2) as index:
+        async with AsyncPineconeUpsertBatcher(index=index, max_batch_size=2, max_queue_time=1) as batcher:
+
+            async def submit(*ids):
+                return await asyncio.gather(
+                    *(batcher.process(sdk.Vector(id=identifier, values=[1.0])) for identifier in ids),
+                    return_exceptions=True,
+                )
+
+            async with asyncio.timeout(10):
+                results = await submit("partial", "peer")
+                assert all(isinstance(error, RuntimeError) and "1 of 2" in str(error) for error in results)
+                assert await submit("next", "last") == [None, None]
+
+    assert [[v["id"] for v in request[3]["vectors"]] for request in requests] == [
+        ["partial", "peer"],
+        ["next", "last"],
+    ]
