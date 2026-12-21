@@ -460,3 +460,22 @@ async def test_short_response_cannot_be_routed_by_position(stream, monkeypatch):
     assert len(results) == 3
     assert all(isinstance(error, ValueError) for error in results)
     call.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "service, batcher_type, target",
+    [
+        ("kinesis", AsyncKinesisBatcher, {"stream_name": "events"}),
+        ("firehose", AsyncFirehoseBatcher, {"delivery_stream_name": "events"}),
+    ],
+)
+def test_blocking_boto3_client_is_rejected_before_it_can_submit_records(service, batcher_type, target):
+    boto3 = pytest.importorskip("boto3")
+    client = boto3.Session().client(
+        service, region_name="us-east-1", aws_access_key_id="test", aws_secret_access_key="test"
+    )
+    try:
+        with pytest.raises(TypeError, match="asynchronous"):
+            batcher_type(client, **target)
+    finally:
+        client.close()
