@@ -78,8 +78,9 @@ appropriate for such a response; this refusal does not install a permanent accou
 The `Throttled` message omits provider payloads, but its header attribute and caller-owned client
 exceptions still need your logging policy.
 
-`total_timeout` covers pacing, retries, backoff, and the async operation together. It relies on
-cooperative cancellation and is not a hard process deadline. Client-native I/O timeouts remain useful.
+`total_timeout` covers pacing, retries, backoff, and the async operation together. The pacer checks
+the remaining budget before reserving each slot so a late wakeup cannot start another attempt.
+Operations already in progress rely on cooperative cancellation. Client-native I/O timeouts remain useful.
 Cancelling during backoff sends no new attempt; cancelling after a provider call starts does not undo
 its work. `attempts`, `retry_attempts`, and `throttled_responses` count actual entered attempts across
 this policy instance, not map results, all SDK-internal requests, or charged tokens.
