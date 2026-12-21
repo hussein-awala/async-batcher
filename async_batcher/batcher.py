@@ -651,7 +651,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 if q_item.future.done():
                     continue
                 if isinstance(result, asyncio.CancelledError):
-                    q_item.future.cancel(str(result) if result.args else None)
+                    try:
+                        reason = str(result) if result.args else None
+                    except Exception:
+                        # User-provided reasons may fail to stringify. The
+                        # cancellation still belongs only to this request.
+                        reason = None
+                    q_item.future.cancel(reason)
                 elif isinstance(result, StopIteration):
                     error = RuntimeError("process_batch returned StopIteration")
                     error.__cause__ = result

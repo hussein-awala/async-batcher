@@ -47,3 +47,24 @@ async def test_synchronous_per_item_cancellation_preserves_reason_and_peer_resul
     assert await asyncio.wait_for(peer, timeout=1) == 4
     await batcher.stop()
     assert not batcher._pending_futures
+
+
+@pytest.mark.asyncio
+async def test_unprintable_cancellation_reason_does_not_fail_batch_peers(harness):
+    class ExpiredReason:
+        def __str__(self):
+            raise ReferenceError("reason no longer available")
+
+    class Processor(AsyncBatcher):
+        async def process_batch(self, batch):
+            return [asyncio.CancelledError(ExpiredReason()) if item == 2 else item for item in batch]
+
+    batcher = harness.create(Processor, max_batch_size=3, max_queue_time=0)
+    requests = harness.submit(batcher, 1, 2, 3)
+    first, cancelled, last = await asyncio.wait_for(asyncio.gather(*requests, return_exceptions=True), 1)
+    assert first == 1
+    assert isinstance(cancelled, asyncio.CancelledError)
+    assert last == 3
+    assert batcher.stats().cancelled == 1
+    assert batcher.stats().failed == 0
+    assert await asyncio.wait_for(batcher.process(4), 1) == 4
