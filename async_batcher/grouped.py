@@ -135,6 +135,9 @@ class GroupedBatcher(Generic[K, T, S]):
             return
         group.pending.remove(task)
         self._pending_items -= 1
+        self._schedule_idle_close(group)
+
+    def _schedule_idle_close(self, group: _Group[K, T, S]) -> None:
         if not group.pending and not group.closing and not self._closed:
             group.idle_since = self._loop.time()
             group.timer = self._loop.call_later(self.idle_timeout, self._begin_close, group)
@@ -249,7 +252,13 @@ class GroupedBatcher(Generic[K, T, S]):
                     # Release capacity before other ready producers run.
                     self._request_done(group, asyncio.current_task())
 
-            task = start_task(submit())
+            try:
+                task = start_task(submit())
+            except BaseException:
+                # Selection cancelled any idle timer. No child completion
+                # callback will rearm it when task creation fails.
+                self._schedule_idle_close(group)
+                raise
             group.pending.add(task)
             task.add_done_callback(lambda completed: self._request_done(group, completed))
         except BaseException:
