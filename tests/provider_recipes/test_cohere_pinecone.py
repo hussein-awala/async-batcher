@@ -69,10 +69,9 @@ async def providers():
                     if any(vector["id"] == "reject" for vector in payload["vectors"]):
                         status, response = "400 Bad Request", {"code": 3, "message": "local rejection"}
                     else:
-                        state["stored"].update(
-                            {vector["id"]: vector["values"] for vector in payload["vectors"]}
-                        )
-                        response = {"upsertedCount": len(payload["vectors"])}
+                        accepted = payload["vectors"][: state.get("write_limit")]
+                        state["stored"].update({vector["id"]: vector["values"] for vector in accepted})
+                        response = {"upsertedCount": len(accepted)}
                 else:
                     raise AssertionError(f"Unexpected provider request: {path}")
                 encoded = response if isinstance(response, bytes) else json.dumps(response).encode()
