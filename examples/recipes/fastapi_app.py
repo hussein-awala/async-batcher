@@ -104,7 +104,6 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app):
         writer = SQLiteWriter(database)
-        await asyncio.to_thread(writer.initialize)
         prediction_measurements = BatchMeasurements()
         document_measurements = BatchMeasurements()
         predictions = AsyncBatcher.from_callable(
@@ -127,6 +126,7 @@ def create_app(
             item_cost=lambda document: len(document.id.encode()) + len(document.text.encode()),
             on_batch=document_measurements.observe,
         )
+        await asyncio.to_thread(writer.initialize)
         prediction_intake, document_intake = Intake(predictions), Intake(documents)
         services = Services(
             predictions,
