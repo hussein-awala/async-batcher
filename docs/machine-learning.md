@@ -41,8 +41,10 @@ asyncio.run(main())
 ```
 
 Inputs are combined with `numpy.asarray(batch)` along a new leading batch axis. Supply one dense
-sample with consistent shape, not an already batched array. Multiple-input, ragged, and custom
-input structures require a custom `process_batch` implementation.
+sample per request. When sample shapes differ and NumPy cannot stack them, every caller in
+that batch receives an error before prediction. The batcher can still process the next group
+of consistent samples. Pad variable-length samples to a common shape or implement a custom
+`process_batch` for ragged, multiple-input or other custom structures.
 
 Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
 retain their nested structure for each caller. In the source checkout, a named tuple also
