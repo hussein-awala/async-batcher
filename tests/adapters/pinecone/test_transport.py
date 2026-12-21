@@ -261,3 +261,36 @@ async def test_fetch_and_delete_preserve_literal_ids_and_namespace_in_sdk_reques
     assert len(requests) == 2
     assert requests[0][2] == {"ids": ids, "namespace": [namespace]}
     assert requests[1][3] == {"ids": ids, "namespace": namespace}
+
+
+@pytest.mark.asyncio
+async def test_concurrent_upsert_failure_does_not_cancel_an_earlier_dispatch(pinecone_server, upsert_gate):
+    host, requests = pinecone_server
+    received, release = upsert_gate
+    async with sdk.AsyncIndex(host=host, api_key="local-test-key", timeout=10) as index:
+        batcher = AsyncPineconeUpsertBatcher(index=index, concurrency=2, max_batch_size=2, max_queue_time=1)
+
+        def submit(*ids):
+            return asyncio.gather(
+                *(batcher.process(sdk.Vector(id=identifier, values=[1.0])) for identifier in ids),
+                return_exceptions=True,
+            )
+
+        first = submit("held", "first-peer")
+        try:
+            async with asyncio.timeout(10):
+                await received.wait()
+                errors = await submit("rejected", "second-peer")
+                assert all(isinstance(error, sdk.ApiError) and error.status_code == 400 for error in errors)
+                assert not first.done()
+                release.set()
+                assert await first == [None, None]
+        finally:
+            release.set()
+            await batcher.stop(force=True, timeout=5)
+            await asyncio.gather(first, return_exceptions=True)
+
+    assert [[v["id"] for v in request[3]["vectors"]] for request in requests] == [
+        ["held", "first-peer"],
+        ["rejected", "second-peer"],
+    ]
