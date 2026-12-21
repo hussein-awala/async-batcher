@@ -28,9 +28,10 @@ curl --fail-with-body http://127.0.0.1:8000/metrics
 ```
 
 `/predict` returns `{"score":2.3}` for this input. `/documents` returns HTTP 201 and the stored ID.
-The same ID updates its previous value. Each write batch has its own transaction; several HTTP
-requests are not one global transaction. The database path persists across restarts; choose a new
-path when you need an empty demo database.
+The same ID updates its previous value. Each write batch has its own transaction. If SQLite skips
+any upsert, that transaction rolls back and all waiting requests in the batch receive HTTP 500.
+Earlier batches stay committed. The database path persists across restarts. Choose a new path when
+you need an empty demo database.
 
 Predictions require three finite JSON numbers between -1,000,000 and 1,000,000. Strings and
 booleans are rejected. Document IDs must contain 1–128 characters without NUL. Text may contain

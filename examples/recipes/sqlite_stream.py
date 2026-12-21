@@ -40,11 +40,13 @@ class SQLiteWriter:
         # A connection is never shared across threads. Each bulk call commits or
         # rolls back as a unit; earlier completed batches remain committed.
         with closing(sqlite3.connect(self.database)) as connection, connection:
-            connection.executemany(
+            cursor = connection.executemany(
                 "INSERT INTO documents (id, text) VALUES (?, ?) "
                 "ON CONFLICT(id) DO UPDATE SET text = excluded.text",
                 [(document.id, document.text) for document in documents],
             )
+            if cursor.rowcount != len(documents):
+                raise sqlite3.IntegrityError("SQLite skipped a document upsert")
         return [document.id for document in documents]
 
 
