@@ -30,8 +30,10 @@ The first input for an in-flight key is submitted. Joiners receive the same resu
 ordinary exception; inputs/results are not copied. Choose a synchronous, hashable key containing
 all relevant request options, destination and authorization context. In the source checkout,
 async generator functions are rejected as keys because each call would create a different
-generator object. Invalid awaitable keys are rejected. Native coroutines are closed; borrowed Futures/Tasks are
-left alive and their late failures observed. Custom awaitables remain callback-owned and are
+generator object. Invalid awaitable keys are rejected. The source checkout closes unused
+native coroutines. Coroutines scheduled on the current loop or already suspended stay
+with their owner. Borrowed futures and tasks
+are left alive and their late failures observed. Custom awaitables remain callback-owned and are
 never driven by this wrapper. Sharing a key is an explicit
 claim that the requests may share one execution. This wrapper is not an authorization boundary,
 and it should not deduplicate writes that must each execute independently. Do not await a request

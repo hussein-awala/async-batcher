@@ -105,6 +105,37 @@ async def test_scheduled_coroutine_returned_as_collection_stays_with_its_task(ha
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["cost", "observer", "late_callable"])
+async def test_callback_cannot_close_a_scheduled_coroutine_before_its_first_step(harness, source):
+    owner = None
+
+    async def compute():
+        return [2]
+
+    def callback(_):
+        nonlocal owner
+        owner = harness.spawn(compute())
+        return owner.get_coro()
+
+    if source == "cost":
+        batcher = harness.create(max_batch_cost=5, item_cost=callback)
+        with pytest.raises(ValueError, match="item_cost"):
+            await batcher.process(1)
+    elif source == "observer":
+        batcher = harness.create(max_batch_size=1, on_batch=callback)
+        assert await batcher.process(1) == 2
+        await batcher.flush()
+    else:
+        from async_batcher.callable import _discard_late_result
+
+        future = asyncio.get_running_loop().create_future()
+        future.set_result(callback(None))
+        _discard_late_result(future)
+
+    assert await owner == [2]
+
+
+@pytest.mark.asyncio
 async def test_unawaited_coroutine_returned_as_collection_is_closed_without_execution(harness):
     started = False
 
@@ -125,7 +156,8 @@ async def test_unawaited_coroutine_returned_as_collection_is_closed_without_exec
 
 
 @pytest.mark.asyncio
-async def test_borrowed_suspended_coroutine_is_rejected_without_interrupting_owner(harness):
+@pytest.mark.parametrize("source", ["collection", "cost", "observer", "late_callable"])
+async def test_borrowed_suspended_coroutine_is_rejected_without_interrupting_owner(harness, source):
     started = asyncio.Event()
     release = asyncio.Event()
 
@@ -138,8 +170,23 @@ async def test_borrowed_suspended_coroutine_is_rejected_without_interrupting_own
     owner = harness.spawn(result)
     try:
         await asyncio.wait_for(started.wait(), 1)
-        outcomes = await collect_results(harness, result)
-        assert all(isinstance(outcome, TypeError) for outcome in outcomes)
+        if source == "collection":
+            outcomes = await collect_results(harness, result)
+            assert all(isinstance(outcome, TypeError) for outcome in outcomes)
+        elif source == "cost":
+            batcher = harness.create(max_batch_cost=5, item_cost=lambda _: result)
+            with pytest.raises(ValueError, match="item_cost"):
+                await batcher.process(1)
+        elif source == "observer":
+            batcher = harness.create(max_batch_size=1, on_batch=lambda _: result)
+            assert await batcher.process(1) == 2
+            await batcher.flush()
+        else:
+            from async_batcher.callable import _discard_late_result
+
+            future = asyncio.get_running_loop().create_future()
+            future.set_result(result)
+            _discard_late_result(future)
     finally:
         release.set()
     assert await asyncio.wait_for(owner, 1) == [2, 4]
