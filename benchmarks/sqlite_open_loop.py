@@ -12,6 +12,7 @@ import sqlite3
 import statistics
 import tempfile
 import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -237,6 +238,10 @@ def summarize(records, duration, finished, calls, peak, lag):
     if len(accepted) + len(rejected) != len(records):
         raise RuntimeError("a benchmark request did not settle successfully")
 
+    by_key = defaultdict(list)
+    for record in records:
+        by_key[record["key"]].append(record)
+
     def metrics(rows):
         completed = [row for row in rows if row["status"] == "completed"]
         return {
@@ -259,10 +264,7 @@ def summarize(records, duration, finished, calls, peak, lag):
         "event_loop_lag_ms": percentiles(lag),
         "batch_sizes": percentiles([call["size"] for call in calls]),
         "transaction_count": len(calls),
-        "per_key": {
-            str(key): metrics([row for row in records if row["key"] == key])
-            for key in sorted({row["key"] for row in records})
-        },
+        "per_key": {str(key): metrics(by_key[key]) for key in sorted(by_key)},
     }
 
 

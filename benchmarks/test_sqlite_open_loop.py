@@ -43,6 +43,27 @@ class ScheduleTests(unittest.TestCase):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 replace(Config(), **values).validate()
 
+    def test_per_key_summary_does_not_rescan_records_for_every_key(self):
+        class Records(list):
+            passes = 0
+
+            def __iter__(self):
+                self.passes += 1
+                return super().__iter__()
+
+        def summary(keys):
+            records = Records(
+                {"key": key, "status": "rejected", "launched": 0, "scheduled": 0} for key in keys
+            )
+            result = summarize(records, 1, 1, [], 0, [])
+            return result["per_key"], records.passes
+
+        _, one_key = summary([0] * 100)
+        groups, many_keys = summary(reversed(range(100)))
+        self.assertEqual(list(groups), [str(key) for key in range(100)])
+        self.assertEqual(groups["87"]["rejected"], 1)
+        self.assertEqual(one_key, many_keys)
+
     def test_summary_includes_scheduled_delay_rejection_and_drain(self):
         records = [
             {
