@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="cfc758c7b1e15ca03e0008ba14785581c0c72003">
+    <meta name="documentation-source" content="bb05b1763229e37c645a975acc7c3c849563faa6">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/cfc758c7b1e15ca03e0008ba14785581c0c72003"><code>cfc758c7b1e1</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/bb05b1763229e37c645a975acc7c3c849563faa6"><code>bb05b1763229</code></a>.
   
 
           </div>
@@ -2015,7 +2015,7 @@
 
 
 <h1 id="import-valid-records-and-retain-explicit-rejections">Import valid records and retain explicit rejections<a class="headerlink" href="#import-valid-records-and-retain-explicit-rejections" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/cfc758c7b1e15ca03e0008ba14785581c0c72003/examples/recipes/rejected_import.py">rejected-record recipe</a> imports an immutable JSONL file
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/bb05b1763229e37c645a975acc7c3c849563faa6/examples/recipes/rejected_import.py">rejected-record recipe</a> imports an immutable JSONL file
 into SQLite, while recording invalid input as source locations and fixed reason codes. The original
 <a href="../cookbook/">streaming</a> and <a href="../resumable-import/">resumable</a> importers remain fail-fast.</p>
 <p>The example lives in the repository, outside the installed package. From the matching
@@ -2046,7 +2046,9 @@ The initial SHA-256 scan uses one-MiB chunks. These bounds exclude SQLite's own 
 object overhead; use application-specific sizes before increasing them.</p>
 <p>Each transaction atomically stores its audit rows and valid document upserts. Duplicate IDs within
 one run overwrite earlier values in source order. The output counts input records, not unique IDs.
-A database failure rolls back its entire batch while earlier transactions remain committed.</p>
+The importer checks that SQLite registered the run and wrote each audit record and document.
+If a trigger skips a write, the affected transaction rolls back and the import stops. Earlier
+transactions remain committed.</p>
 <p>Inspect rejections with an application-owned SQLite client:</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">source_path</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">sha256</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="k">start</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="k">end</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">rejection</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">rejected_import_rows</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">rejected_import_runs</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">run_id</span><span class="p">)</span>
