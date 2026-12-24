@@ -1,6 +1,6 @@
 # Public type contracts
 
-Async Batcher 0.3.0 includes a [PEP 561 marker](https://typing.python.org/en/latest/spec/distributing.html)
+Async Batcher 0.3.1 includes a [PEP 561 marker](https://typing.python.org/en/latest/spec/distributing.html)
 in its wheel and source distribution. Type checkers can read the library's inline annotations
 after a normal [package installation](installation.md). Use the version selector to match
 these contracts to your installed release.

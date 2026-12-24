@@ -1,6 +1,6 @@
 # Installation
 
-These instructions target Async Batcher **0.3.0**, which requires **Python 3.11 or newer**.
+These instructions target Async Batcher **0.3.1**, which requires **Python 3.11 or newer**.
 Check the shared [release notes](https://hussein.awala.fr/async-batcher/release-notes/)
 for publication status. The documentation banner identifies release, prerelease, and
 development pages; use the version matching your package.
@@ -10,21 +10,21 @@ development pages; use the version matching your package.
 In your application's virtual environment:
 
 ```bash
-python -m pip install 'async-batcher==0.3.0'
+python -m pip install 'async-batcher==0.3.1'
 ```
 
 With a uv-managed application:
 
 ```bash
-uv add 'async-batcher==0.3.0'
+uv add 'async-batcher==0.3.1'
 ```
 
 The core has no runtime dependencies. Run Python examples with `python demo.py`,
 or `uv run python demo.py` in a uv-managed application. You do not need to clone
 this repository to use the core API or adapters. See [your first batch](index.md#your-first-batch).
 
-For an upgrade, read [migration from 0.2.2](migration.md), keep the extras your
-application needs, and test its configuration, shutdown, and backend error handling.
+Before upgrading, read [the migration guide](migration.md) and keep the extras your
+application needs. Test configuration, shutdown, and backend error handling.
 
 ## Optional adapters
 
@@ -32,9 +32,9 @@ Install only the clients you need; importing the core does not import optional S
 For example:
 
 ```bash
-python -m pip install 'async-batcher[aws]==0.3.0'
+python -m pip install 'async-batcher[aws]==0.3.1'
 # Or in a uv-managed application:
-uv add 'async-batcher[aws]==0.3.0'
+uv add 'async-batcher[aws]==0.3.1'
 ```
 
 | Extra | Operations and requirements |
@@ -48,7 +48,7 @@ uv add 'async-batcher[aws]==0.3.0'
 | `keras` | [Keras inference](machine-learning.md#keras); install a compatible backend separately |
 | `sklearn` | [scikit-learn inference](machine-learning.md#scikit-learn) with a fitted estimator |
 
-Combine extras when needed, for example `'async-batcher[aws,kafka]==0.3.0'`.
+Combine extras when needed, for example `'async-batcher[aws,kafka]==0.3.1'`.
 Each guide specifies resource ownership, response mapping, and failure behavior.
 The repository's test and example dependency groups are contributor tools, not package extras.
 
@@ -61,13 +61,13 @@ To run them, obtain the source matching the docs, then use its locked environmen
 ```bash
 git clone https://github.com/hussein-awala/async-batcher.git
 cd async-batcher
-git checkout --detach 0.3.0
+git checkout --detach 0.3.1
 uv sync --locked --no-default-groups --python 3.12
 ```
 
 Published documentation pins this checkout command to its exact source commit.
 When reading the Markdown directly on GitHub, choose the published tag or a reviewed
-commit. The `0.3.0` tag becomes available when that release is published. A development
+commit. The `0.3.1` tag becomes available when that release is published. A development
 preview can use the source commit linked in its banner before the tag exists.
 
 Run a recipe from the repository root, for example:

@@ -1,6 +1,6 @@
 # Batch an existing function
 
-These APIs require Async Batcher 0.3.0; see [installation](installation.md).
+This guide covers Async Batcher 0.3.1. See [installation](installation.md).
 `AsyncBatcher.from_callable()` accepts a bulk function and all normal batcher options.
 There is no need to subclass when you already have a function that processes a list.
 
@@ -36,7 +36,7 @@ A fresh coroutine returned after cancellation is closed without being executed.
 A custom awaitable can provide a synchronous `close()` method for this cleanup.
 Other custom awaitables and already-running tasks remain processor-owned after
 cancellation: the wrapper does not invoke `__await__` or cancel borrowed tasks.
-In the source checkout, forced shutdown also leaves an existing `asyncio.Future`
+Forced shutdown also leaves an existing `asyncio.Future`
 or task returned by a regular function running if the wrapper already started
 waiting for it. The wrapper observes late failures so the event loop does not
 report an unretrieved exception. Its owner can still await the original result

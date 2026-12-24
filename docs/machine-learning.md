@@ -1,6 +1,6 @@
 # Prediction adapters
 
-These examples require Async Batcher 0.3.0; see [installation](installation.md). The adapters accept the
+These examples target Async Batcher 0.3.1. See [installation](installation.md). The adapters accept the
 [core limits and executor options](api.md). Submit one sample per `process()` call. Both
 invoke synchronous `model.predict` in an executor and return the corresponding prediction.
 The model remains caller-owned. Keep the default `concurrency=1` unless your model and backend
@@ -12,7 +12,7 @@ The `keras` extra requires Keras 3.15.1 or newer and a separately installed back
 This example uses JAX; install and select it before importing Keras:
 
 ```bash
-python -m pip install 'async-batcher[keras]==0.3.0' jax
+python -m pip install 'async-batcher[keras]==0.3.1' jax
 export KERAS_BACKEND=jax
 ```
 
@@ -46,13 +46,13 @@ that batch receives an error before prediction. The batcher can still process th
 of consistent samples. Pad variable-length samples to a common shape or implement a custom
 `process_batch` for ragged, multiple-input or other custom structures.
 
-Keras `predict` runs synchronously in an executor. In the source checkout, an async
+Keras `predict` runs synchronously in an executor. An async
 `predict` method fails the batch with `ValueError` before the adapter calls it.
 If a synchronous wrapper returns a coroutine, the adapter rejects the result and leaves
 cleanup to its owner. A task may already be scheduled to run that coroutine.
 
 Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
-retain their nested structure for each caller. In the source checkout, a named tuple also
+retain their nested structure for each caller. A named tuple also
 keeps its field names, so callers can access prediction heads by name. Every tensor leaf
 must have one row per input. A malformed output fails the entire batch.
 
@@ -67,7 +67,7 @@ Runnable application examples: [FastAPI](../examples/keras/README.md) and
 
 ## scikit-learn
 
-Install `python -m pip install 'async-batcher[sklearn]==0.3.0'`.
+Install `python -m pip install 'async-batcher[sklearn]==0.3.1'`.
 Supply a fitted estimator with a `predict` method:
 
 ```python
@@ -91,16 +91,16 @@ async def main():
 asyncio.run(main())
 ```
 
-Dense feature rows are passed as a batch. In the source checkout, a direct `process_batch`
+Dense feature rows are passed as a batch. A direct `process_batch`
 call checks a dense NumPy batch by row count. A single zero-valued sample still produces
 a prediction, while zero rows skip the estimator.
 If any input is a SciPy sparse vector or single-row
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
-into that batch. The source checkout treats dense tuples such as `(1, 2)` as feature values
+into that batch. The adapter treats dense tuples such as `(1, 2)` as feature values
 even in a sparse batch. Each input must represent exactly one sample. Sparse predictions remain CSR
 rows with shape `(1, n_outputs)`; dense predictions follow the estimator's per-sample output shape.
-Missing `predict`, invalid shapes, and prediction errors fail the batch. In the source checkout,
-a bare `None` from `predict` also fails the batch. Individual predictions can still be `None`.
+Missing `predict`, invalid shapes, and prediction errors fail the batch.
+A bare `None` from `predict` also fails the batch. Individual predictions can still be `None`.
 Finish training and model changes before submitting predictions.
 
 Both prediction wrappers forward additional [core options](api.md), including

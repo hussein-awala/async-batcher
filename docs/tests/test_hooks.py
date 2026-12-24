@@ -104,11 +104,19 @@ class RepositoryLinkTests(unittest.TestCase):
             markdown_extensions=["fenced_code"],
         )
         page = SimpleNamespace(file=SimpleNamespace(src_uri="installation.md"))
-        source = "git checkout --detach 0.3.0\n"
-        self.assertEqual(
-            HOOKS.on_page_markdown(source, page=page, config=config),
-            "git checkout --detach " + "a" * 40 + "\n",
-        )
+        for tag in ("0.3.1", "1.2.34", "1.2.34rc1"):
+            source = f"git checkout --detach {tag}\n"
+            with self.subTest(tag=tag):
+                self.assertEqual(
+                    HOOKS.on_page_markdown(source, page=page, config=config),
+                    "git checkout --detach " + "a" * 40 + "\n",
+                )
+        for other in ("git checkout --detach main", "git checkout --detach 0.3.1 -- README.md"):
+            self.assertEqual(HOOKS.on_page_markdown(other, page=page, config=config), other)
+        source = "git checkout --detach 0.3.1\n"
+        config.extra["documentation"]["source_sha"] = ""
+        self.assertEqual(HOOKS.on_page_markdown(source, page=page, config=config), source)
+        config.extra["documentation"]["source_sha"] = "a" * 40
         page.file.src_uri = "nested/guide.md"
         self.assertEqual(HOOKS.on_page_markdown(source, page=page, config=config), source)
         extensions = [x for x in config.markdown_extensions if isinstance(x, HOOKS.RepositoryLinksExtension)]

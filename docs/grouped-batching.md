@@ -40,7 +40,7 @@ callbacks must be synchronous and quick. Reusing a child across keys is rejected
 Groups isolate batches, not credentials or authorization; choose keys that fully
 capture compatibility requirements.
 
-In the source checkout, returning a future or task from a synchronous key, factory or
+Returning a future or task from a synchronous key, factory or
 item-cost callback rejects the submission. The batcher observes a late failure without
 cancelling the future or preventing its owner from awaiting it. That internal
 observer uses an empty context so a pending future does not retain the rejected
@@ -51,7 +51,7 @@ an async generator is also rejected. The generator remains owned by the caller.
 
 `max_groups` is a positive integer (default 128). It counts children that are
 processing, idle, or still shutting down. When the cap is reached, the least
-recently idle group is stopped before its slot is reused. The source checkout
+recently idle group is stopped before its slot is reused. The manager
 tracks the order in which children became idle even when several completions
 share a clock reading. If every group has
 outstanding work, `process()` raises `GroupLimitError`; it does not queue an
@@ -62,7 +62,7 @@ starts cleanup as soon as a group becomes idle. Idle groups are automatically
 stopped and removed. A new request for a group currently closing waits for that
 cleanup before creating a replacement. Cancellation of that wait leaves cleanup
 running. `group_count` includes children still closing. If the event loop refuses to
-schedule idle cleanup, the source checkout keeps the group for a later retry and
+schedule idle cleanup, the manager keeps the group for a later retry and
 logs the failure according to the manager's `log_exceptions` setting.
 
 Batch size, queue size, and concurrency are configured by the factory **per
@@ -78,8 +78,8 @@ direct `AsyncBatcher.process()` caller, which cancels its result future.
 
 `await grouped.stop()` permanently closes the manager, rejects new submissions,
 and drains all children. A custom child shutdown failure leaves its group tracked
-and keeps its capacity occupied. A later `stop()` can retry cleanup. In the source
-checkout, if the loop refuses to schedule one child's close, the manager drains
+and keeps its capacity occupied. A later `stop()` can retry cleanup.
+If the loop refuses to schedule one child's close, the manager drains
 the other children before reporting the scheduling error.
 `stop(force=True)` requests child cancellation and waits for cleanup.
 A later forced call can escalate an ongoing graceful stop. Timeouts
@@ -87,7 +87,7 @@ and cancellation of stop waiters leave shutdown running; await `stop()` again to
 join it. Running thread functions retain the core's cancellation limitations.
 
 If a child overrides `process()` to prepare an input asynchronously, a pending call
-can restart its dispatcher after the first child stop. The source checkout drains
+can restart its dispatcher after the first child stop. The manager drains
 that dispatcher before releasing the group, including when the submission
 finishes during the initial stop's own cleanup.
 
@@ -133,7 +133,7 @@ descendants cannot flush their own manager because that would wait for themselve
 ## Bounded grouped streams and child admission
 
 `grouped.process(item, wait_for_space=True, enqueue_timeout=0.5)` forwards those admission
-options to the selected child. In the source checkout the manager checks both arguments before
+options to the selected child. The manager checks both arguments before
 key lookup, so an invalid call cannot create a child or evict an idle one.
 The timeout covers that child's queue admission only, not group
 eviction or processing. By default a full child queue still raises `QueueFullException`. If all

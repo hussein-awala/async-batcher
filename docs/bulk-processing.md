@@ -39,7 +39,7 @@ results have not yet been yielded, including items waiting for queue space and c
 results waiting behind an earlier result. A slow first result or a paused consumer therefore
 cannot cause unbounded prefetching. Other users of the batcher have their own independent work.
 
-In the source checkout the feeder drops its references to delivered items and results
+The feeder drops its references to delivered items and results
 before waiting for the next source read. Callers retaining results or `MapOutcome`
 objects still own those references.
 
@@ -61,7 +61,7 @@ step as soon as it is observed, even if an earlier ordered result is still pendi
 omit successful results already buffered. A per-request `CancelledError` cancels iteration.
 Use `map_outcomes()` when ordinary item failures should be returned alongside successes.
 
-In the source checkout, a terminal request failure stops further source reads even while
+A terminal request failure stops further source reads even while
 the consumer is paused. A read already in progress may complete, but its item is discarded.
 Previously submitted work can still run.
 
@@ -71,7 +71,7 @@ map cancels and joins its own feeder/request tasks and closes the source iterato
 The source iterator belongs to that map operation; do not consume or close it concurrently.
 Source cleanup must cooperate with cancellation; a source that refuses to finish cleanup can
 delay closing the map.
-In the source checkout, cancellation while waiting for the next result or joining
+Cancellation while waiting for the next result or joining
 the map's tasks takes precedence over an ordinary exception from the iterator's final
 `close()` or `aclose()`. The cleanup error is chained to `CancelledError`.
 

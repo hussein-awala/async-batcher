@@ -1,11 +1,11 @@
 # Kafka producer batches
 
 
-Install the `kafka` extra for Async Batcher 0.3.0; see [installation](installation.md)
+Install the `kafka` extra for Async Batcher 0.3.1; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[kafka]==0.3.0'
+python -m pip install 'async-batcher[kafka]==0.3.1'
 ```
 Use `AsyncKafkaBatcher` with a caller-owned aiokafka producer.
 The adapter collects application requests into [native Kafka batches](https://aiokafka.readthedocs.io/en/stable/producer.html#direct-batch-control)
@@ -61,7 +61,7 @@ CreateTime uses the individual record's timestamp; LogAppendTime uses the broker
 Unknown offsets/timestamps remain unknown. With `acks=0`, the result is `None` and delivery is
 unconfirmed. Validation, serialization, enqueue, and broker failures affect their corresponding
 records; `asyncio.gather(..., return_exceptions=True)` lets callers inspect partial successes.
-In the source checkout, a serializer raising `asyncio.CancelledError` cancels its own record.
+A serializer raising `asyncio.CancelledError` cancels its own record.
 Other records in the same partition can still be sent. A partition worker that cannot
 start fails only its own records.
 The batcher still waits for the other partitions. The adapter does not retry whole

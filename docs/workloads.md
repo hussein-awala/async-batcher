@@ -40,7 +40,7 @@ Keep `max_pending` large enough for the intended batch if latency allows. Smalle
 work, but normally dispatch partial batches at the collection deadline. Queue and pending limits
 count items; they do not bound each item's size or all upstream HTTP handlers.
 
-In the source checkout, an idle dispatcher releases the previous batch's inputs and
+An idle dispatcher releases the previous batch's inputs and
 results after cleanup. Callers, processors, and context variables can still retain
 their own references. Avoid storing large payloads in long-lived contexts.
 

@@ -1,13 +1,13 @@
 # Kinesis and Firehose
 
-Install the `aws` extra for Async Batcher 0.3.0; see [installation](installation.md)
+Install the `aws` extra for Async Batcher 0.3.1; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[aws]==0.3.0'
+python -m pip install 'async-batcher[aws]==0.3.1'
 ```
 These adapters accept an asynchronous client from
-aioboto3 or aiobotocore. The source checkout rejects a synchronous boto3 client at
+aioboto3 or aiobotocore. Each adapter rejects a synchronous boto3 client at
 construction because a blocking call could send records before the await fails.
 You own the client and must keep it open until the batcher has stopped.
 One batcher targets one stream.
@@ -75,9 +75,8 @@ error codes, and cancellation behavior are unchanged. This follows AWS's
 [backoff and jitter guidance](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
 Only explicitly rejected records with retryable service error codes are retried.
 A response with both acknowledgement fields and an error code is ambiguous. The batcher
-reports a `ValueError` for that record without retrying it. In the source checkout,
-the same rule applies if an acknowledgement includes an `ErrorMessage` without an
-`ErrorCode`. When the response contains one entry per record, malformed entries leave neighboring
+reports a `ValueError` for that record without retrying it. The same rule applies if an
+acknowledgement includes an `ErrorMessage` without an `ErrorCode`. When the response contains one entry per record, malformed entries leave neighboring
 acknowledgements and retryable rejections intact. A response with the wrong number of
 entries fails all pending records in that request because their positions are uncertain.
 Successful records are never deliberately resent by the batcher. Exhausted or

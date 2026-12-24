@@ -1,12 +1,39 @@
-# Upgrade from 0.2.2 to 0.3.0
+# Upgrade to Async Batcher 0.3.1
 
-Async Batcher 0.3.0 adds public APIs and adapters while retaining the existing subclass
-interface and configuration defaults. Review the compatibility changes below before
-upgrading an application. The shared
-[release history](https://hussein.awala.fr/async-batcher/release-notes/) records publication
-status and release notes; use the version selector for the docs matching your installation.
+Check the [release history](https://hussein.awala.fr/async-batcher/release-notes/) for
+publication status. Python 3.11 or newer is required. Keep the extras your application uses.
 
-## What changes
+```bash
+python -m pip install --upgrade 'async-batcher==0.3.1'
+# For example, an AWS application:
+python -m pip install --upgrade 'async-batcher[aws]==0.3.1'
+```
+
+## From 0.3.0
+
+The public method signatures and configuration defaults are unchanged. Check these
+inputs before deploying the patch.
+
+- Pass a boolean for `force` and either `None` or a finite, nonnegative `timeout` to
+  [`stop()`](api.md#lifecycle). Invalid arguments now fail before shutdown starts.
+- Use synchronous [grouping](grouped-batching.md) and [coalescing](coalescing.md)
+  callbacks that return hashable keys. Async generators are rejected.
+- Use asynchronous clients for [MongoDB](databases.md#mongodb) and
+  [Kinesis and Firehose](aws-streams.md). The adapters reject synchronous SDK clients
+  before sending writes.
+- Supply [Kafka](kafka.md) timestamps as integer milliseconds from 0 through
+  `2**63 - 1`, or leave them as `None` for the producer to set.
+- The [Pinecone](pinecone.md) extra now permits SDK 11.x as well as 10.3 through
+  10.x. Check the resolved SDK version when refreshing your application lockfile.
+
+Adapters now reject more incomplete or inconsistent replies. A failed acknowledgement
+can still follow a successful external write. Check the backend before replaying writes.
+
+## From 0.2.2
+
+The 0.3 series adds public APIs and adapters while retaining the existing subclass
+interface and configuration defaults. Review the changes introduced in 0.3.0 below
+along with the patch guidance above.
 
 | Capability | 0.2.2 | 0.3.0 |
 | --- | --- | --- |
@@ -18,14 +45,6 @@ status and release notes; use the version selector for the docs matching your in
 | DynamoDB, Scylla, SQLAlchemy, Keras, scikit-learn extras | Older SDK requirements | Updated SDK requirements and corrected result/failure behavior |
 | Kafka, MongoDB, Pinecone, Kinesis/Firehose adapters | Not available | [Installation and adapters](installation.md#optional-adapters) |
 | Contributor environment | Poetry | uv with the committed `uv.lock` |
-
-Install the selected version, retaining the extras your application uses:
-
-```bash
-python -m pip install --upgrade 'async-batcher==0.3.0'
-# For example, an AWS application:
-python -m pip install --upgrade 'async-batcher[aws]==0.3.0'
-```
 
 The [installation guide](installation.md) covers application environments and optional clients.
 For an application staying on 0.2.2, pin `async-batcher==0.2.2` and use its

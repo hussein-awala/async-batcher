@@ -1,6 +1,6 @@
 # Two bounded starting configurations
 
-These examples use the repository recipes for Async Batcher 0.3.0. Set up the matching
+These examples use the repository recipes for Async Batcher 0.3.1. Set up the matching
 [recipe checkout](installation.md#run-the-repository-recipes); the `examples` modules are not part
 of the installed package.
 Choose the shape that matches who controls the producers. The numbers are demonstration limits;

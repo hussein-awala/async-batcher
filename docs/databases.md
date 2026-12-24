@@ -1,6 +1,6 @@
 # Database write adapters
 
-These examples require Async Batcher 0.3.0; see [installation](installation.md). All adapters accept the
+These examples target Async Batcher 0.3.1. See [installation](installation.md). All adapters accept the
 [core limits and lifecycle](api.md); stop them before closing database resources.
 
 ## SQLAlchemy
@@ -8,7 +8,7 @@ These examples require Async Batcher 0.3.0; see [installation](installation.md).
 Install the adapter and the SQLite async driver used by this example:
 
 ```bash
-python -m pip install 'async-batcher[sqlalchemy]==0.3.0' 'aiosqlite>=0.22.1,<0.23'
+python -m pip install 'async-batcher[sqlalchemy]==0.3.1' 'aiosqlite>=0.22.1,<0.23'
 ```
 
 SQLAlchemy 2.0.10 or newer is required. The extra installs SQLAlchemy; applications must also
@@ -17,14 +17,14 @@ The repository's `adapter-test` development group is only needed when running it
 
 `AsyncSqlalchemyWriteBatcher` takes a model, a caller-owned `AsyncEngine`, and `operation="insert"`
 or `"update"`. Each batch uses its own session and commits once all of its statements succeed.
-In the source checkout, each batcher serializes its transactions on a single-connection
+Each batcher serializes its transactions on a single-connection
 `StaticPool`, including in-memory SQLite. Avoid concurrent use of that connection by
 other batchers or application code.
 
 The rollback guarantee requires SQLAlchemy's default `pool_reset_on_return="rollback"`.
 Disabling it can leave failed SQLite writes visible to the next user of the connection.
 The adapter does not dispose the engine and does not join an application-owned transaction.
-In the source checkout, a deferred constraint error at commit rolls back the transaction
+A deferred constraint error at commit rolls back the transaction
 before the connection returns to the pool. Callers receive the error even when each
 `INSERT RETURNING` statement produced a row. Cancelling one caller after its insert has
 executed does not roll back the shared transaction. Its row can still commit alongside
@@ -75,7 +75,7 @@ Inserts accept a mapped ORM class or a Core `Table`. Adjacent inputs with differ
 are executed separately, preserving omitted-column defaults and input order. With `returning`,
 each caller receives a SQLAlchemy `Row`; without it, each receives `None`. Ordered INSERT
 RETURNING requires dialect support and can cause SQLAlchemy to issue individual statements.
-In the source checkout, direct `process_batch([])` calls return `[]` when returning columns
+Direct `process_batch([])` calls return `[]` when returning columns
 were configured at construction and `None` otherwise. Later edits to the caller's column
 list do not change this behavior.
 If a trigger skips an insert and fewer rows return than expected, the adapter raises
@@ -95,7 +95,7 @@ See SQLAlchemy's [bulk DML contracts](https://docs.sqlalchemy.org/en/20/orm/quer
 
 ## ScyllaDB
 
-Install `python -m pip install 'async-batcher[scylla]==0.3.0'`. Import from
+Install `python -m pip install 'async-batcher[scylla]==0.3.1'`. Import from
 `async_batcher.scylladb.update`; the underlying Scylla driver uses the `cassandra` module name.
 Configure your cqlengine model connection and keyspace before submitting requests.
 
@@ -120,7 +120,7 @@ async def insert_rows(model):
 `INSERT` requires `data`. Both `UPDATE` and `DELETE` require a nonempty `key`, and `UPDATE`
 also requires nonempty `data`. Successful requests return `None`.
 Invalid operation names or missing required values fail their individual requests while
-valid operations can still execute. The source checkout also checks that required arguments
+valid operations can still execute. The adapter also checks that required arguments
 are mappings with string field names before selecting a connection.
 If cqlengine raises a model validation error while building the query, the entire batch
 fails before submission, including statements already added to that query. Driver errors
@@ -137,9 +137,9 @@ See the driver's [batch semantics](https://python-driver.docs.scylladb.com/stabl
 
 ## MongoDB
 
-Install `python -m pip install 'async-batcher[mongodb]==0.3.0'` to use
+Install `python -m pip install 'async-batcher[mongodb]==0.3.1'` to use
 `AsyncMongoDbWriteBatcher` with **PyMongo 4.19+ and MongoDB Server 8.0+**. It uses PyMongo's
-native async client. The source checkout rejects a synchronous `MongoClient` at
+native async client. The adapter rejects a synchronous `MongoClient` at
 construction so a blocking write cannot run on the event loop before the await fails.
 Pass native `InsertOne`, `UpdateOne`, `UpdateMany`, `DeleteOne`, `DeleteMany`, or
 `ReplaceOne` operations with a `namespace` such as `"app.items"`. A batch can target
@@ -181,7 +181,7 @@ the original operation indexes. Subsequent batches can continue. Earlier success
 writes are not rolled back.
 
 Network and write-concern errors fail the whole batch because individual outcomes
-may be uncertain. In the source checkout, each result must be acknowledged and match
+may be uncertain. Each result must be acknowledged and match
 the original operation at its index. An empty result or a delete result for an insert
 fails the whole batch. The adapter adds no retries. PyMongo retains its own retry policy.
 Unacknowledged writes (`w=0`) are rejected. The client belongs to the caller and must

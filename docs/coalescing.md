@@ -28,11 +28,11 @@ asyncio.run(main())
 
 The first input for an in-flight key is submitted. Joiners receive the same result object or
 ordinary exception; inputs/results are not copied. Choose a synchronous, hashable key containing
-all relevant request options, destination and authorization context. In the source checkout,
-async generator functions are rejected as keys because each call would create a different
+all relevant request options, destination and authorization context.
+Async generator functions are rejected as keys because each call would create a different
 generator object. The wrapper also rejects an async generator returned by a regular
-function without iterating or closing it. Invalid awaitable keys are rejected. The source
-checkout closes unused native coroutines. Coroutines scheduled on the current loop or
+function without iterating or closing it. Invalid awaitable keys are rejected.
+The wrapper closes unused native coroutines. Coroutines scheduled on the current loop or
 already suspended stay with their owner. Borrowed futures and tasks are left alive
 and their late failures observed. Custom awaitables remain callback-owned and are
 never driven by this wrapper. Sharing a key is an explicit

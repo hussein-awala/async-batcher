@@ -74,7 +74,14 @@ def on_page_markdown(markdown: str, *, page: Page, config: MkDocsConfig, **kwarg
     if source_sha and not re.fullmatch(r"[0-9a-f]{40}", source_sha):
         raise ValueError("DOCS_SOURCE_SHA must be a full lowercase commit SHA")
     if source_sha and page.file.src_uri == "installation.md":
-        markdown = markdown.replace("git checkout --detach 0.3.0\n", f"git checkout --detach {source_sha}\n")
+        # Only pin the recipe checkout, leaving other git examples unchanged.
+        markdown = re.sub(
+            r"^git checkout --detach [0-9]+\.[0-9]+\.[0-9]+(?:(?:a|b|rc)[0-9]+)?$",
+            f"git checkout --detach {source_sha}",
+            markdown,
+            count=1,
+            flags=re.MULTILINE,
+        )
     extension = RepositoryLinksExtension(
         page=(docs_dir / page.file.src_uri).resolve(),
         docs_dir=docs_dir,
