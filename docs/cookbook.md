@@ -1,6 +1,6 @@
 # Streaming recipes
 
-These runnable examples accompany Async Batcher 0.3.0 and live in the repository, outside the
+These runnable examples accompany Async Batcher 0.3.1 and live in the repository, outside the
 installed package. They need only Python's standard library and the core package; no server,
 credentials, model download, or optional SDK is required. Set up the matching
 [recipe checkout](installation.md#run-the-repository-recipes) and run the commands from its root:

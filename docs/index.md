@@ -20,17 +20,17 @@ The [workload guide](workloads.md) explains when batching helps and how to choos
 
 ## Install
 
-These examples target **Async Batcher 0.3.0** and require Python 3.11 or newer.
+These examples target **Async Batcher 0.3.1** and require Python 3.11 or newer.
 The shared [release notes](https://hussein.awala.fr/async-batcher/release-notes/)
 show which versions are published. Install into your application's environment:
 
 ```bash
-python -m pip install 'async-batcher==0.3.0'
+python -m pip install 'async-batcher==0.3.1'
 ```
 
 The core needs no optional clients. Use [installation](installation.md) to select
-extras or add the package with uv, and read [migration from 0.2.2](migration.md)
-when upgrading. Repository recipes have their own [setup](installation.md#run-the-repository-recipes).
+extras or add the package with uv, and check [the upgrade guide](migration.md) for compatibility changes.
+Repository recipes have their own [setup](installation.md#run-the-repository-recipes).
 
 ## Your first batch
 

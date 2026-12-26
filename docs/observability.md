@@ -2,8 +2,8 @@
 
 The core exposes immutable `BatcherStats` and `BatchEvent` dataclasses. It does not depend on a
 monitoring client, collect item payloads, or start an exporter. Read these APIs from the same
-event-loop thread that owns the batcher. These APIs require Async Batcher 0.3.0;
-see [installation](installation.md) for the matching package and optional extras.
+event-loop thread that owns the batcher. This guide covers Async Batcher 0.3.1.
+See [installation](installation.md) for the matching package and optional extras.
 
 ## Read a snapshot
 
@@ -113,7 +113,7 @@ other `BaseException` subclasses are not swallowed. Cleanup happens before invoc
 
 Async functions, async generators, and objects with async `__call__` are rejected at construction.
 If a synchronous wrapper unexpectedly returns an awaitable, the batcher logs the misuse.
-In the source checkout, it closes unused coroutines. Coroutines scheduled on the current
+It closes unused coroutines. Coroutines scheduled on the current
 loop or already suspended stay with their owner. It calls a custom awaitable's explicit
 synchronous `close()` when available.
 The library never invokes a custom `__await__()` or awaits asynchronous cleanup. Custom resources
@@ -211,6 +211,6 @@ requires its own policy. Set the option on both `GroupedBatcher` and its child
 factory to cover manager cleanup and processing failures respectively. This controls
 library error records, not logs produced by a client, model, or user callback.
 
-The source checkout applies this policy to dispatcher failures even if a new
+The batcher applies this policy to dispatcher failures even if a new
 submission restarts the batcher before `stop()` can observe the failed dispatcher.
 A caller awaiting that dispatcher can still receive the original exception.

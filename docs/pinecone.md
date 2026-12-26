@@ -1,14 +1,13 @@
 # Pinecone vector batches
 
 
-Install the `pinecone` extra for Async Batcher 0.3.0; see [installation](installation.md)
+Install the `pinecone` extra for Async Batcher 0.3.1; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[pinecone]==0.3.0'
+python -m pip install 'async-batcher[pinecone]==0.3.1'
 ```
-The 0.3.0 extra requires Pinecone SDK 10.3 through 10.x. The source checkout also supports
-SDK 11.x.
+The extra supports Pinecone SDK 10.3 through 11.x (`>=10.3,<12`).
 The vector adapters use a caller-owned `pinecone.AsyncIndex` and one namespace per batcher:
 
 - `AsyncPineconeUpsertBatcher`: accepts SDK `Vector` objects (dense, sparse or hybrid),
@@ -57,7 +56,7 @@ With `concurrency` above one, a later dispatch can fail while an earlier one sti
 a reply. Each dispatch reports its own outcome. Duplicate upsert IDs within
 one dispatch are rejected before writing; use `concurrency=1` (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
-deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
+deletes deduplicate IDs within a dispatch. A fetch fails the
 dispatch if a returned vector's ID differs from its key in the response. A missing key
 still returns `None`.
 

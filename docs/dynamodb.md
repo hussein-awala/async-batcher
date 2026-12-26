@@ -1,14 +1,14 @@
 # DynamoDB reads and writes
 
-Install the `aws` extra for Async Batcher 0.3.0; see [installation](installation.md)
+Install the `aws` extra for Async Batcher 0.3.1; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[aws]==0.3.0'
+python -m pip install 'async-batcher[aws]==0.3.1'
 ```
 The adapters use aioboto3 resource values: Python strings, integers/`Decimal`, bytes, lists,
 and dictionaries, rather than low-level AttributeValue wrappers. Floats are not supported by
-boto3's DynamoDB serializer. In the source checkout, reads and deletes also reject
+boto3's DynamoDB serializer. Reads and deletes also reject
 non-finite `Decimal` key values before opening a resource.
 
 ```python
@@ -38,7 +38,7 @@ async def write_then_read():
 Reads return an item dictionary or `None` for a missing item. Requests for the same table must
 use the same primary-key attribute names. Duplicate keys are deduplicated for the service call
 and mapped back to every caller. The response order from DynamoDB does not affect caller order.
-In the source checkout, reads reject empty string or binary key values before opening a
+Reads reject empty string or binary key values before opening a
 resource. Numeric zero remains valid. A returned row with an incomplete, invalid, unexpected
 or repeated key fails the read batch. For example, a boolean key in a reply cannot match
 a request for numeric zero or one. A key with no matching row still returns `None`.
@@ -47,7 +47,7 @@ Each listed table must have a nonempty list of keys with exactly its requested k
 A retry cannot replace a completed read, including a missing item.
 
 Writes accept `WriteOperation(operation="PUT", ...)` with a full item or `operation="DELETE"`
-with its key. In the source checkout, a DELETE with an empty key or an invalid key value
+with its key. A DELETE with an empty key or an invalid key value
 fails before any writes are sent. These checks do not apply to ordinary PUT attributes.
 Writes return `None` and deleting a missing item succeeds. Conditional writes and updates
 are outside this batch API. Repeated operations on the same item in a write batch are not deduplicated
@@ -56,7 +56,7 @@ and can be rejected by DynamoDB.
 ## Limits, ownership, and retries
 
 Read `max_batch_size` defaults to 100 and accepts 1–100; write defaults to 25 and accepts 1–25.
-The count applies across all tables in the dispatch. In the source checkout, a direct
+The count applies across all tables in the dispatch. A direct
 `process_batch()` call with more than 100 distinct read keys or 25 write operations fails
 before opening a resource. Duplicate reads count once per table. Other
 [core options](api.md#configuration) are available. AWS can also reject requests for byte
@@ -98,7 +98,7 @@ reader = AsyncDynamoDbGetBatcher(
 ```
 
 Nested paths and list indexes are forwarded to DynamoDB but do not count as complete key fields.
-The alias mapping is copied at construction. The source checkout reuses the requested projection,
+The alias mapping is copied at construction. The adapter reuses the requested projection,
 aliases and consistency on each retry even when `UnprocessedKeys` contains only the remaining keys.
 Without a projection, reads return all attributes. A projection reduces returned data,
 [not read capacity consumption](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html).

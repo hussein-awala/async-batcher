@@ -136,7 +136,7 @@ Before creating an authorized GitHub release, export its reviewed body rather th
 maintaining a second copy. For example:
 
 ```bash
-uv run --no-sync python .github/scripts/release_notes.py extract 0.3.0 --output /tmp/async-batcher-0.3.0-notes.md
+uv run --no-sync python .github/scripts/release_notes.py extract 0.3.1 --output /tmp/async-batcher-0.3.1-notes.md
 ```
 
 Use that file with the existing release process's `--notes-file` argument. Extraction
