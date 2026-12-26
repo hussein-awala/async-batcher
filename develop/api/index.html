@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -2147,7 +2147,7 @@
 
 
 <h1 id="core-api-and-lifecycle">Core API and lifecycle<a class="headerlink" href="#core-api-and-lifecycle" title="Permanent link">&para;</a></h1>
-<p>This guide covers Async Batcher 0.3.0. See <a href="../installation/">installation</a> before running examples.
+<p>This guide covers Async Batcher 0.3.1. See <a href="../installation/">installation</a> before running examples.
 The public core imports are:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">AsyncBatcher</span><span class="p">,</span>
@@ -2258,8 +2258,8 @@ must change. See <a href="../workloads/">workload and metadata ownership</a>.</p
 <p>Return an ordered, sized collection with exactly one result per input, in input order. Lists,
 tuples, and suitable arrays work; generators, mappings, sets, strings, and byte containers do not.
 The complete collection is validated before any request succeeds. In an async processor,
-await the backend call before returning. If the final result is itself a coroutine, the
-source checkout rejects it. It closes an unstarted coroutine only if no task on the
+await the backend call before returning. If the final result is itself a coroutine, the batcher
+rejects it. It closes an unstarted coroutine only if no task on the
 current loop owns it. A scheduled or suspended coroutine stays with its owner.
 A future or task returned in place of the collection also fails the batch. The batcher
 observes any late error without cancelling the future or changing its owner's outcome.</p>
@@ -2289,7 +2289,7 @@ observes any late error without cancelling the future or changing its owner's ou
 </tr>
 <tr>
 <td>Return <code>asyncio.CancelledError()</code> at one position</td>
-<td>Only that caller is cancelled. The source checkout omits the reason if converting it to text fails.</td>
+<td>Only that caller is cancelled. The batcher omits the reason if converting it to text fails.</td>
 </tr>
 <tr>
 <td>Return the wrong count or an invalid collection</td>
@@ -2298,7 +2298,7 @@ observes any late error without cancelling the future or changing its owner's ou
 </tbody>
 </table>
 <p><code>StopIteration</code> results and a synchronous processor raising <code>StopIteration</code> become <code>RuntimeError</code>
-with the original exception as their cause. In the source checkout, the same rule applies
+with the original exception as their cause. The same rule applies
 if a result collection raises <code>StopIteration</code> while reporting its length or creating its
 iterator. That validation error fails the entire batch. When inspecting partial outcomes, use
 <code>asyncio.gather(..., return_exceptions=True)</code> and handle the returned exceptions explicitly.
@@ -2323,8 +2323,8 @@ Adapter failures can occur after external side effects; a failed batch is not an
   binding the loop or resetting counters. Counters survive stop/restart; gauges describe current work.</li>
 <li><code>await run()</code> explicitly starts a dispatcher and waits until shutdown. It is optional and is not
   a start-and-return call. A batcher cannot have two dispatchers; use <code>process()</code> for automatic restart.
-  Cancelling its caller forces shutdown, including before the dispatcher starts. In the source
-  checkout, repeated cancellation of the caller leaves worker cleanup running and <code>run()</code>
+  Cancelling its caller forces shutdown, including before the dispatcher starts.
+  Repeated cancellation of the caller leaves worker cleanup running and <code>run()</code>
   waits for it to finish before propagating cancellation. If dispatcher task
   creation fails, the triggering <code>process()</code> request is not accepted or replayed by a later submission.</li>
 <li><code>await is_running()</code> reports whether the dispatcher is running or draining active batches.</li>
@@ -2335,7 +2335,7 @@ Adapter failures can occur after external side effects; a failed batch is not an
 <li><code>await stop(force=True)</code> cancels pending request futures and awaits batch-task cleanup. Repeated calls
   are safe. Cleanup can itself take time; the <code>timeout</code> argument also applies to a forced stop.</li>
 </ul>
-<p>In the source checkout, both core and grouped <code>stop()</code> require a boolean <code>force</code>
+<p>Both core and grouped <code>stop()</code> require a boolean <code>force</code>
 and a finite, nonnegative <code>timeout</code> or <code>None</code>. Invalid arguments raise before
 shutdown begins, so a string such as <code>"false"</code> cannot trigger forced cancellation.</p>
 <p>The first <code>process()</code>, <code>run()</code>, <code>stop()</code>, <code>flush()</code>, or context entry binds the batcher to one event
@@ -2343,7 +2343,7 @@ loop. It cannot be moved to another loop, including after stopping. Once dispatc
 completion callbacks finish, the next <code>process()</code> call automatically restarts it on the same loop. During graceful
 draining or forced cleanup, submissions raise <code>RuntimeError("Batcher is stopping")</code>, including
 after a shutdown timeout.</p>
-<p>Use <code>async with</code>, as in the <a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/README.md#quickstart">quickstart</a>, or keep <code>await batcher.stop()</code> in a
+<p>Use <code>async with</code>, as in the <a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/README.md#quickstart">quickstart</a>, or keep <code>await batcher.stop()</code> in a
 <code>finally</code> block when you need an explicit timeout or force policy.
 Call it from outside <code>process_batch</code>: a processor or a child task cannot await its own shutdown.</p>
 <p><code>GroupedBatcher(factory, group_key=..., max_groups=128, idle_timeout=60)</code> owns separate fresh child
@@ -2433,7 +2433,7 @@ The same rule applies to synchronous processors and batch observers.</p>
 context prepared during application startup for explicit service-level values. The
 batcher snapshots it at construction and copies it for each worker; changing the
 original context later or rebinding a value inside one worker does not affect another.
-In the source checkout, dispatcher completion callbacks and grouped idle timers also
+Dispatcher completion callbacks and grouped idle timers also
 use the explicit service context to avoid retaining the initiating request's metadata.
 Context copies do not deep-copy their values; mutable objects remain caller-owned.
 Internal ancestry used to reject self-shutdown remains intact. Admission callbacks

@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -2015,7 +2015,7 @@
 
 
 <h1 id="prediction-adapters">Prediction adapters<a class="headerlink" href="#prediction-adapters" title="Permanent link">&para;</a></h1>
-<p>These examples require Async Batcher 0.3.0; see <a href="../installation/">installation</a>. The adapters accept the
+<p>These examples target Async Batcher 0.3.1. See <a href="../installation/">installation</a>. The adapters accept the
 <a href="../api/">core limits and executor options</a>. Submit one sample per <code>process()</code> call. Both
 invoke synchronous <code>model.predict</code> in an executor and return the corresponding prediction.
 The model remains caller-owned. Keep the default <code>concurrency=1</code> unless your model and backend
@@ -2023,7 +2023,7 @@ can safely predict concurrently; more threads do not necessarily improve through
 <h2 id="keras">Keras<a class="headerlink" href="#keras" title="Permanent link">&para;</a></h2>
 <p>The <code>keras</code> extra requires Keras 3.15.1 or newer and a separately installed backend.
 This example uses JAX; install and select it before importing Keras:</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[keras]==0.3.0'</span><span class="w"> </span>jax
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[keras]==0.3.1'</span><span class="w"> </span>jax
 <span class="nb">export</span><span class="w"> </span><span class="nv">KERAS_BACKEND</span><span class="o">=</span>jax
 </code></pre></div>
 <p>Save this example as <code>keras_demo.py</code> and run <code>python keras_demo.py</code>:</p>
@@ -2052,12 +2052,12 @@ sample per request. When sample shapes differ and NumPy cannot stack them, every
 that batch receives an error before prediction. The batcher can still process the next group
 of consistent samples. Pad variable-length samples to a common shape or implement a custom
 <code>process_batch</code> for ragged, multiple-input or other custom structures.</p>
-<p>Keras <code>predict</code> runs synchronously in an executor. In the source checkout, an async
+<p>Keras <code>predict</code> runs synchronously in an executor. An async
 <code>predict</code> method fails the batch with <code>ValueError</code> before the adapter calls it.
 If a synchronous wrapper returns a coroutine, the adapter rejects the result and leaves
 cleanup to its owner. A task may already be scheduled to run that coroutine.</p>
 <p>Tensor outputs are split along their leading batch axis. Dictionary, list, and tuple outputs
-retain their nested structure for each caller. In the source checkout, a named tuple also
+retain their nested structure for each caller. A named tuple also
 keeps its field names, so callers can access prediction heads by name. Every tensor leaf
 must have one row per input. A malformed output fails the entire batch.</p>
 <p>Keras also supports TensorFlow and PyTorch; follow its <a href="https://keras.io/getting_started/">backend installation guide</a>
@@ -2065,10 +2065,10 @@ and validate your model on the chosen backend. Keras 2 is unsupported. Prefer th
 model format for new models. The bundled legacy HDF5 example loads with <code>compile=False</code>, and
 its inference path is tested with JAX; custom layers and other backends need separate validation.
 See the <a href="https://keras.io/guides/migrating_to_keras_3/">Keras 3 migration guide</a>.</p>
-<p>Runnable application examples: <a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/examples/keras/README.md">FastAPI</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/examples/keras_with_grpc/README.md">gRPC</a>.</p>
+<p>Runnable application examples: <a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/examples/keras/README.md">FastAPI</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/examples/keras_with_grpc/README.md">gRPC</a>.</p>
 <h2 id="scikit-learn">scikit-learn<a class="headerlink" href="#scikit-learn" title="Permanent link">&para;</a></h2>
-<p>Install <code>python -m pip install 'async-batcher[sklearn]==0.3.0'</code>.
+<p>Install <code>python -m pip install 'async-batcher[sklearn]==0.3.1'</code>.
 Supply a fitted estimator with a <code>predict</code> method:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
@@ -2089,16 +2089,16 @@ Supply a fitted estimator with a <code>predict</code> method:</p>
 
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
-<p>Dense feature rows are passed as a batch. In the source checkout, a direct <code>process_batch</code>
+<p>Dense feature rows are passed as a batch. A direct <code>process_batch</code>
 call checks a dense NumPy batch by row count. A single zero-valued sample still produces
 a prediction, while zero rows skip the estimator.
 If any input is a SciPy sparse vector or single-row
 matrix, all inputs are stacked as CSR without densifying sparse data; dense rows can be mixed
-into that batch. The source checkout treats dense tuples such as <code>(1, 2)</code> as feature values
+into that batch. The adapter treats dense tuples such as <code>(1, 2)</code> as feature values
 even in a sparse batch. Each input must represent exactly one sample. Sparse predictions remain CSR
 rows with shape <code>(1, n_outputs)</code>; dense predictions follow the estimator's per-sample output shape.
-Missing <code>predict</code>, invalid shapes, and prediction errors fail the batch. In the source checkout,
-a bare <code>None</code> from <code>predict</code> also fails the batch. Individual predictions can still be <code>None</code>.
+Missing <code>predict</code>, invalid shapes, and prediction errors fail the batch.
+A bare <code>None</code> from <code>predict</code> also fails the batch. Individual predictions can still be <code>None</code>.
 Finish training and model changes before submitting predictions.</p>
 <p>Both prediction wrappers forward additional <a href="../api/">core options</a>, including
 <code>max_batch_cost</code>, <code>item_cost</code>, and <code>on_batch</code>. A cost function receives each original sample

@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -88,7 +88,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#upgrade-from-022-to-030" class="md-skip">
+        <a href="#upgrade-to-async-batcher-031" class="md-skip">
           Skip to content
         </a>
       
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -736,10 +736,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-changes" class="md-nav__link">
+  <a href="#from-030" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What changes
+        From 0.3.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-022" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From 0.2.2
       
     </span>
   </a>
@@ -1973,10 +1984,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-changes" class="md-nav__link">
+  <a href="#from-030" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What changes
+        From 0.3.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-022" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From 0.2.2
       
     </span>
   </a>
@@ -2014,13 +2036,35 @@
   
 
 
-<h1 id="upgrade-from-022-to-030">Upgrade from 0.2.2 to 0.3.0<a class="headerlink" href="#upgrade-from-022-to-030" title="Permanent link">&para;</a></h1>
-<p>Async Batcher 0.3.0 adds public APIs and adapters while retaining the existing subclass
-interface and configuration defaults. Review the compatibility changes below before
-upgrading an application. The shared
-<a href="https://hussein.awala.fr/async-batcher/release-notes/">release history</a> records publication
-status and release notes; use the version selector for the docs matching your installation.</p>
-<h2 id="what-changes">What changes<a class="headerlink" href="#what-changes" title="Permanent link">&para;</a></h2>
+<h1 id="upgrade-to-async-batcher-031">Upgrade to Async Batcher 0.3.1<a class="headerlink" href="#upgrade-to-async-batcher-031" title="Permanent link">&para;</a></h1>
+<p>Check the <a href="https://hussein.awala.fr/async-batcher/release-notes/">release history</a> for
+publication status. Python 3.11 or newer is required. Keep the extras your application uses.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher==0.3.1'</span>
+<span class="c1"># For example, an AWS application:</span>
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.1'</span>
+</code></pre></div>
+<h2 id="from-030">From 0.3.0<a class="headerlink" href="#from-030" title="Permanent link">&para;</a></h2>
+<p>The public method signatures and configuration defaults are unchanged. Check these
+inputs before deploying the patch.</p>
+<ul>
+<li>Pass a boolean for <code>force</code> and either <code>None</code> or a finite, nonnegative <code>timeout</code> to
+  <a href="../api/#lifecycle"><code>stop()</code></a>. Invalid arguments now fail before shutdown starts.</li>
+<li>Use synchronous <a href="../grouped-batching/">grouping</a> and <a href="../coalescing/">coalescing</a>
+  callbacks that return hashable keys. Async generators are rejected.</li>
+<li>Use asynchronous clients for <a href="../databases/#mongodb">MongoDB</a> and
+  <a href="../aws-streams/">Kinesis and Firehose</a>. The adapters reject synchronous SDK clients
+  before sending writes.</li>
+<li>Supply <a href="../kafka/">Kafka</a> timestamps as integer milliseconds from 0 through
+  <code>2**63 - 1</code>, or leave them as <code>None</code> for the producer to set.</li>
+<li>The <a href="../pinecone/">Pinecone</a> extra now permits SDK 11.x as well as 10.3 through
+  10.x. Check the resolved SDK version when refreshing your application lockfile.</li>
+</ul>
+<p>Adapters now reject more incomplete or inconsistent replies. A failed acknowledgement
+can still follow a successful external write. Check the backend before replaying writes.</p>
+<h2 id="from-022">From 0.2.2<a class="headerlink" href="#from-022" title="Permanent link">&para;</a></h2>
+<p>The 0.3 series adds public APIs and adapters while retaining the existing subclass
+interface and configuration defaults. Review the changes introduced in 0.3.0 below
+along with the patch guidance above.</p>
 <table>
 <thead>
 <tr>
@@ -2072,11 +2116,6 @@ status and release notes; use the version selector for the docs matching your in
 </tr>
 </tbody>
 </table>
-<p>Install the selected version, retaining the extras your application uses:</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher==0.3.0'</span>
-<span class="c1"># For example, an AWS application:</span>
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.0'</span>
-</code></pre></div>
 <p>The <a href="../installation/">installation guide</a> covers application environments and optional clients.
 For an application staying on 0.2.2, pin <code>async-batcher==0.2.2</code> and use its
 <a href="https://github.com/hussein-awala/async-batcher/blob/0.2.2/README.md">tagged documentation</a>.</p>

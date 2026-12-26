@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -2059,28 +2059,28 @@
 
 
 <h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
-<p>These instructions target Async Batcher <strong>0.3.0</strong>, which requires <strong>Python 3.11 or newer</strong>.
+<p>These instructions target Async Batcher <strong>0.3.1</strong>, which requires <strong>Python 3.11 or newer</strong>.
 Check the shared <a href="https://hussein.awala.fr/async-batcher/release-notes/">release notes</a>
 for publication status. The documentation banner identifies release, prerelease, and
 development pages; use the version matching your package.</p>
 <h2 id="install-the-package">Install the package<a class="headerlink" href="#install-the-package" title="Permanent link">&para;</a></h2>
 <p>In your application's virtual environment:</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher==0.3.0'</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher==0.3.1'</span>
 </code></pre></div>
 <p>With a uv-managed application:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-batcher==0.3.0'</span>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-batcher==0.3.1'</span>
 </code></pre></div>
 <p>The core has no runtime dependencies. Run Python examples with <code>python demo.py</code>,
 or <code>uv run python demo.py</code> in a uv-managed application. You do not need to clone
 this repository to use the core API or adapters. See <a href="../#your-first-batch">your first batch</a>.</p>
-<p>For an upgrade, read <a href="../migration/">migration from 0.2.2</a>, keep the extras your
-application needs, and test its configuration, shutdown, and backend error handling.</p>
+<p>Before upgrading, read <a href="../migration/">the migration guide</a> and keep the extras your
+application needs. Test configuration, shutdown, and backend error handling.</p>
 <h2 id="optional-adapters">Optional adapters<a class="headerlink" href="#optional-adapters" title="Permanent link">&para;</a></h2>
 <p>Install only the clients you need; importing the core does not import optional SDKs.
 For example:</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.0'</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.1'</span>
 <span class="c1"># Or in a uv-managed application:</span>
-uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.0'</span>
+uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.1'</span>
 </code></pre></div>
 <table>
 <thead>
@@ -2124,7 +2124,7 @@ uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-bat
 </tr>
 </tbody>
 </table>
-<p>Combine extras when needed, for example <code>'async-batcher[aws,kafka]==0.3.0'</code>.
+<p>Combine extras when needed, for example <code>'async-batcher[aws,kafka]==0.3.1'</code>.
 Each guide specifies resource ownership, response mapping, and failure behavior.
 The repository's test and example dependency groups are contributor tools, not package extras.</p>
 <h2 id="run-the-repository-recipes">Run the repository recipes<a class="headerlink" href="#run-the-repository-recipes" title="Permanent link">&para;</a></h2>
@@ -2133,12 +2133,12 @@ The repository's test and example dependency groups are contributor tools, not p
 To run them, obtain the source matching the docs, then use its locked environment:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/hussein-awala/async-batcher.git
 <span class="nb">cd</span><span class="w"> </span>async-batcher
-git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>1bfbde70fdacdd282047fdc7acb906702fd20f3c
+git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54
 uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
 </code></pre></div>
 <p>Published documentation pins this checkout command to its exact source commit.
 When reading the Markdown directly on GitHub, choose the published tag or a reviewed
-commit. The <code>0.3.0</code> tag becomes available when that release is published. A development
+commit. The <code>0.3.1</code> tag becomes available when that release is published. A development
 preview can use the source commit linked in its banner before the tag exists.</p>
 <p>Run a recipe from the repository root, for example:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.sqlite_stream<span class="w"> </span>--help
@@ -2149,7 +2149,7 @@ Legacy Keras/gRPC applications have separate README instructions and environment
 Core and adapter application code can use the PyPI package without these example files.</p>
 <h2 id="develop-or-test-the-library">Develop or test the library<a class="headerlink" href="#develop-or-test-the-library" title="Permanent link">&para;</a></h2>
 <p>Source builds, tests, typing checks, live service setup, and documentation previews
-are described in <a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
+are described in <a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
 <code>uv.lock</code>; they are separate from installing the library into an application.</p>
 
 

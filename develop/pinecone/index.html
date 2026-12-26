@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -1926,12 +1926,11 @@
 
 
 <h1 id="pinecone-vector-batches">Pinecone vector batches<a class="headerlink" href="#pinecone-vector-batches" title="Permanent link">&para;</a></h1>
-<p>Install the <code>pinecone</code> extra for Async Batcher 0.3.0; see <a href="../installation/">installation</a>
+<p>Install the <code>pinecone</code> extra for Async Batcher 0.3.1; see <a href="../installation/">installation</a>
 for Python requirements and release availability:</p>
-<p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[pinecone]==0.3.0'</span>
+<p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[pinecone]==0.3.1'</span>
 </code></pre></div>
-The 0.3.0 extra requires Pinecone SDK 10.3 through 10.x. The source checkout also supports
-SDK 11.x.
+The extra supports Pinecone SDK 10.3 through 11.x (<code>&gt;=10.3,&lt;12</code>).
 The vector adapters use a caller-owned <code>pinecone.AsyncIndex</code> and one namespace per batcher:</p>
 <ul>
 <li><code>AsyncPineconeUpsertBatcher</code>: accepts SDK <code>Vector</code> objects (dense, sparse or hybrid),
@@ -1977,7 +1976,7 @@ With <code>concurrency</code> above one, a later dispatch can fail while an earl
 a reply. Each dispatch reports its own outcome. Duplicate upsert IDs within
 one dispatch are rejected before writing; use <code>concurrency=1</code> (the default) for sequential
 dispatches, or separate awaited writes when repeatedly replacing the same ID. Fetches and
-deletes deduplicate IDs within a dispatch. In the source checkout, a fetch fails the
+deletes deduplicate IDs within a dispatch. A fetch fails the
 dispatch if a returned vector's ID differs from its key in the response. A missing key
 still returns <code>None</code>.</p>
 <p>Writes are eventually consistent: an acknowledgement does not guarantee immediate visibility
@@ -1988,7 +1987,7 @@ The caller owns the index and must keep it open until every batcher using it has
 A forced stop cancels pending callers and releases the interrupted HTTP request. The shared
 index remains usable, but the write may already have reached the service.
 The adapters never create, enter, or close the index.</p>
-<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/CONTRIBUTING.md#adapter-tests">test setup</a>.</p>
+<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/CONTRIBUTING.md#adapter-tests">test setup</a>.</p>
 
 
 

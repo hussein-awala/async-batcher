@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -2083,8 +2083,8 @@
 <h1 id="operational-statistics-and-batch-events">Operational statistics and batch events<a class="headerlink" href="#operational-statistics-and-batch-events" title="Permanent link">&para;</a></h1>
 <p>The core exposes immutable <code>BatcherStats</code> and <code>BatchEvent</code> dataclasses. It does not depend on a
 monitoring client, collect item payloads, or start an exporter. Read these APIs from the same
-event-loop thread that owns the batcher. These APIs require Async Batcher 0.3.0;
-see <a href="../installation/">installation</a> for the matching package and optional extras.</p>
+event-loop thread that owns the batcher. This guide covers Async Batcher 0.3.1.
+See <a href="../installation/">installation</a> for the matching package and optional extras.</p>
 <h2 id="read-a-snapshot">Read a snapshot<a class="headerlink" href="#read-a-snapshot" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
@@ -2219,7 +2219,7 @@ exceptions are logged without changing request results. <code>KeyboardInterrupt<
 other <code>BaseException</code> subclasses are not swallowed. Cleanup happens before invocation.</p>
 <p>Async functions, async generators, and objects with async <code>__call__</code> are rejected at construction.
 If a synchronous wrapper unexpectedly returns an awaitable, the batcher logs the misuse.
-In the source checkout, it closes unused coroutines. Coroutines scheduled on the current
+It closes unused coroutines. Coroutines scheduled on the current
 loop or already suspended stay with their owner. It calls a custom awaitable's explicit
 synchronous <code>close()</code> when available.
 The library never invokes a custom <code>__await__()</code> or awaits asynchronous cleanup. Custom resources
@@ -2303,7 +2303,7 @@ original exception still reaches its caller; application logging of that excepti
 requires its own policy. Set the option on both <code>GroupedBatcher</code> and its child
 factory to cover manager cleanup and processing failures respectively. This controls
 library error records, not logs produced by a client, model, or user callback.</p>
-<p>The source checkout applies this policy to dispatcher failures even if a new
+<p>The batcher applies this policy to dispatcher failures even if a new
 submission restarts the batcher before <code>stop()</code> can observe the failed dispatcher.
 A caller awaiting that dispatcher can still receive the original exception.</p>
 

@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -2037,13 +2037,13 @@
 
 
 <h1 id="dynamodb-reads-and-writes">DynamoDB reads and writes<a class="headerlink" href="#dynamodb-reads-and-writes" title="Permanent link">&para;</a></h1>
-<p>Install the <code>aws</code> extra for Async Batcher 0.3.0; see <a href="../installation/">installation</a>
+<p>Install the <code>aws</code> extra for Async Batcher 0.3.1; see <a href="../installation/">installation</a>
 for Python requirements and release availability:</p>
-<p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.0'</span>
+<p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.1'</span>
 </code></pre></div>
 The adapters use aioboto3 resource values: Python strings, integers/<code>Decimal</code>, bytes, lists,
 and dictionaries, rather than low-level AttributeValue wrappers. Floats are not supported by
-boto3's DynamoDB serializer. In the source checkout, reads and deletes also reject
+boto3's DynamoDB serializer. Reads and deletes also reject
 non-finite <code>Decimal</code> key values before opening a resource.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
@@ -2070,7 +2070,7 @@ non-finite <code>Decimal</code> key values before opening a resource.</p>
 <p>Reads return an item dictionary or <code>None</code> for a missing item. Requests for the same table must
 use the same primary-key attribute names. Duplicate keys are deduplicated for the service call
 and mapped back to every caller. The response order from DynamoDB does not affect caller order.
-In the source checkout, reads reject empty string or binary key values before opening a
+Reads reject empty string or binary key values before opening a
 resource. Numeric zero remains valid. A returned row with an incomplete, invalid, unexpected
 or repeated key fails the read batch. For example, a boolean key in a reply cannot match
 a request for numeric zero or one. A key with no matching row still returns <code>None</code>.
@@ -2078,14 +2078,14 @@ Only distinct keys listed in <code>UnprocessedKeys</code> and still pending can 
 Each listed table must have a nonempty list of keys with exactly its requested key attributes.
 A retry cannot replace a completed read, including a missing item.</p>
 <p>Writes accept <code>WriteOperation(operation="PUT", ...)</code> with a full item or <code>operation="DELETE"</code>
-with its key. In the source checkout, a DELETE with an empty key or an invalid key value
+with its key. A DELETE with an empty key or an invalid key value
 fails before any writes are sent. These checks do not apply to ordinary PUT attributes.
 Writes return <code>None</code> and deleting a missing item succeeds. Conditional writes and updates
 are outside this batch API. Repeated operations on the same item in a write batch are not deduplicated
 and can be rejected by DynamoDB.</p>
 <h2 id="limits-ownership-and-retries">Limits, ownership, and retries<a class="headerlink" href="#limits-ownership-and-retries" title="Permanent link">&para;</a></h2>
 <p>Read <code>max_batch_size</code> defaults to 100 and accepts 1–100; write defaults to 25 and accepts 1–25.
-The count applies across all tables in the dispatch. In the source checkout, a direct
+The count applies across all tables in the dispatch. A direct
 <code>process_batch()</code> call with more than 100 distinct read keys or 25 write operations fails
 before opening a resource. Duplicate reads count once per table. Other
 <a href="../api/#configuration">core options</a> are available. AWS can also reject requests for byte
@@ -2093,7 +2093,7 @@ limits or invalid keys.</p>
 <p>Both adapters accept <code>region_name</code>, <code>endpoint_url</code>, <code>use_ssl</code>, <code>verify</code>, <code>config</code>, and an optional
 <code>aioboto3_session</code>. TLS is enabled by default. Each dispatch opens and closes its own DynamoDB
 resource context from that session; there is no client for the caller to close through the batcher.
-Use the <a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
+Use the <a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/examples/dynamodb/README.md">local FastAPI example</a> to avoid contacting AWS.</p>
 <p>Unprocessed keys/items are retried up to <code>max_retries</code> times after the first request (default 5;
 0 disables retries). Backoff starts at 0.1 seconds and caps at 5 seconds. Exhaustion raises
 <code>DynamoDBRetryError</code>, available from <code>async_batcher.aws.dynamodb.exceptions</code>, for the whole
@@ -2118,7 +2118,7 @@ opening a connection and does not insert hidden fields into the returned project
 <span class="p">)</span>
 </code></pre></div>
 <p>Nested paths and list indexes are forwarded to DynamoDB but do not count as complete key fields.
-The alias mapping is copied at construction. The source checkout reuses the requested projection,
+The alias mapping is copied at construction. The adapter reuses the requested projection,
 aliases and consistency on each retry even when <code>UnprocessedKeys</code> contains only the remaining keys.
 Without a projection, reads return all attributes. A projection reduces returned data,
 <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ProjectionExpressions.html">not read capacity consumption</a>.</p>

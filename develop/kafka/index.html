@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -1926,9 +1926,9 @@
 
 
 <h1 id="kafka-producer-batches">Kafka producer batches<a class="headerlink" href="#kafka-producer-batches" title="Permanent link">&para;</a></h1>
-<p>Install the <code>kafka</code> extra for Async Batcher 0.3.0; see <a href="../installation/">installation</a>
+<p>Install the <code>kafka</code> extra for Async Batcher 0.3.1; see <a href="../installation/">installation</a>
 for Python requirements and release availability:</p>
-<p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[kafka]==0.3.0'</span>
+<p><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[kafka]==0.3.1'</span>
 </code></pre></div>
 Use <code>AsyncKafkaBatcher</code> with a caller-owned aiokafka producer.
 The adapter collects application requests into <a href="https://aiokafka.readthedocs.io/en/stable/producer.html#direct-batch-control">native Kafka batches</a>
@@ -1979,7 +1979,7 @@ CreateTime uses the individual record's timestamp; LogAppendTime uses the broker
 Unknown offsets/timestamps remain unknown. With <code>acks=0</code>, the result is <code>None</code> and delivery is
 unconfirmed. Validation, serialization, enqueue, and broker failures affect their corresponding
 records; <code>asyncio.gather(..., return_exceptions=True)</code> lets callers inspect partial successes.
-In the source checkout, a serializer raising <code>asyncio.CancelledError</code> cancels its own record.
+A serializer raising <code>asyncio.CancelledError</code> cancels its own record.
 Other records in the same partition can still be sent. A partition worker that cannot
 start fails only its own records.
 The batcher still waits for the other partitions. The adapter does not retry whole
@@ -1988,7 +1988,7 @@ application batches or roll back successful records.</p>
 Stop the batcher before stopping the producer. Cancellation or <code>stop(force=True)</code> cannot retract
 records already accepted by Kafka; pending producer deliveries continue and may succeed after the
 caller is cancelled. Avoid blind resubmission when the delivery outcome is unknown.</p>
-<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/1bfbde70fdacdd282047fdc7acb906702fd20f3c/CONTRIBUTING.md#integration-tests">live test setup</a>.</p>
+<p>See <a href="../api/">core lifecycle</a> and <a href="https://github.com/hussein-awala/async-batcher/blob/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54/CONTRIBUTING.md#integration-tests">live test setup</a>.</p>
 
 
 

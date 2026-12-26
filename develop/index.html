@@ -64,7 +64,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -103,7 +103,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -2071,14 +2071,14 @@ messaging, and model inference. The core has no runtime dependencies and require
 <p>Batching needs a useful bulk operation. It does not add durable delivery or exactly-once writes.
 The <a href="workloads/">workload guide</a> explains when batching helps and how to choose limits.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<p>These examples target <strong>Async Batcher 0.3.0</strong> and require Python 3.11 or newer.
+<p>These examples target <strong>Async Batcher 0.3.1</strong> and require Python 3.11 or newer.
 The shared <a href="https://hussein.awala.fr/async-batcher/release-notes/">release notes</a>
 show which versions are published. Install into your application's environment:</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher==0.3.0'</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher==0.3.1'</span>
 </code></pre></div>
 <p>The core needs no optional clients. Use <a href="installation/">installation</a> to select
-extras or add the package with uv, and read <a href="migration/">migration from 0.2.2</a>
-when upgrading. Repository recipes have their own <a href="installation/#run-the-repository-recipes">setup</a>.</p>
+extras or add the package with uv, and check <a href="migration/">the upgrade guide</a> for compatibility changes.
+Repository recipes have their own <a href="installation/#run-the-repository-recipes">setup</a>.</p>
 <h2 id="your-first-batch">Your first batch<a class="headerlink" href="#your-first-batch" title="Permanent link">&para;</a></h2>
 <p>Save this as <code>demo.py</code> and run <code>python demo.py</code> in your package environment:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>

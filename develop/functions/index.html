@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="1bfbde70fdacdd282047fdc7acb906702fd20f3c">
+    <meta name="documentation-source" content="1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1bfbde70fdacdd282047fdc7acb906702fd20f3c"><code>1bfbde70fdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54"><code>1919e20c919c</code></a>.
   
 
           </div>
@@ -1993,7 +1993,7 @@
 
 
 <h1 id="batch-an-existing-function">Batch an existing function<a class="headerlink" href="#batch-an-existing-function" title="Permanent link">&para;</a></h1>
-<p>These APIs require Async Batcher 0.3.0; see <a href="../installation/">installation</a>.
+<p>This guide covers Async Batcher 0.3.1. See <a href="../installation/">installation</a>.
 <code>AsyncBatcher.from_callable()</code> accepts a bulk function and all normal batcher options.
 There is no need to subclass when you already have a function that processes a list.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -2025,7 +2025,7 @@ A fresh coroutine returned after cancellation is closed without being executed.
 A custom awaitable can provide a synchronous <code>close()</code> method for this cleanup.
 Other custom awaitables and already-running tasks remain processor-owned after
 cancellation: the wrapper does not invoke <code>__await__</code> or cancel borrowed tasks.
-In the source checkout, forced shutdown also leaves an existing <code>asyncio.Future</code>
+Forced shutdown also leaves an existing <code>asyncio.Future</code>
 or task returned by a regular function running if the wrapper already started
 waiting for it. The wrapper observes late failures so the event loop does not
 report an unretrieved exception. Its owner can still await the original result
