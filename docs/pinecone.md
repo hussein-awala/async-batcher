@@ -1,11 +1,11 @@
 # Pinecone vector batches
 
 
-Install the `pinecone` extra for Async Batcher 0.3.1; see [installation](installation.md)
+Install the `pinecone` extra for Async Batcher 0.3.2; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[pinecone]==0.3.1'
+python -m pip install 'async-batcher[pinecone]==0.3.2'
 ```
 The extra supports Pinecone SDK 10.3 through 11.x (`>=10.3,<12`).
 The vector adapters use a caller-owned `pinecone.AsyncIndex` and one namespace per batcher:

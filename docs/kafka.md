@@ -1,11 +1,11 @@
 # Kafka producer batches
 
 
-Install the `kafka` extra for Async Batcher 0.3.1; see [installation](installation.md)
+Install the `kafka` extra for Async Batcher 0.3.2; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[kafka]==0.3.1'
+python -m pip install 'async-batcher[kafka]==0.3.2'
 ```
 Use `AsyncKafkaBatcher` with a caller-owned aiokafka producer.
 The adapter collects application requests into [native Kafka batches](https://aiokafka.readthedocs.io/en/stable/producer.html#direct-batch-control)

@@ -1,6 +1,6 @@
 # Database write adapters
 
-These examples target Async Batcher 0.3.1. See [installation](installation.md). All adapters accept the
+These examples target Async Batcher 0.3.2. See [installation](installation.md). All adapters accept the
 [core limits and lifecycle](api.md); stop them before closing database resources.
 
 ## SQLAlchemy
@@ -8,7 +8,7 @@ These examples target Async Batcher 0.3.1. See [installation](installation.md). 
 Install the adapter and the SQLite async driver used by this example:
 
 ```bash
-python -m pip install 'async-batcher[sqlalchemy]==0.3.1' 'aiosqlite>=0.22.1,<0.23'
+python -m pip install 'async-batcher[sqlalchemy]==0.3.2' 'aiosqlite>=0.22.1,<0.23'
 ```
 
 SQLAlchemy 2.0.10 or newer is required. The extra installs SQLAlchemy; applications must also
@@ -95,7 +95,7 @@ See SQLAlchemy's [bulk DML contracts](https://docs.sqlalchemy.org/en/20/orm/quer
 
 ## ScyllaDB
 
-Install `python -m pip install 'async-batcher[scylla]==0.3.1'`. Import from
+Install `python -m pip install 'async-batcher[scylla]==0.3.2'`. Import from
 `async_batcher.scylladb.update`; the underlying Scylla driver uses the `cassandra` module name.
 Configure your cqlengine model connection and keyspace before submitting requests.
 
@@ -137,7 +137,7 @@ See the driver's [batch semantics](https://python-driver.docs.scylladb.com/stabl
 
 ## MongoDB
 
-Install `python -m pip install 'async-batcher[mongodb]==0.3.1'` to use
+Install `python -m pip install 'async-batcher[mongodb]==0.3.2'` to use
 `AsyncMongoDbWriteBatcher` with **PyMongo 4.19+ and MongoDB Server 8.0+**. It uses PyMongo's
 native async client. The adapter rejects a synchronous `MongoClient` at
 construction so a blocking write cannot run on the event loop before the await fails.

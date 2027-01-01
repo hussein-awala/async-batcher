@@ -2,7 +2,7 @@
 
 The core exposes immutable `BatcherStats` and `BatchEvent` dataclasses. It does not depend on a
 monitoring client, collect item payloads, or start an exporter. Read these APIs from the same
-event-loop thread that owns the batcher. This guide covers Async Batcher 0.3.1.
+event-loop thread that owns the batcher. This guide covers Async Batcher 0.3.2.
 See [installation](installation.md) for the matching package and optional extras.
 
 ## Read a snapshot
