@@ -71,10 +71,11 @@ finite child queue limits as well as the group cap to bound application memory.
 
 ## Cancellation and shutdown
 
-Cancelling a grouped caller stops its wait; its child request continues and keeps
-the group busy until it settles. This prevents eviction from losing track of
-accepted work. It does not undo side effects. This differs from cancelling a
-direct `AsyncBatcher.process()` caller, which cancels its result future.
+Cancelling a grouped caller stops its wait. Its child request continues and keeps
+the group busy until it settles. The manager observes late request failures without
+sending them to the loop's exception handler. The child's own error logging still
+applies. Cancellation cannot undo side effects. Cancelling a direct
+`AsyncBatcher.process()` caller cancels its result future.
 
 `await grouped.stop()` permanently closes the manager, rejects new submissions,
 and drains all children. A custom child shutdown failure leaves its group tracked

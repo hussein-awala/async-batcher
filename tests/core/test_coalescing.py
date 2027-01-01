@@ -121,6 +121,41 @@ async def test_shared_failure_fans_out_then_next_request_retries(harness):
 
 
 @pytest.mark.asyncio
+async def test_cancelled_waiter_leaves_late_failure_to_peers_without_a_loop_report(harness):
+    error = ValueError("lookup failed")
+    batcher = harness.create(GatedBatcher, max_batch_size=1, error=error)
+    joined = CoalescingBatcher(batcher, key=lambda item: item)
+    errors = []
+    loop = asyncio.get_running_loop()
+    previous = loop.get_exception_handler()
+    loop.set_exception_handler(lambda loop, context: errors.append(context))
+    try:
+        async with asyncio.timeout(2):
+            caller = harness.spawn(joined.process(1))
+            peer = harness.spawn(joined.process(1))
+            await batcher.started.get()
+            await wait_until(lambda: joined.waiting_callers == 2)
+            caller.cancel("detached")
+            with pytest.raises(asyncio.CancelledError, match="detached"):
+                await caller
+            assert joined.waiting_callers == joined.in_flight_keys == 1
+            later = harness.spawn(joined.process(1))
+            await wait_until(lambda: joined.waiting_callers == 2)
+            batcher.release.set()
+            results = await asyncio.gather(peer, later, return_exceptions=True)
+            assert results[0] is results[1] is error
+            assert batcher.stats().accepted == 1
+            await joined.aclose()
+            assert joined.waiting_callers == joined.in_flight_keys == 0
+            await asyncio.sleep(0)
+            assert errors == []
+    finally:
+        batcher.release.set()
+        await joined.aclose()
+        loop.set_exception_handler(previous)
+
+
+@pytest.mark.asyncio
 async def test_abandoned_failure_is_observed_and_aclose_does_not_rethrow_it(harness):
     errors = []
     loop = asyncio.get_running_loop()

@@ -282,7 +282,11 @@ class GroupedBatcher(Generic[K, T, S]):
             self._pending_items -= 1
             raise
         try:
-            return await asyncio.shield(task)
+            # Detach a cancelled caller without cancelling the owned child.
+            # A cancelled shield can report an observed failure to the loop (CPython 3.14.8).
+            if not task.done():
+                await asyncio.wait((task,))
+            return task.result()
         finally:
             # Eagerly completed children can return before their callback runs.
             # Reconcile now so sequential callers do not see a stale full cap.

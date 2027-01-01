@@ -142,6 +142,44 @@ async def test_cancelled_caller_keeps_group_busy_until_accepted_work_finishes():
 
 
 @pytest.mark.asyncio
+async def test_cancelled_caller_leaves_late_failure_to_group_without_a_loop_report():
+    started = asyncio.Event()
+    release = asyncio.Event()
+    errors = []
+
+    async def compute(items):
+        started.set()
+        await release.wait()
+        raise ValueError("private provider failure")
+
+    grouped = GroupedBatcher(
+        lambda key: AsyncBatcher.from_callable(compute, max_batch_size=1, log_exceptions=False),
+        group_key=str,
+        log_exceptions=False,
+    )
+    loop = asyncio.get_running_loop()
+    previous = loop.get_exception_handler()
+    loop.set_exception_handler(lambda loop, context: errors.append(context))
+    try:
+        async with asyncio.timeout(2):
+            async with grouped:
+                caller = asyncio.create_task(grouped.process(1))
+                try:
+                    await started.wait()
+                    caller.cancel("detached")
+                    with pytest.raises(asyncio.CancelledError, match="detached"):
+                        await caller
+                    assert grouped.pending_items == 1
+                finally:
+                    release.set()
+            assert grouped.pending_items == grouped.group_count == 0
+            await asyncio.sleep(0)
+            assert errors == []
+    finally:
+        loop.set_exception_handler(previous)
+
+
+@pytest.mark.asyncio
 async def test_shutdown_timeout_then_force_joins_cleanup():
     started = asyncio.Event()
     cleanup_started = asyncio.Event()

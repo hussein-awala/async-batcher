@@ -136,7 +136,11 @@ class CoalescingBatcher(Generic[K, T, S]):
                 task.add_done_callback(lambda done: self._complete(key, request, done))
                 if task.done():
                     self._complete(key, request, task)
-            return await asyncio.shield(request.future)
+            # Cancelling wait() detaches only this caller. A cancelled shield
+            # can report even an observed failure to the loop (CPython 3.14.8).
+            if not request.future.done():
+                await asyncio.wait((request.future,))
+            return request.future.result()
         finally:
             self._waiters -= 1
 
