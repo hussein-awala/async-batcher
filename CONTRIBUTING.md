@@ -167,7 +167,7 @@ The application examples have additional dependencies outside `uv.lock`. Follow 
 instructions to create separate example environments. Preserve the repository's isolated test
 environments instead of adding example web servers or TensorFlow to the core test group.
 
-Run the [OpenAI embedding example](docs/openai-embeddings.md) from the source checkout.
+Run the [OpenAI embedding example](docs/openai-embeddings.md) and [Qdrant retrieval example](docs/qdrant-retrieval.md) from the source checkout.
 The provider tests need no API keys or model weights.
 
 ```bash
