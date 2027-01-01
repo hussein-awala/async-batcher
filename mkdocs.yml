@@ -88,6 +88,7 @@ nav:
       - End-to-end local RAG: ai-retrieval.md
       - OpenAI embeddings: openai-embeddings.md
       - Filtered Qdrant search: qdrant-retrieval.md
+      - Independent frontier prompts: frontier-prompts.md
   - Recipes:
       - Cookbook and recovery choices: cookbook.md
       - FastAPI service: fastapi-recipe.md
