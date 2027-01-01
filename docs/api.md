@@ -1,6 +1,6 @@
 # Core API and lifecycle
 
-This guide covers Async Batcher 0.3.1. See [installation](installation.md) before running examples.
+This guide covers Async Batcher 0.3.2. See [installation](installation.md) before running examples.
 The public core imports are:
 
 ```python

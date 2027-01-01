@@ -1,18 +1,30 @@
-# Upgrade to Async Batcher 0.3.1
+# Upgrade to Async Batcher 0.3.2
 
 Check the [release history](https://hussein.awala.fr/async-batcher/release-notes/) for
 publication status. Python 3.11 or newer is required. Keep the extras your application uses.
 
 ```bash
-python -m pip install --upgrade 'async-batcher==0.3.1'
+python -m pip install --upgrade 'async-batcher==0.3.2'
 # For example, an AWS application:
-python -m pip install --upgrade 'async-batcher[aws]==0.3.1'
+python -m pip install --upgrade 'async-batcher[aws]==0.3.2'
 ```
+
+## From 0.3.1
+
+No application or configuration changes are required. If you monitor the event loop's
+exception handler, you may see fewer reports after a caller cancels a
+[coalesced request](coalescing.md#failures-and-ownership) or a
+[grouped request](grouped-batching.md#cancellation-and-shutdown). On CPython 3.14.8,
+the loop could report a late failure even when the batcher had already observed it.
+
+Other callers still receive the result or exception. Cancelling a caller leaves accepted
+work running, so keep clients open through shutdown. The underlying batcher's error logging
+still follows its configuration.
 
 ## From 0.3.0
 
-The public method signatures and configuration defaults are unchanged. Check these
-inputs before deploying the patch.
+Also check the input validation and adapter changes introduced in 0.3.1 before upgrading.
+The public method signatures and configuration defaults are unchanged.
 
 - Pass a boolean for `force` and either `None` or a finite, nonnegative `timeout` to
   [`stop()`](api.md#lifecycle). Invalid arguments now fail before shutdown starts.

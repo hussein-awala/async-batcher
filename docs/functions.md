@@ -1,6 +1,6 @@
 # Batch an existing function
 
-This guide covers Async Batcher 0.3.1. See [installation](installation.md).
+This guide covers Async Batcher 0.3.2. See [installation](installation.md).
 `AsyncBatcher.from_callable()` accepts a bulk function and all normal batcher options.
 There is no need to subclass when you already have a function that processes a list.
 

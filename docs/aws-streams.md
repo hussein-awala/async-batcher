@@ -1,10 +1,10 @@
 # Kinesis and Firehose
 
-Install the `aws` extra for Async Batcher 0.3.1; see [installation](installation.md)
+Install the `aws` extra for Async Batcher 0.3.2; see [installation](installation.md)
 for Python requirements and release availability:
 
 ```bash
-python -m pip install 'async-batcher[aws]==0.3.1'
+python -m pip install 'async-batcher[aws]==0.3.2'
 ```
 These adapters accept an asynchronous client from
 aioboto3 or aiobotocore. Each adapter rejects a synchronous boto3 client at

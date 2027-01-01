@@ -1,6 +1,6 @@
 # Prediction adapters
 
-These examples target Async Batcher 0.3.1. See [installation](installation.md). The adapters accept the
+These examples target Async Batcher 0.3.2. See [installation](installation.md). The adapters accept the
 [core limits and executor options](api.md). Submit one sample per `process()` call. Both
 invoke synchronous `model.predict` in an executor and return the corresponding prediction.
 The model remains caller-owned. Keep the default `concurrency=1` unless your model and backend
@@ -12,7 +12,7 @@ The `keras` extra requires Keras 3.15.1 or newer and a separately installed back
 This example uses JAX; install and select it before importing Keras:
 
 ```bash
-python -m pip install 'async-batcher[keras]==0.3.1' jax
+python -m pip install 'async-batcher[keras]==0.3.2' jax
 export KERAS_BACKEND=jax
 ```
 
@@ -67,7 +67,7 @@ Runnable application examples: [FastAPI](../examples/keras/README.md) and
 
 ## scikit-learn
 
-Install `python -m pip install 'async-batcher[sklearn]==0.3.1'`.
+Install `python -m pip install 'async-batcher[sklearn]==0.3.2'`.
 Supply a fitted estimator with a `predict` method:
 
 ```python
