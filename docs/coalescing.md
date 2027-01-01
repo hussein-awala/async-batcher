@@ -59,10 +59,13 @@ batcher's item statistics count submitted operations, not every coalesced caller
 
 ## Failures and ownership
 
-Ordinary operation failures reach all current joiners. Failures are observed even if every caller
-has detached, and are not cached; a later call can retry. Cancellation of one caller does not cancel
-its peers. Explicitly force-stopping the borrowed batcher can cancel the shared request and all
-joiners; that is different from cancelling an individual caller.
+Ordinary operation failures reach all current joiners. The wrapper observes late failures even if
+every caller has detached. Detaching a caller does not send the failure to the event loop's exception
+handler. The borrowed batcher's own error logging still applies. Failures are not cached, so a later
+call can retry.
+
+Cancellation of one caller does not cancel its peers. Explicitly force-stopping the borrowed batcher
+can cancel the shared request and all joiners.
 
 `await shared.aclose()` permanently closes this wrapper, rejects new calls and drains only its
 owned underlying request tasks. It does not call `batcher.stop()` or close the batcher's clients.
