@@ -62,7 +62,7 @@
   <meta name="documentation-channel" content="project">
   <meta name="documentation-version" content="">
   
-    <meta name="documentation-source" content="25a5450c6fe7d3b1e1350f540e43754f057b3a57">
+    <meta name="documentation-source" content="9654939e8ae6efaae4e24873da2e53e5db8c6590">
   
 
   </head>
@@ -100,7 +100,7 @@
     <strong>Release notes for all versions.</strong>
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/25a5450c6fe7d3b1e1350f540e43754f057b3a57"><code>25a5450c6fe7</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9654939e8ae6efaae4e24873da2e53e5db8c6590"><code>9654939e8ae6</code></a>.
   
 
           </div>
@@ -393,6 +393,34 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#async-batcher-032" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Async Batcher 0.3.2
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Async Batcher 0.3.2">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrade-from-031" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade from 0.3.1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#async-batcher-031" class="md-nav__link">
@@ -717,6 +745,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#async-batcher-032" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Async Batcher 0.3.2
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Async Batcher 0.3.2">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrade-from-031" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade from 0.3.1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#async-batcher-031" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -997,6 +1053,19 @@
 <h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>Published GitHub release notes and upcoming drafts live on this permanent page, independently of the documentation version selected elsewhere on this site.</p>
 <p>Releases marked <strong>In preparation</strong> are drafts. Their installation commands and release links become available when the release is published.</p>
+<h2 id="async-batcher-032">Async Batcher 0.3.2<a class="headerlink" href="#async-batcher-032" title="Permanent link">&para;</a></h2>
+<p><strong>In preparation</strong> — this release has not been published. Documentation and changelog links open development previews and may change before release.</p>
+<p>Async Batcher 0.3.2 fixes a spurious event loop error after a caller cancels a coalesced or grouped request. On CPython 3.14.8, the loop could report a later backend failure even though the batcher had already handled it. <a href="https://github.com/hussein-awala/async-batcher/pull/339">#339</a></p>
+<ul>
+<li><a href="https://hussein.awala.fr/async-batcher/develop/coalescing/#failures-and-ownership">CoalescingBatcher<span> (development preview)</span></a> keeps the shared request running. Other callers still receive its result or the original exception, and the wrapper observes failures even if everyone leaves.</li>
+<li><a href="https://hussein.awala.fr/async-batcher/develop/grouped-batching/#cancellation-and-shutdown">GroupedBatcher<span> (development preview)</span></a> keeps the child request and its capacity until the work finishes. A late failure no longer triggers an extra report to the event loop.</li>
+</ul>
+<p>The underlying batcher's logging settings still apply. Cancelling a caller cannot undo an external write.</p>
+<h3 id="upgrade-from-031">Upgrade from 0.3.1<a class="headerlink" href="#upgrade-from-031" title="Permanent link">&para;</a></h3>
+<p>No API or configuration changes are required. Python 3.11 or newer is still required, and the core has no runtime dependencies. Keep any extras your application uses.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher==0.3.2'</span>
+</code></pre></div>
+<p><a href="https://hussein.awala.fr/async-batcher/develop/migration/">Upgrade guide<span> (development preview)</span></a> · <a href="https://github.com/hussein-awala/async-batcher/compare/0.3.1...main">Full changelog<span> (development preview)</span></a></p>
 <h2 id="async-batcher-031">Async Batcher 0.3.1<a class="headerlink" href="#async-batcher-031" title="Permanent link">&para;</a></h2>
 <p>Published 2026-12-26 · <a href="https://github.com/hussein-awala/async-batcher/releases/tag/0.3.1">GitHub release</a></p>
 <p>Async Batcher 0.3.1 fixes cancellation, shutdown and result handling in the core and optional adapters. The core still requires Python 3.11 or newer and has no runtime dependencies.</p>

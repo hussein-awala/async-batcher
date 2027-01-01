@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="25a5450c6fe7d3b1e1350f540e43754f057b3a57">
+    <meta name="documentation-source" content="9654939e8ae6efaae4e24873da2e53e5db8c6590">
   
 
   </head>
@@ -88,7 +88,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#upgrade-to-async-batcher-031" class="md-skip">
+        <a href="#upgrade-to-async-batcher-032" class="md-skip">
           Skip to content
         </a>
       
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/25a5450c6fe7d3b1e1350f540e43754f057b3a57"><code>25a5450c6fe7</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9654939e8ae6efaae4e24873da2e53e5db8c6590"><code>9654939e8ae6</code></a>.
   
 
           </div>
@@ -734,6 +734,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#from-031" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From 0.3.1
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#from-030" class="md-nav__link">
@@ -1984,6 +1995,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-031" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From 0.3.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-030" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2036,16 +2058,25 @@
   
 
 
-<h1 id="upgrade-to-async-batcher-031">Upgrade to Async Batcher 0.3.1<a class="headerlink" href="#upgrade-to-async-batcher-031" title="Permanent link">&para;</a></h1>
+<h1 id="upgrade-to-async-batcher-032">Upgrade to Async Batcher 0.3.2<a class="headerlink" href="#upgrade-to-async-batcher-032" title="Permanent link">&para;</a></h1>
 <p>Check the <a href="https://hussein.awala.fr/async-batcher/release-notes/">release history</a> for
 publication status. Python 3.11 or newer is required. Keep the extras your application uses.</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher==0.3.1'</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher==0.3.2'</span>
 <span class="c1"># For example, an AWS application:</span>
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.1'</span>
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.2'</span>
 </code></pre></div>
+<h2 id="from-031">From 0.3.1<a class="headerlink" href="#from-031" title="Permanent link">&para;</a></h2>
+<p>No application or configuration changes are required. If you monitor the event loop's
+exception handler, you may see fewer reports after a caller cancels a
+<a href="../coalescing/#failures-and-ownership">coalesced request</a> or a
+<a href="../grouped-batching/#cancellation-and-shutdown">grouped request</a>. On CPython 3.14.8,
+the loop could report a late failure even when the batcher had already observed it.</p>
+<p>Other callers still receive the result or exception. Cancelling a caller leaves accepted
+work running, so keep clients open through shutdown. The underlying batcher's error logging
+still follows its configuration.</p>
 <h2 id="from-030">From 0.3.0<a class="headerlink" href="#from-030" title="Permanent link">&para;</a></h2>
-<p>The public method signatures and configuration defaults are unchanged. Check these
-inputs before deploying the patch.</p>
+<p>Also check the input validation and adapter changes introduced in 0.3.1 before upgrading.
+The public method signatures and configuration defaults are unchanged.</p>
 <ul>
 <li>Pass a boolean for <code>force</code> and either <code>None</code> or a finite, nonnegative <code>timeout</code> to
   <a href="../api/#lifecycle"><code>stop()</code></a>. Invalid arguments now fail before shutdown starts.</li>

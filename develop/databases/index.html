@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="25a5450c6fe7d3b1e1350f540e43754f057b3a57">
+    <meta name="documentation-source" content="9654939e8ae6efaae4e24873da2e53e5db8c6590">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/25a5450c6fe7d3b1e1350f540e43754f057b3a57"><code>25a5450c6fe7</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9654939e8ae6efaae4e24873da2e53e5db8c6590"><code>9654939e8ae6</code></a>.
   
 
           </div>
@@ -2037,11 +2037,11 @@
 
 
 <h1 id="database-write-adapters">Database write adapters<a class="headerlink" href="#database-write-adapters" title="Permanent link">&para;</a></h1>
-<p>These examples target Async Batcher 0.3.1. See <a href="../installation/">installation</a>. All adapters accept the
+<p>These examples target Async Batcher 0.3.2. See <a href="../installation/">installation</a>. All adapters accept the
 <a href="../api/">core limits and lifecycle</a>; stop them before closing database resources.</p>
 <h2 id="sqlalchemy">SQLAlchemy<a class="headerlink" href="#sqlalchemy" title="Permanent link">&para;</a></h2>
 <p>Install the adapter and the SQLite async driver used by this example:</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[sqlalchemy]==0.3.1'</span><span class="w"> </span><span class="s1">'aiosqlite&gt;=0.22.1,&lt;0.23'</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'async-batcher[sqlalchemy]==0.3.2'</span><span class="w"> </span><span class="s1">'aiosqlite&gt;=0.22.1,&lt;0.23'</span>
 </code></pre></div>
 <p>SQLAlchemy 2.0.10 or newer is required. The extra installs SQLAlchemy; applications must also
 install the async driver for their chosen dialect, such as <code>asyncpg</code> for PostgreSQL.
@@ -2118,7 +2118,7 @@ Core <code>Table</code> updates and UPDATE RETURNING are rejected. Each successf
 the adapter does not expose per-item matched-row counts. Driver or commit errors fail the batch.
 See SQLAlchemy's <a href="https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html">bulk DML contracts</a>.</p>
 <h2 id="scylladb">ScyllaDB<a class="headerlink" href="#scylladb" title="Permanent link">&para;</a></h2>
-<p>Install <code>python -m pip install 'async-batcher[scylla]==0.3.1'</code>. Import from
+<p>Install <code>python -m pip install 'async-batcher[scylla]==0.3.2'</code>. Import from
 <code>async_batcher.scylladb.update</code>; the underlying Scylla driver uses the <code>cassandra</code> module name.
 Configure your cqlengine model connection and keyspace before submitting requests.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -2154,7 +2154,7 @@ wait for the pool to shut down before closing the connection. The adapter adds n
 Scylla batches do not provide SQL transaction isolation or ordering for dependent writes.
 See the driver's <a href="https://python-driver.docs.scylladb.com/stable/cqlengine/batches.html">batch semantics</a>.</p>
 <h2 id="mongodb">MongoDB<a class="headerlink" href="#mongodb" title="Permanent link">&para;</a></h2>
-<p>Install <code>python -m pip install 'async-batcher[mongodb]==0.3.1'</code> to use
+<p>Install <code>python -m pip install 'async-batcher[mongodb]==0.3.2'</code> to use
 <code>AsyncMongoDbWriteBatcher</code> with <strong>PyMongo 4.19+ and MongoDB Server 8.0+</strong>. It uses PyMongo's
 native async client. The adapter rejects a synchronous <code>MongoClient</code> at
 construction so a blocking write cannot run on the event loop before the await fails.
@@ -2202,7 +2202,7 @@ be used on the batcher's event loop, then closed after stopping the batcher.</p>
 <p>The <a href="https://www.mongodb.com/docs/languages/python/pymongo-driver/current/crud/bulk-write/">client bulk-write API</a>
 provides the per-operation results used here; older collection bulk writes only expose
 aggregate counts.</p>
-<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/25a5450c6fe7d3b1e1350f540e43754f057b3a57/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
+<p>See <a href="https://github.com/hussein-awala/async-batcher/blob/9654939e8ae6efaae4e24873da2e53e5db8c6590/CONTRIBUTING.md#integration-tests">integration test setup</a> for the pinned local service.</p>
 
 
 
