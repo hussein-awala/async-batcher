@@ -136,11 +136,13 @@ jobs:
       - uses: ./.github/actions/setup-project
         with:
           python-version: ${{ matrix.python }}
-          groups: test example-test
+          groups: test example-test ai-test
           extras: pinecone
       - name: Require the real provider clients
-        run: uv run --no-sync python -c 'import httpx2; from pinecone import AsyncIndex, Vector'
-      - name: Validate provider boundaries against local HTTP servers
+        run: |
+          uv run --no-sync python -c 'import httpx2; from pinecone import AsyncIndex, Vector'
+          uv run --no-sync python -c 'from openai import AsyncOpenAI'
+      - name: Validate local HTTP and embedding boundaries
         run: uv run --no-sync python -m coverage run --parallel-mode --source=async_batcher,examples/recipes -m pytest tests/provider_recipes -ra
       - name: Upload recipe coverage data
         if: ${{ always() }}
