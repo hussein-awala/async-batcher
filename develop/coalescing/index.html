@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="f3f2efe8eae250e399b1988b01371693d404cf9c">
+    <meta name="documentation-source" content="25a5450c6fe7d3b1e1350f540e43754f057b3a57">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f3f2efe8eae250e399b1988b01371693d404cf9c"><code>f3f2efe8eae2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/25a5450c6fe7d3b1e1350f540e43754f057b3a57"><code>25a5450c6fe7</code></a>.
   
 
           </div>
@@ -2065,10 +2065,12 @@ queue therefore fails that shared operation; it is not retried automatically. Th
 and the underlying batcher's queue/concurrency limits control different resources. The underlying
 batcher's item statistics count submitted operations, not every coalesced caller.</p>
 <h2 id="failures-and-ownership">Failures and ownership<a class="headerlink" href="#failures-and-ownership" title="Permanent link">&para;</a></h2>
-<p>Ordinary operation failures reach all current joiners. Failures are observed even if every caller
-has detached, and are not cached; a later call can retry. Cancellation of one caller does not cancel
-its peers. Explicitly force-stopping the borrowed batcher can cancel the shared request and all
-joiners; that is different from cancelling an individual caller.</p>
+<p>Ordinary operation failures reach all current joiners. The wrapper observes late failures even if
+every caller has detached. Detaching a caller does not send the failure to the event loop's exception
+handler. The borrowed batcher's own error logging still applies. Failures are not cached, so a later
+call can retry.</p>
+<p>Cancellation of one caller does not cancel its peers. Explicitly force-stopping the borrowed batcher
+can cancel the shared request and all joiners.</p>
 <p><code>await shared.aclose()</code> permanently closes this wrapper, rejects new calls and drains only its
 owned underlying request tasks. It does not call <code>batcher.stop()</code> or close the batcher's clients.
 Request errors stay with their callers and are not re-raised by <code>aclose()</code>. A cancelled close waiter

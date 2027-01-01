@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="f3f2efe8eae250e399b1988b01371693d404cf9c">
+    <meta name="documentation-source" content="25a5450c6fe7d3b1e1350f540e43754f057b3a57">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f3f2efe8eae250e399b1988b01371693d404cf9c"><code>f3f2efe8eae2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/25a5450c6fe7d3b1e1350f540e43754f057b3a57"><code>25a5450c6fe7</code></a>.
   
 
           </div>
@@ -2142,10 +2142,11 @@ logs the failure according to the manager's <code>log_exceptions</code> setting.
 group</strong>. With 16 groups and child concurrency 2, up to 32 batches may run. Use
 finite child queue limits as well as the group cap to bound application memory.</p>
 <h2 id="cancellation-and-shutdown">Cancellation and shutdown<a class="headerlink" href="#cancellation-and-shutdown" title="Permanent link">&para;</a></h2>
-<p>Cancelling a grouped caller stops its wait; its child request continues and keeps
-the group busy until it settles. This prevents eviction from losing track of
-accepted work. It does not undo side effects. This differs from cancelling a
-direct <code>AsyncBatcher.process()</code> caller, which cancels its result future.</p>
+<p>Cancelling a grouped caller stops its wait. Its child request continues and keeps
+the group busy until it settles. The manager observes late request failures without
+sending them to the loop's exception handler. The child's own error logging still
+applies. Cancellation cannot undo side effects. Cancelling a direct
+<code>AsyncBatcher.process()</code> caller cancels its result future.</p>
 <p><code>await grouped.stop()</code> permanently closes the manager, rejects new submissions,
 and drains all children. A custom child shutdown failure leaves its group tracked
 and keeps its capacity occupied. A later <code>stop()</code> can retry cleanup.
