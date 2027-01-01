@@ -3,9 +3,9 @@
 [Documentation](https://hussein.awala.fr/async-batcher/0.3.1/) ·
 [Release notes](https://hussein.awala.fr/async-batcher/release-notes/)
 
-AsyncBatcher combines concurrent Python requests into batches and routes each result back to its caller.
-Wrap an existing bulk function, subclass `AsyncBatcher`, or use an adapter for a supported database,
-messaging client, or prediction model. The core package has no runtime dependencies.
+Async Batcher combines concurrent Python calls into bounded batches and routes each result to its caller.
+Wrap an existing bulk function to batch embeddings, vector searches, predictions or database writes.
+Set limits by count, tokens or bytes. The asyncio core has no runtime dependencies.
 
 ## Start with your workload
 
@@ -14,6 +14,7 @@ messaging client, or prediction model. The core package has no runtime dependenc
 | Combine concurrent web requests into model predictions or writes | [Function quickstart](#quickstart), then the [FastAPI lifespan recipe](https://hussein.awala.fr/async-batcher/0.3.1/fastapi-recipe/) |
 | Import a large file or consume an async stream without keeping all results | [Bounded maps](https://hussein.awala.fr/async-batcher/0.3.1/bulk-processing/), [SQLite imports](https://hussein.awala.fr/async-batcher/0.3.1/cookbook/#import-a-file-or-async-stream-into-sqlite), and [recovery choices](https://hussein.awala.fr/async-batcher/0.3.1/cookbook/#choose-an-import-or-recovery-policy) |
 | Use an existing database, messaging, or prediction client | Choose its [adapter](#optional-adapters) and read its failure/ownership rules |
+| Retrieve evidence for independent AI requests | [Try the AI recipes](#embeddings-and-retrieval) from this checkout |
 | Send embeddings to a vector store | [Two-stage pipeline](https://hussein.awala.fr/async-batcher/0.3.1/cookbook/#connect-embedding-and-vector-storage-stages) and [Pinecone](https://hussein.awala.fr/async-batcher/0.3.1/pinecone/) |
 | Keep tenants, model revisions, or backend destinations separate | [Compatible request groups](https://hussein.awala.fr/async-batcher/0.3.1/grouped-batching/) and the [workload guide](https://hussein.awala.fr/async-batcher/0.3.1/workloads/) |
 | Limit bytes, tokens, or estimated work as well as request count | [Cost budgets](https://hussein.awala.fr/async-batcher/0.3.1/cost-aware-batching/) |
@@ -73,6 +74,24 @@ asyncio.run(main())
 call before submitting the next normally produces single-item batches. Processing starts
 automatically. Stop the batcher before closing its clients, model resources, or executor.
 Existing [subclasses](https://hussein.awala.fr/async-batcher/0.3.1/api/) and adapters support the same managed lifecycle.
+
+## Embeddings and retrieval
+
+The **0.4.0** feature release will introduce OpenAI embeddings, filtered Qdrant search and a
+local RAG example. Run the first two from this development checkout without credentials or
+model downloads. Use a fresh virtual environment or let uv create one.
+
+```bash
+uv sync --locked --no-default-groups --group ai-test --python 3.11
+uv run --no-sync python -m examples.recipes.openai_embeddings
+uv run --no-sync python -m examples.recipes.qdrant_retrieval
+```
+
+The [OpenAI example](docs/openai-embeddings.md) sends token lists through the SDK to a mock
+transport. The [Qdrant example](docs/qdrant-retrieval.md) uses an in-memory collection and checks
+rankings against individual searches. The [local RAG walkthrough](docs/ai-retrieval.md) uses
+real MiniLM and FLAN-T5 weights to answer the same question from different authorized sources.
+The [benchmark](benchmarks/EMBEDDINGS.md) compares batching with direct and parallel calls.
 
 ## Guides
 

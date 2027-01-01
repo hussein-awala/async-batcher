@@ -30,6 +30,12 @@ generator delay, and per-key tails. See the [reproduction guide](benchmarks/SQLI
 bounded workload and common admission policy. These results are separate from the synthetic
 core measurements and historical application runs.
 
+## Local embedding benchmark
+
+The [MiniLM CPU experiment](benchmarks/EMBEDDINGS.md) compares bounded single requests,
+ready-made lists and dynamic batching on the same encoder. It measures how query length
+and repeated inputs affect work per caller, and checks every result against scalar inference.
+
 ## Historical application benchmarks
 
 These are archived measurements from February/March 2024, originally labelled v0.1.0 and v0.2.0.

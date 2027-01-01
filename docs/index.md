@@ -11,6 +11,7 @@ messaging, and model inference. The core has no runtime dependencies and require
 | Batch predictions or writes in a web service | [Bounded service configuration](starting-configurations.md#interactive-service-reject-overload-explicitly), then [FastAPI](fastapi-recipe.md) |
 | Import a file or consume an async stream | [Bounded maps](bulk-processing.md) and [import/recovery choices](cookbook.md#choose-an-import-or-recovery-policy) |
 | Use an existing database or messaging client | [Database adapters](databases.md), [DynamoDB](dynamodb.md), [AWS streams](aws-streams.md), or [Kafka](kafka.md) |
+| Batch queries and retrieve evidence for separate answers | [Local RAG walkthrough](ai-retrieval.md), [OpenAI embeddings](openai-embeddings.md) and [Qdrant search](qdrant-retrieval.md) |
 | Send embeddings to a vector store | [Embedding pipeline](cohere-pinecone.md) and [durable handoff](durable-embeddings.md) |
 | Separate tenants, model revisions, or destinations | [Compatible request groups](grouped-batching.md) |
 | Limit bytes, tokens, or estimated work | [Cost budgets](cost-aware-batching.md) and [variable-length inference](variable-length-inference.md) |

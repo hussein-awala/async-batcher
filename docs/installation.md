@@ -81,6 +81,11 @@ Follow the selected guide's additional sync command for HTTP or provider depende
 Legacy Keras/gRPC applications have separate README instructions and environments.
 Core and adapter application code can use the PyPI package without these example files.
 
+The [embedding and retrieval examples](ai-retrieval.md) for 0.4.0 require a source revision containing
+`examples/recipes/local_rag.py`. If you are using the development checkout, keep that checkout
+instead of switching to the older 0.3.1 tag. The optional `ai-test` and `ai-local` groups install
+clients and CPU tools for these examples only.
+
 ## Develop or test the library
 
 Source builds, tests, typing checks, live service setup, and documentation previews

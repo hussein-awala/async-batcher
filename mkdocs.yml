@@ -1,6 +1,6 @@
 site_name: Async Batcher
 site_url: https://hussein.awala.fr/async-batcher/
-site_description: Combine concurrent Python requests into bounded batches for database writes, messaging, and model inference.
+site_description: Batch concurrent requests for embeddings, vector search, inference, databases and messaging in Python.
 site_author: hussein-awala
 repo_url: https://github.com/hussein-awala/async-batcher
 repo_name: hussein-awala/async-batcher
@@ -85,6 +85,7 @@ nav:
       - Pinecone: pinecone.md
       - Keras and scikit-learn: machine-learning.md
   - AI and retrieval:
+      - End-to-end local RAG: ai-retrieval.md
       - OpenAI embeddings: openai-embeddings.md
       - Filtered Qdrant search: qdrant-retrieval.md
   - Recipes:
