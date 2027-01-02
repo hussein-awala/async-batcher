@@ -6,7 +6,8 @@ import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Iterator
 from contextvars import Context
 from fractions import Fraction
-from typing import assert_type
+from numbers import Real
+from typing import Literal, assert_type
 
 from async_batcher import (
     AsyncBatcher,
@@ -96,6 +97,8 @@ def on_batch(event: BatchEvent) -> None:
     assert_type(event.queue_wait_seconds, float)
     assert_type(event.processing_seconds, float | None)
     assert_type(event.succeeded, int)
+    assert_type(event.cost, float | Real | None)
+    assert_type(event.dispatch_reason, Literal["size", "cost", "time", "flush", "drain"] | None)
 
 
 def numeric_cost(item: int) -> int:
