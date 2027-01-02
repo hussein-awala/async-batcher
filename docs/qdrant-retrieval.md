@@ -70,6 +70,26 @@ IDs. **A live encoder can send these IDs to a provider and incur charges.** Vali
 vocabulary and per-input length upstream and keep both batch limits within the encoder's
 request limits. Processors run in an empty context, so bind credentials explicitly.
 
+## Index the filtered fields
+
+Every query filters on `scope` and `catalog`. Create a [keyword payload index](https://qdrant.tech/documentation/manage-data/indexing/)
+for both before serving traffic, ideally before loading points.
+
+```python
+from qdrant_client import models
+
+
+async def index_filters(client, collection):
+    for field in ("scope", "catalog"):
+        await client.create_payload_index(
+            collection, field, field_schema=models.PayloadSchemaType.KEYWORD, wait=True
+        )
+```
+
+Without these indexes, a server in strict mode with `unindexed_filtering_retrieve=false` rejects
+every search. Other servers may accept the same filters but do more work. The in-memory
+client ignores payload indexes, so the offline demo cannot detect a missing one.
+
 ## Limits and failure handling
 
 | Setting | Default | What it bounds |
