@@ -16,7 +16,7 @@ from pathlib import Path
 
 from check_distributions import create_probe_environment
 
-TYPED_ADAPTERS = ("aws", "kafka", "openai", "qdrant")
+TYPED_ADAPTERS = ("aws", "kafka", "openai", "qdrant", "opentelemetry")
 
 
 def expected_errors(source: str) -> Counter[tuple[int, str]]:

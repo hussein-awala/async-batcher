@@ -17,6 +17,7 @@ ADAPTER_PATHS = {
     "pinecone": "pinecone",
     "openai": "openai",
     "qdrant": "qdrant",
+    "opentelemetry": "opentelemetry",
 }
 
 

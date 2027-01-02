@@ -39,6 +39,7 @@ pinecone = ["pinecone>=10.3,<12"]
 openai = ["openai>=3.77,<4"]
 qdrant = ["qdrant-client>=1.21,<2"]
 mongodb = ["pymongo>=4.19,<5"]
+opentelemetry = ["opentelemetry-api>=1.45,<2"]
 
 [dependency-groups]
 docs = [
@@ -53,6 +54,10 @@ test = [
     "coverage>=7.17.2,<8",
 ]
 adapter-test = ["aiosqlite>=0.22.1,<0.23", "asyncpg>=0.32,<0.33"]
+metrics-test = [
+    "opentelemetry-exporter-prometheus>=0.67b2,<1",
+    "opentelemetry-sdk>=1.46.2,<2",
+]
 ai-test = [
     "anthropic>=2.25,<3",
     "httpx2>=2.16,<3",

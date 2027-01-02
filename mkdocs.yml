@@ -110,6 +110,7 @@ nav:
       - OpenAI text moderation: openai-moderation.md
   - Operations:
       - Statistics and telemetry: observability.md
+      - OpenTelemetry metrics and dashboard: opentelemetry.md
       - Deadlines, capacity, and shutdown: operations.md
       - Replay your traffic: replay.md
   - Reference:

@@ -16,6 +16,7 @@ MODULES = {
     "pinecone": ("pinecone",),
     "openai": ("openai", "httpx2"),
     "qdrant": ("qdrant_client",),
+    "opentelemetry": ("opentelemetry.sdk.metrics", "opentelemetry.exporter.prometheus"),
 }
 
 if __name__ == "__main__":

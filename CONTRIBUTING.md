@@ -81,6 +81,7 @@ syncs `.venv` to the specified locked groups and extra, removing packages outsid
 | Pinecone | `uv sync --locked --no-default-groups --group test --extra pinecone` | `uv run --no-sync python -m pytest tests/adapters/pinecone` |
 | OpenAI | `uv sync --locked --no-default-groups --group test --extra openai` | `uv run --no-sync python -m pytest tests/adapters/openai` |
 | Qdrant | `uv sync --locked --no-default-groups --group test --extra qdrant` | `uv run --no-sync python -m pytest tests/adapters/qdrant` |
+| OpenTelemetry | `uv sync --locked --no-default-groups --group test --group metrics-test --extra opentelemetry` | `uv run --no-sync python -m pytest tests/adapters/opentelemetry` |
 
 OpenAI adapter tests use an in-memory SDK transport. Qdrant adapter tests run in local mode with a
 supplied encoder, and a separate [integration suite](#integration-tests) uses a real server. Each adapter has its own [installed typing check](docs/typing.md). The provider
@@ -92,7 +93,7 @@ and do not verify server-side persistence or eventual consistency.
 To install every adapter and run all unit tests:
 
 ```bash
-uv sync --locked --no-default-groups --group test --group adapter-test --group ml-test --all-extras
+uv sync --locked --no-default-groups --group test --group adapter-test --group metrics-test --group ml-test --all-extras
 KERAS_BACKEND=jax uv run --no-sync python -m pytest
 ```
 
@@ -192,7 +193,7 @@ and [MiniLM benchmark](benchmarks/EMBEDDINGS.md). Keep weights and local results
 
 ## Dependency and CI maintenance
 
-`pyproject.toml` declares the public extras and separate `test`, `adapter-test`, `example-test`,
+`pyproject.toml` declares the public extras and separate `test`, `adapter-test`, `metrics-test`, `example-test`,
 `ai-test`, `ai-local`, `ml-test`, `docs`, `lint`, `typing` (SDK stubs) and `typecheck` (public API
 checker) dependency groups. `uv.lock` records their resolved versions across supported
 interpreters and extras. After changing dependency requirements, refresh and check the lock, then
