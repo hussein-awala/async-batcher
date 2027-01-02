@@ -54,6 +54,7 @@ adapter-test = ["aiosqlite>=0.22.1,<0.23", "asyncpg>=0.32,<0.33"]
 ai-test = [
     "httpx2>=2.16,<3",
     "openai>=3.77,<4",
+    "qdrant-client>=1.21,<2",
 ]
 example-test = [
     "fastapi>=0.162.2,<1",

@@ -141,8 +141,8 @@ jobs:
       - name: Require the real provider clients
         run: |
           uv run --no-sync python -c 'import httpx2; from pinecone import AsyncIndex, Vector'
-          uv run --no-sync python -c 'from openai import AsyncOpenAI'
-      - name: Validate local HTTP and embedding boundaries
+          uv run --no-sync python -c 'from openai import AsyncOpenAI; from qdrant_client import AsyncQdrantClient'
+      - name: Validate local HTTP, embedding and vector search boundaries
         run: uv run --no-sync python -m coverage run --parallel-mode --source=async_batcher,examples/recipes -m pytest tests/provider_recipes -ra
       - name: Upload recipe coverage data
         if: ${{ always() }}
