@@ -104,6 +104,7 @@ nav:
       - OpenAI Batch jobs: openai-batch-jobs.md
       - Acknowledged message consumer: acknowledged-consumer.md
       - Provider quotas and retries: provider-policy.md
+      - OpenAI text moderation: openai-moderation.md
   - Operations:
       - Statistics and telemetry: observability.md
       - Deadlines, capacity, and shutdown: operations.md
