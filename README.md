@@ -100,10 +100,13 @@ rankings against individual searches. The [local RAG walkthrough][ai-rag] uses
 real MiniLM and FLAN-T5 weights to answer the same question from different authorized sources.
 The [benchmark][ai-benchmark] compares batching with direct and parallel calls.
 
-[ai-openai]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/docs/openai-embeddings.md
-[ai-qdrant]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/docs/qdrant-retrieval.md
-[ai-rag]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/docs/ai-retrieval.md
-[ai-benchmark]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/benchmarks/EMBEDDINGS.md
+Recipes also cover Claude, Cohere, Gemini, Voyage and vLLM. [Choose an AI guide][ai-guides] by task.
+
+[ai-openai]: https://hussein.awala.fr/async-batcher/develop/openai-embeddings/
+[ai-qdrant]: https://hussein.awala.fr/async-batcher/develop/qdrant-retrieval/
+[ai-rag]: https://hussein.awala.fr/async-batcher/develop/ai-retrieval/
+[ai-benchmark]: https://github.com/hussein-awala/async-batcher/blob/main/benchmarks/EMBEDDINGS.md
+[ai-guides]: https://hussein.awala.fr/async-batcher/develop/#choose-an-ai-guide
 
 ## Guides
 
@@ -133,7 +136,8 @@ The [benchmark][ai-benchmark] compares batching with direct and parallel calls.
 
 ## Optional adapters
 
-The eight extras are independent; importing `async_batcher` does not import their clients.
+The ten extras are independent; importing `async_batcher` does not import their clients.
+The `openai` and `qdrant` extras are new in 0.4.0, which is not released yet.
 All adapters use the core lifecycle, with the limits and resource ownership described in each guide.
 
 | Extra | Operations | Guide |
@@ -144,6 +148,8 @@ All adapters use the core lifecycle, with the limits and resource ownership desc
 | `mongodb` | Ordered native PyMongo writes | [MongoDB](https://hussein.awala.fr/async-batcher/0.3.2/databases/#mongodb) |
 | `kafka` | Native aiokafka producer batches | [Kafka](https://hussein.awala.fr/async-batcher/0.3.2/kafka/) |
 | `pinecone` | Vector upsert/fetch/delete | [Pinecone](https://hussein.awala.fr/async-batcher/0.3.2/pinecone/) |
+| `openai` (0.4.0) | OpenAI embeddings with row and token limits | [OpenAI embeddings][ai-openai] |
+| `qdrant` (0.4.0) | Filtered vector search from text or token IDs | [Qdrant search][ai-qdrant] |
 | `keras` | Dense-input Keras inference | [Keras](https://hussein.awala.fr/async-batcher/0.3.2/machine-learning/#keras) |
 | `sklearn` | Dense or sparse scikit-learn inference | [scikit-learn](https://hussein.awala.fr/async-batcher/0.3.2/machine-learning/#scikit-learn) |
 
