@@ -3,16 +3,30 @@
 [Documentation](https://hussein.awala.fr/async-batcher/0.3.2/) ·
 [Release notes](https://hussein.awala.fr/async-batcher/release-notes/)
 
-Async Batcher combines concurrent Python calls into bounded batches and routes each result to its caller.
-Wrap an existing bulk function to batch embeddings, vector searches, predictions or database writes.
-Set limits by count, tokens or bytes. The asyncio core has no runtime dependencies.
-For a complete AI example, [batch queries and retrieve evidence for separate answers](#embeddings-and-retrieval).
+Batch concurrent Python calls for embeddings, vector search, inference and database writes. Limit requests
+by count or cost, and return each result to its caller. The asyncio core has no runtime dependencies.
+
+```text
+request 1 ─┐                                        ┌─> result 1
+request 2 ─┼─> queue ─> one call for [1, 2, 3] ─────┼─> result 2
+request 3 ─┘   (limits: count, cost, wait)          └─> result 3
+```
+
+## When it helps
+
+Use it when independent callers each hold one item, and the service handles several items in one call for
+less than separate calls. Web requests that need an embedding, a prediction or a row are typical.
+
+Something simpler is better when your code already holds the whole list, when requests rarely overlap, or
+when the service takes one item per call. [Should you batch?](https://hussein.awala.fr/async-batcher/develop/when-to-batch/) compares the
+options, and the [replay tool](https://hussein.awala.fr/async-batcher/develop/replay/) in 0.4.0 tests them on a recording of your traffic.
 
 ## Start with your workload
 
 | You need to… | Start here |
 | --- | --- |
 | Combine concurrent web requests into model predictions or writes | [Function quickstart](#quickstart), then the [FastAPI lifespan recipe](https://hussein.awala.fr/async-batcher/0.3.2/fastapi-recipe/) |
+| Call a batcher from Flask, Django or other threads | [Synchronous applications](https://hussein.awala.fr/async-batcher/develop/synchronous-code/) |
 | Import a large file or consume an async stream without keeping all results | [Bounded maps](https://hussein.awala.fr/async-batcher/0.3.2/bulk-processing/), [SQLite imports](https://hussein.awala.fr/async-batcher/0.3.2/cookbook/#import-a-file-or-async-stream-into-sqlite), and [recovery choices](https://hussein.awala.fr/async-batcher/0.3.2/cookbook/#choose-an-import-or-recovery-policy) |
 | Use an existing database, messaging, or prediction client | Choose its [adapter](#optional-adapters) and read its failure/ownership rules |
 | Send embeddings to a vector store | [Two-stage pipeline](https://hussein.awala.fr/async-batcher/0.3.2/cookbook/#connect-embedding-and-vector-storage-stages) and [Pinecone](https://hussein.awala.fr/async-batcher/0.3.2/pinecone/) |
@@ -77,16 +91,15 @@ Existing [subclasses](https://hussein.awala.fr/async-batcher/0.3.2/api/) and ada
 
 ## Embeddings and retrieval
 
-The **0.4.0** development checkout includes two independent extras. Install either with
-`python -m pip install '.[openai]'` or `python -m pip install '.[qdrant]'` from the repository root.
-The core still has no runtime dependencies.
+These adapters are new in **0.4.0**, which is not released yet. [Install them from source](https://hussein.awala.fr/async-batcher/develop/installation/#try-the-040-adapters-from-source):
 
-Import `OpenAIEmbeddings` from `async_batcher.openai`. For Qdrant, use `Search` with
-`retrieval_groups` for token IDs or `TextSearch` with `text_retrieval_groups` for plain text.
-Both use an async query encoder, the collection's default vector and the `scope` and `catalog`
-filter fields. Each caller keeps its own filters and result limit.
+- `async_batcher.openai` batches OpenAI embeddings within row and token limits.
+- `async_batcher.embeddings` does the same for Voyage, Cohere and Gemini, with separate queries and documents.
+- `async_batcher.qdrant` batches filtered and hybrid searches. Each caller keeps its own filters and result limit.
 
-To try both adapters without credentials or model downloads, let uv create a fresh environment.
+[Shared capacity](https://hussein.awala.fr/async-batcher/develop/shared-capacity/) keeps searches responsive while imports use the same provider account.
+
+To try two of them without credentials or model downloads, let uv create a fresh environment from a checkout:
 
 ```bash
 uv sync --locked --no-default-groups --extra openai --extra qdrant --python 3.11
@@ -100,7 +113,8 @@ rankings against individual searches. The [local RAG walkthrough][ai-rag] uses
 real MiniLM and FLAN-T5 weights to answer the same question from different authorized sources.
 The [benchmark][ai-benchmark] compares batching with direct and parallel calls.
 
-Recipes also cover Claude, Cohere, Gemini, Voyage and vLLM. [Choose an AI guide][ai-guides] by task.
+Recipes also cover Claude and OpenAI prompts, tool calls, reranking, provider batch jobs and vLLM.
+[Choose an AI guide][ai-guides] by task.
 
 [ai-openai]: https://hussein.awala.fr/async-batcher/develop/openai-embeddings/
 [ai-qdrant]: https://hussein.awala.fr/async-batcher/develop/qdrant-retrieval/
@@ -110,34 +124,28 @@ Recipes also cover Claude, Cohere, Gemini, Voyage and vLLM. [Choose an AI guide]
 
 ## Guides
 
-- [Compatibility and migration](https://hussein.awala.fr/async-batcher/0.3.2/migration/): published features, Python requirements, and upgrade checks.
-- [Bounded starting configurations](https://hussein.awala.fr/async-batcher/0.3.2/starting-configurations/): copyable importer and interactive service examples.
-- [Choose by workload](https://hussein.awala.fr/async-batcher/0.3.2/workloads/): request compatibility, safe metadata, and configuration ownership.
+The [documentation](https://hussein.awala.fr/async-batcher/0.3.2/) has every guide. Common next steps:
+
 - [Batch an existing function](https://hussein.awala.fr/async-batcher/0.3.2/functions/): callable processors and managed cleanup.
+- [Bounded starting configurations](https://hussein.awala.fr/async-batcher/0.3.2/starting-configurations/): copyable importer and interactive service examples.
 - [Bulk and streaming producers](https://hussein.awala.fr/async-batcher/0.3.2/bulk-processing/): bounded maps and waiting for queue space.
 - [Cost budgets](https://hussein.awala.fr/async-batcher/0.3.2/cost-aware-batching/): byte, token, or work limits alongside batch counts.
-- [Variable-length inference](https://hussein.awala.fr/async-batcher/0.3.2/variable-length-inference/): padding, conservative token budgets, and per-request output shapes.
-- [Operational visibility](https://hussein.awala.fr/async-batcher/0.3.2/observability/): snapshots and payload-free completion events.
 - [Grouped batching](https://hussein.awala.fr/async-batcher/0.3.2/grouped-batching/): isolate compatible requests with bounded child ownership.
 - [In-flight coalescing](https://hussein.awala.fr/async-batcher/0.3.2/coalescing/): share equivalent concurrent requests with bounded ownership.
-- [Cookbook](https://hussein.awala.fr/async-batcher/0.3.2/cookbook/): runnable SQLite imports, embedding pipelines, and measured batch sizes.
-- [Resumable imports](https://hussein.awala.fr/async-batcher/0.3.2/resumable-import/): immutable JSONL input with atomic SQLite checkpoints.
-- [Rejected-record imports](https://hussein.awala.fr/async-batcher/0.3.2/rejected-import/): continue past known input errors and retain a metadata-only audit.
-- [Durable embedding handoff](https://hussein.awala.fr/async-batcher/0.3.2/durable-embeddings/): save vectors before delivery and replay unfinished upserts.
+- [Operational visibility](https://hussein.awala.fr/async-batcher/0.3.2/observability/): snapshots and payload-free completion events.
 - [Provider quota and retry policy](https://hussein.awala.fr/async-batcher/0.3.2/provider-policy/): shared pacing, finite throttling retries, and cancellation.
-- [Cohere to Pinecone](https://hussein.awala.fr/async-batcher/0.3.2/cohere-pinecone/): real embeddings into an existing compatible vector index.
-- [FastAPI recipe](https://hussein.awala.fr/async-batcher/0.3.2/fastapi-recipe/): lifespan-managed predictions, SQLite writes, and HTTP overload handling.
+- [Cookbook](https://hussein.awala.fr/async-batcher/0.3.2/cookbook/): runnable SQLite imports, embedding pipelines, and measured batch sizes.
 - [Operational recipes](https://hussein.awala.fr/async-batcher/0.3.2/operations/): separate deadlines, shared backend capacity, thread lifetime, and bounded telemetry.
 - [Core API and lifecycle](https://hussein.awala.fr/async-batcher/0.3.2/api/): limits, result mapping, errors, shutdown, restart, and executors.
-- [Contributing](https://github.com/hussein-awala/async-batcher/blob/0.3.2/CONTRIBUTING.md): locked development environments, test selection, integration services, and CI.
+- [Compatibility and migration](https://hussein.awala.fr/async-batcher/0.3.2/migration/): published features, Python requirements, and upgrade checks.
 - [Benchmarks](https://github.com/hussein-awala/async-batcher/blob/0.3.2/BENCHMARK.md): reproducible core measurements and archived application results.
-- [Public type contracts](https://hussein.awala.fr/async-batcher/0.3.2/typing/): inferred results, typed options, and installed-package checks.
+- [Contributing](https://github.com/hussein-awala/async-batcher/blob/0.3.2/CONTRIBUTING.md): locked development environments, test selection, integration services, and CI.
 - [Security reporting](https://github.com/hussein-awala/async-batcher/blob/0.3.2/SECURITY.md) and [Code of Conduct](https://github.com/hussein-awala/async-batcher/blob/0.3.2/CODE_OF_CONDUCT.md).
 
 ## Optional adapters
 
-The ten extras are independent; importing `async_batcher` does not import their clients.
-The `openai` and `qdrant` extras are new in 0.4.0, which is not released yet.
+The extras are independent, and importing `async_batcher` does not import their clients.
+Those marked 0.4.0 are not released yet.
 All adapters use the core lifecycle, with the limits and resource ownership described in each guide.
 
 | Extra | Operations | Guide |
@@ -150,6 +158,8 @@ All adapters use the core lifecycle, with the limits and resource ownership desc
 | `pinecone` | Vector upsert/fetch/delete | [Pinecone](https://hussein.awala.fr/async-batcher/0.3.2/pinecone/) |
 | `openai` (0.4.0) | OpenAI embeddings with row and token limits | [OpenAI embeddings][ai-openai] |
 | `qdrant` (0.4.0) | Filtered vector search from text or token IDs | [Qdrant search][ai-qdrant] |
+| `embeddings` (0.4.0) | Voyage, Cohere and Gemini embeddings | [Hosted embeddings](https://hussein.awala.fr/async-batcher/develop/query-embeddings/) |
+| `opentelemetry` (0.4.0) | Batch, queue and capacity metrics, with a Grafana dashboard | [OpenTelemetry](https://hussein.awala.fr/async-batcher/develop/opentelemetry/) |
 | `keras` | Dense-input Keras inference | [Keras](https://hussein.awala.fr/async-batcher/0.3.2/machine-learning/#keras) |
 | `sklearn` | Dense or sparse scikit-learn inference | [scikit-learn](https://hussein.awala.fr/async-batcher/0.3.2/machine-learning/#scikit-learn) |
 

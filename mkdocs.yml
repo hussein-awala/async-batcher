@@ -68,6 +68,7 @@ nav:
   - Home: index.md
   - Get started:
       - Install the package: installation.md
+      - Should you batch?: when-to-batch.md
       - Choose a workload: workloads.md
       - Bounded starting configurations: starting-configurations.md
       - Compatibility and migration: migration.md
@@ -77,6 +78,8 @@ nav:
       - Count and cost budgets: cost-aware-batching.md
       - Compatible request groups: grouped-batching.md
       - In-flight coalescing: coalescing.md
+      - Shared provider limits: shared-capacity.md
+      - Synchronous applications: synchronous-code.md
   - Integrations:
       - SQLAlchemy, ScyllaDB, and MongoDB: databases.md
       - DynamoDB: dynamodb.md
@@ -87,30 +90,30 @@ nav:
   - AI and retrieval:
       - Independent frontier prompts: frontier-prompts.md
       - End-to-end local RAG: ai-retrieval.md
+      - Incremental RAG index: rag-index.md
       - Voyage, Cohere and Gemini embeddings: query-embeddings.md
       - Reranking results: reranking.md
       - OpenAI embeddings: openai-embeddings.md
       - Filtered Qdrant search: qdrant-retrieval.md
       - Voyage query and document embeddings: voyage-embeddings.md
       - Claude parallel tool calls: claude-tool-calls.md
+      - Native vLLM batch chat: vllm-batch-chat.md
+      - OpenAI text moderation: openai-moderation.md
+      - Cohere to Pinecone: cohere-pinecone.md
+  - Batch jobs:
+      - Recoverable batch jobs: durable-jobs.md
+      - OpenAI Batch: openai-batch-jobs.md
+      - Claude Message Batches: claude-batch-jobs.md
+      - Gemini Batch: gemini-batch-jobs.md
   - Recipes:
       - Cookbook and recovery choices: cookbook.md
       - FastAPI service: fastapi-recipe.md
       - Variable-length inference: variable-length-inference.md
-      - Native vLLM batch chat: vllm-batch-chat.md
-      - Cohere to Pinecone: cohere-pinecone.md
       - Resumable imports: resumable-import.md
       - Rejected-record imports: rejected-import.md
       - Durable embedding handoff: durable-embeddings.md
-      - Incremental RAG index: rag-index.md
-      - Recoverable batch jobs: durable-jobs.md
-      - OpenAI Batch jobs: openai-batch-jobs.md
-      - Claude Message Batches jobs: claude-batch-jobs.md
-      - Gemini Batch jobs: gemini-batch-jobs.md
       - Acknowledged message consumer: acknowledged-consumer.md
-      - Shared provider limits: shared-capacity.md
       - Provider quotas and retries: provider-policy.md
-      - OpenAI text moderation: openai-moderation.md
   - Operations:
       - Statistics and telemetry: observability.md
       - OpenTelemetry metrics and dashboard: opentelemetry.md

@@ -4,11 +4,16 @@ Combine concurrent Python requests into bounded batches and route each result ba
 Wrap an existing bulk function, subclass `AsyncBatcher`, or use an adapter for database writes,
 messaging, and model inference. The core has no runtime dependencies and requires Python 3.11+.
 
+Not sure it fits? [Should you batch?](when-to-batch.md) covers when it helps, when simpler calls are
+better, and how to measure your own traffic.
+
 ## Start with your workload
 
 | You need to… | Start here |
 | --- | --- |
 | Batch predictions or writes in a web service | [Bounded service configuration](starting-configurations.md#interactive-service-reject-overload-explicitly), then [FastAPI](fastapi-recipe.md) |
+| Batch calls from Flask, Django or other threaded code | [Synchronous applications](synchronous-code.md) |
+| Share one provider's limits between searches and imports | [Shared capacity](shared-capacity.md) |
 | Import a file or consume an async stream | [Bounded maps](bulk-processing.md) and [import/recovery choices](cookbook.md#choose-an-import-or-recovery-policy) |
 | Use an existing database or messaging client | [Database adapters](databases.md), [DynamoDB](dynamodb.md), [AWS streams](aws-streams.md), or [Kafka](kafka.md) |
 | Batch queries and retrieve evidence for separate answers | [Local RAG walkthrough](ai-retrieval.md), [OpenAI embeddings](openai-embeddings.md) and [Qdrant search](qdrant-retrieval.md) |
@@ -23,7 +28,7 @@ The [workload guide](workloads.md) explains when batching helps and how to choos
 
 ## Choose an AI guide
 
-The OpenAI, hosted embedding and Qdrant adapters are optional extras. Everything else here is
+The OpenAI, Qdrant, and Voyage, Cohere and Gemini embedding adapters are optional extras. Everything else here is
 a recipe to copy from a [source checkout](installation.md#run-the-repository-recipes). Most need the 0.4.0 development version.
 The Cohere to Pinecone, durable handoff and variable-length inference recipes also work with 0.3.2.
 
@@ -36,7 +41,7 @@ The Cohere to Pinecone, durable handoff and variable-length inference recipes al
 | Answer questions from your documents | [Local RAG](ai-retrieval.md) | Retrieval only. Each answer is generated separately |
 | Run Claude tool calls | [Claude tool calls](claude-tool-calls.md) | The database or API lookups behind the tools |
 | Ask several questions about one long prompt | [Frontier prompts](frontier-prompts.md) | Cache preparation is shared. Each question is its own request |
-| Run a large job at the provider's batch price | [OpenAI Batch](openai-batch-jobs.md), [Claude Message Batches](claude-batch-jobs.md) | The provider processes the whole job later. A local journal tracks it |
+| Run a large job at the provider's batch price | [OpenAI Batch](openai-batch-jobs.md), [Claude Message Batches](claude-batch-jobs.md), [Gemini Batch](gemini-batch-jobs.md) | The provider processes the whole job later. A local journal tracks it |
 | Use your own model server | [vLLM batch chat](vllm-batch-chat.md), [variable-length inference](variable-length-inference.md) | Independent conversations or model inputs |
 | Moderate text | [OpenAI moderation](openai-moderation.md) | Texts from separate callers |
 
