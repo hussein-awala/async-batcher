@@ -101,6 +101,20 @@ application. Every event contains only these fields:
   measures the batch worker's wait, not the eventual duration of the still-running backend function.
 - `succeeded`, `failed`, `cancelled`: per-item result-future outcomes, summing to `size`.
 
+Version 0.4.0 adds the next two fields:
+
+- `cost`: sum of the batch's `item_cost` results, or `None` without `max_batch_cost`. Divide it by
+  `max_batch_cost` for budget utilization.
+- `dispatch_reason`: why collection ended. `"size"` and `"cost"` mean a limit was reached, including
+  when the next item would have exceeded the budget. `"time"` means `max_queue_time` elapsed with no
+  more queued items; with a zero window every partial batch reports it. `"flush"` means a `flush()` boundary,
+  and `"drain"` means shutdown emptied the queue. A batch that is both full and at a flush boundary
+  reports the limit.
+
+Mostly `"time"` with small sizes means traffic is sparse or the window is short. Mostly `"size"` or
+`"cost"` means the limit, `concurrency` or the backend is setting the pace, so a longer window won't help.
+Events constructed by your own tests may omit `cost` and `dispatch_reason`; both then default to `None`.
+
 Events contain no items, results, exception objects, request IDs, or user labels. Their outcome
 totals cover dispatched batches only; use `stats()` for all accepted requests, including queued
 cancellations. A returned per-item exception counts as failure, a returned `CancelledError` as

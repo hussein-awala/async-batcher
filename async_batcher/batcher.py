@@ -19,7 +19,7 @@ from weakref import ref
 from async_batcher._tasks import discard_callback_result, is_async_callback
 from async_batcher.exceptions import QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
-from async_batcher.observability import BatcherStats, BatchEvent, _BatchTiming
+from async_batcher.observability import BatcherStats, BatchEvent, DispatchReason, _BatchTiming
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, AsyncIterable, Awaitable, Callable, Iterable, Iterator
@@ -549,9 +549,10 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         self._queue_changed.set()
         return await future
 
-    async def _fill_batch_from_queue(self) -> list[QueueItem]:
+    async def _fill_batch_from_queue(self) -> tuple[list[QueueItem], DispatchReason]:
         batch = []
         batch_cost = 0
+        reason: DispatchReason = "size"  # The loop only ends by itself on a full batch.
         loop = asyncio.get_running_loop()
         deadline = None
         while self.max_batch_size < 0 or len(batch) < self.max_batch_size:
@@ -561,6 +562,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 <= self._work_sequences.get(batch[-1].future, -math.inf)
                 for target in self._flush_targets
             ):
+                reason = "flush"
                 break
             try:
                 if self._next_batch_item is not None:
@@ -569,17 +571,22 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 else:
                     item = self._queue.get_nowait()
             except asyncio.QueueEmpty:
-                if self._stop.is_set() or (
+                if self._stop.is_set():
+                    reason = "drain"
+                    break
+                if (
                     batch
                     and self._flush_targets
                     and self._work_sequences.get(batch[0].future, math.inf) <= max(self._flush_targets)
                 ):
+                    reason = "flush"
                     break
                 self._queue_changed.clear()
                 if deadline is None:
                     await self._queue_changed.wait()
                 else:
                     if deadline <= loop.time():
+                        reason = "time"
                         break
                     try:
                         # Keep the wait in the dispatcher task so a simultaneous
@@ -587,6 +594,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                         async with asyncio.timeout_at(deadline):
                             await self._queue_changed.wait()
                     except TimeoutError:
+                        reason = "time"
                         break
             else:
                 if self._discard_cancelled and item.future.cancelled():
@@ -603,24 +611,30 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 ):
                     # A cancelled boundary item may have been skipped above.
                     self._next_batch_item = item
+                    reason = "flush"
                     break
                 next_cost = batch_cost + item.cost
                 if self.max_batch_cost is not None and next_cost > self.max_batch_cost:
                     # Keep this request ahead of the queue with its original age.
                     # It still counts toward queue capacity until collection resumes.
                     self._next_batch_item = item
+                    reason = "cost"
                     break
                 batch.append(item)
                 # Moving a request into a batch frees shared queue capacity,
                 # including a request retained after a cost-limited split.
                 self._queue_space_available.set()
                 batch_cost = next_cost
+                if self.max_batch_cost is not None and batch_cost >= self.max_batch_cost:
+                    reason = "cost"
+                    break
                 if self._work_sequences.get(item.future) in self._flush_targets:
+                    # A batch that is also full reports the limit, not the flush.
+                    if len(batch) != self.max_batch_size:
+                        reason = "flush"
                     break
                 if deadline is None:
                     deadline = item.enqueued_at + self.max_queue_time
-                if self.max_batch_cost is not None and batch_cost >= self.max_batch_cost:
-                    break
         # Keep the filter's item references local to this collection.
         if self._discard_cancelled:
             retained = []
@@ -631,7 +645,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 else:
                     retained.append(item)
             batch = retained
-        return batch
+        return batch, reason
 
     async def _batch_run(self, batch: list[QueueItem], timing: _BatchTiming):
         if self._force_stopped:
@@ -745,6 +759,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                         timing.finished_at - timing.started_at if timing.started_at is not None else None
                     ),
                     **outcomes,
+                    cost=sum(q_item.cost for q_item in batch) if self.item_cost is not None else None,
+                    dispatch_reason=timing.dispatch_reason,
                 )
             )
 
@@ -806,13 +822,13 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     if self._concurrency_semaphore is not None:
                         await self._concurrency_semaphore.acquire()
                         semaphore_acquired = True
-                    batch = await self._fill_batch_from_queue()
+                    batch, reason = await self._fill_batch_from_queue()
                     if self._force_stopped:
                         break
                     if batch:
                         self._batches_dispatched += 1
                         self._in_flight_items += len(batch)
-                        timing = _BatchTiming(self._batches_dispatched)
+                        timing = _BatchTiming(self._batches_dispatched, reason)
                         worker = self._batch_run(batch, timing)
                         try:
                             task = asyncio.create_task(worker, **self._task_options())

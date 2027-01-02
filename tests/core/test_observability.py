@@ -121,6 +121,8 @@ async def test_mixed_outcomes_and_hook_snapshot_after_cleanup(harness):
         "succeeded",
         "failed",
         "cancelled",
+        "cost",
+        "dispatch_reason",
     }
     with pytest.raises(FrozenInstanceError):
         event.size = 99
@@ -490,3 +492,92 @@ async def test_custom_awaitable_cleanup_is_synchronous_and_failures_are_isolated
     assert batcher.stats().succeeded == 1
     gc.collect()
     assert not [warning for warning in recwarn if issubclass(warning.category, RuntimeWarning)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("options", "items", "expected"),
+    [
+        ({"max_batch_size": 2}, [1, 1], [(2, "size")]),
+        ({}, [3, 2], [(5, "cost")]),
+        # The second request does not fit, so the first batch stays under budget.
+        ({"max_queue_time": 0}, [4, 2], [(4, "cost"), (2, "time")]),
+        ({"max_queue_time": 0}, [1, 1], [(2, "time")]),
+        ({"max_queue_time": 0.001}, [1, 1], [(2, "time")]),
+        ({"max_batch_size": 2}, [3, 2], [(5, "cost")]),
+    ],
+)
+async def test_event_reports_cost_and_why_collection_ended(harness, options, items, expected):
+    events = []
+    batcher = harness.create(
+        **{"max_queue_time": 3600, "max_batch_cost": 5, "item_cost": lambda item: item, **options},
+        on_batch=events.append,
+    )
+    await asyncio.wait_for(asyncio.gather(*harness.submit(batcher, *items)), timeout=1)
+    await wait_until(lambda: len(events) == len(expected))
+    assert [(event.cost, event.dispatch_reason) for event in events] == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("max_batch_size", "action", "reason"),
+    [(-1, "flush", "flush"), (-1, "stop", "drain"), (2, "flush", "size")],
+)
+async def test_event_distinguishes_flush_drain_and_full_batches(harness, max_batch_size, action, reason):
+    events = []
+    batcher = harness.create(max_batch_size=max_batch_size, max_queue_time=3600, on_batch=events.append)
+    requests = harness.submit(batcher, 1, 2)
+    await wait_until(lambda: batcher.stats().accepted == 2)
+    await getattr(batcher, action)()
+    assert await asyncio.gather(*requests) == [2, 4]
+    assert [(event.size, event.cost, event.dispatch_reason) for event in events] == [(2, None, reason)]
+
+
+@pytest.mark.asyncio
+async def test_flush_boundaries_split_batches_and_report_flush(harness):
+    events = []
+    batcher = harness.create(GatedBatcher, concurrency=1, max_queue_time=3600, on_batch=events.append)
+    first = harness.submit(batcher, 1)
+    await wait_until(lambda: batcher.stats().accepted == 1)
+    flushing = harness.spawn(batcher.flush())
+    await batcher.started.get()
+    queued = harness.submit(batcher, 2)
+    await wait_until(lambda: batcher.stats().accepted == 2)
+    flushing_second = harness.spawn(batcher.flush())
+    await wait_until(lambda: len(batcher._flush_targets) == 2)
+    later = harness.submit(batcher, 3)
+    await wait_until(lambda: batcher.stats().accepted == 3)
+    batcher.release.set()
+    await asyncio.gather(*first, *queued, flushing, flushing_second)
+    await batcher.stop()
+    assert await asyncio.gather(*later) == [6]
+    assert [(event.size, event.dispatch_reason) for event in events] == [
+        (1, "flush"),
+        (1, "flush"),
+        (1, "drain"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_event_cost_excludes_requests_discarded_before_dispatch(harness):
+    events = []
+    batcher = harness.create(
+        max_queue_time=3600,
+        max_batch_cost=10,
+        item_cost=lambda item: item,
+        discard_cancelled=True,
+        on_batch=events.append,
+    )
+    requests = harness.submit(batcher, 4, 3)
+    await wait_until(lambda: batcher.stats().accepted == 2 and batcher.stats().queued_items == 0)
+    requests[0].cancel()
+    await wait_until(lambda: batcher.stats().cancelled == 1)
+    await batcher.stop()
+    assert await requests[1] == 6
+    assert [(event.size, event.cost, event.dispatch_reason) for event in events] == [(1, 3, "drain")]
+
+
+def test_events_built_without_the_new_fields_keep_working():
+    event = BatchEvent(1, 1, 0, 0, 1, 0, 0)
+    assert event.cost is None
+    assert event.dispatch_reason is None
