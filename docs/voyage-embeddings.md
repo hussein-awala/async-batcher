@@ -40,14 +40,19 @@ async def embed():
         timeout=15,
     ) as client:
         encoder = VoyageEmbeddings(client=client)
-        async with encoder.batcher(scope="manuals-v1") as batcher:
+        async with (
+            encoder.batcher(scope="manuals-v1", role="document") as documents,
+            encoder.batcher(scope="manuals-v1", role="query") as queries,
+        ):
             return await asyncio.gather(
-                batcher.process(VoyageInput("manuals-v1", "document", "Hold the rear button to reset.")),
-                batcher.process(VoyageInput("manuals-v1", "query", "How do I reset it?")),
+                documents.process(VoyageInput("manuals-v1", "document", "Hold the rear button to reset.")),
+                queries.process(VoyageInput("manuals-v1", "query", "How do I reset it?")),
             )
 ```
 
-Create one batcher per worker and authorized scope and share it across callers. For a list that is
+Create one batcher per worker, authorized scope and role, and share it across callers. Each role has
+its own queue and request slot, so a large document import leaves query admission open. Both still
+share your provider quota. For a list that is
 already assembled, call `await encoder.embed(texts, "document")`.
 
 ## Contracts

@@ -61,8 +61,9 @@ async def serve(fetch_many, run_server):
 - **The tenant comes from your session.** `lookup_tool` binds the authenticated tenant. A tool
   argument is model output, and a prompt injection can influence it, so it only supplies the key.
   Each tenant has its own group and its own backend call. Your bulk read must still enforce access.
-- **Batch reads only.** `discard_cancelled=True` drops queued reads whose caller left. A tool that
-  writes needs its own approval, idempotency and failure policy.
+- **Batch reads only.** A read that was already submitted still runs after its caller leaves, because
+  [the group owns accepted work](grouped-batching.md#cancellation-and-shutdown). A tool that writes
+  needs its own approval, idempotency and failure policy.
 - **One call fails alone.** A missing key or invalid argument returns `is_error` for that call, and
   the others keep their results. Claude sees a fixed message for unexpected exceptions, so log the
   detail in your handler. A failed bulk read fails every call in that read.

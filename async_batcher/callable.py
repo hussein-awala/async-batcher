@@ -6,7 +6,7 @@ from contextvars import copy_context
 from functools import partial
 from typing import TYPE_CHECKING, TypeVar, Unpack, cast
 
-from async_batcher._tasks import discard_callback_result
+from async_batcher._tasks import discard_callback_result, wait_detached
 from async_batcher.batcher import AsyncBatcher, _run_sync_batch
 
 if TYPE_CHECKING:
@@ -43,7 +43,7 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
             self.executor, copy_context().run, _run_sync_batch, self._processor, batch
         )
         try:
-            results = await asyncio.shield(future)
+            results = await wait_detached(future)
         except asyncio.CancelledError:
             # Python cannot interrupt the thread. Observe its eventual result
             # and dispose a fresh coroutine instead of starting it after stop.
@@ -52,7 +52,7 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
         # Decorators and regular callable objects can return awaitables without
         # being recognized as coroutine functions. Await them on the event loop.
         if isinstance(results, asyncio.Future) and results.get_loop() is not loop:
-            # A shield would leave a callback on the foreign loop even after
+            # Waiting would leave a callback on the foreign loop even after
             # our wait fails. Completed futures need no callback.
             if results.done():
                 return await results
@@ -61,9 +61,9 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
             # An existing Future or Task may also have other consumers.
             # Cancellation stops our wait without cancelling their work.
             try:
-                return await asyncio.shield(results)
+                return await wait_detached(results)
             except asyncio.CancelledError:
-                # The shield can detach before the borrowed future fails.
+                # Our wait can detach before the borrowed future fails.
                 discard_callback_result(results)
                 raise
         if inspect.isawaitable(results):

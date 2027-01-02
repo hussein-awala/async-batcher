@@ -192,6 +192,31 @@ async def test_failed_read_reaches_every_waiting_call_only():
 
 
 @pytest.mark.asyncio
+async def test_accepted_reads_still_run_after_their_caller_leaves():
+    started, release = asyncio.Event(), asyncio.Event()
+    reads = []
+
+    async def fetch_many(tenant, keys):
+        reads.extend(keys)
+        started.set()
+        await release.wait()
+        return dict.fromkeys(keys, "value")
+
+    async with asyncio.timeout(5), lookup_groups(fetch_many, max_keys=1) as lookups:
+        active = [asyncio.create_task(lookups.process(Lookup("t", key))) for key in "ab"]
+        queued = asyncio.create_task(lookups.process(Lookup("t", "c")))
+        try:
+            await started.wait()
+            queued.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await queued
+        finally:
+            release.set()
+        assert await asyncio.gather(*active) == ["value", "value"]
+    assert sorted(reads) == ["a", "b", "c"]
+
+
+@pytest.mark.asyncio
 async def test_demo(capsys):
     await demo()
     output = capsys.readouterr().out

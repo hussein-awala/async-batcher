@@ -20,6 +20,17 @@ def start_task(coroutine: Coroutine[Any, Any, T]) -> asyncio.Task[T]:
         raise
 
 
+async def wait_detached(future: asyncio.Future[T]) -> T:
+    """Wait without forwarding cancellation to work that someone else owns.
+
+    A cancelled asyncio.shield can report an observed failure to the loop
+    (CPython 3.14.8). The owner must still retrieve a late exception.
+    """
+    if not future.done():
+        await asyncio.wait((future,))
+    return future.result()
+
+
 def discard_callback_result(value: object) -> None:
     """Close stray coroutines and observe borrowed futures without cancelling them."""
     if inspect.iscoroutine(value):
