@@ -8,7 +8,7 @@ import re
 from functools import wraps
 from typing import TYPE_CHECKING
 
-from examples.recipes.durable_jobs import Outcome, Receipt
+from examples.recipes.durable_jobs import Lookup, Outcome, Receipt
 from examples.recipes.support import unique_json_fields
 
 if TYPE_CHECKING:
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from anthropic.types.messages import MessageBatch, MessageBatchIndividualResponse
     from examples.recipes.durable_jobs import Attempt
 
+_LISTED_BATCHES = 10_000
 _INPUT_BYTES = 5 * 1024**2
 _RESULT_BYTES = 16 * 1024**2
 _FIELDS = {"model", "max_tokens", "messages", "system", "output_config"}
@@ -162,6 +163,35 @@ class ClaudeBatchJobs:
         if remaining or any(counted[name] != getattr(batch.request_counts, name) for name in _COUNTS):
             raise ValueError("Incomplete batch results")
         return tuple(outcomes)
+
+    @_operation("Could not search the Claude batches. The submission is still unknown.")
+    async def find(self, attempt: Attempt, since: float | None) -> Lookup:
+        """Read one result of each ended batch of the same size. A running batch is only possible."""
+        if attempt.identity.provider != self._provider:
+            raise ValueError("Unexpected provider scope")
+        expected = _custom_ids(attempt)
+        matches, possible, seen = [], [], 0
+        async for batch in self._batches.list(limit=1000):
+            if since is not None and batch.created_at.timestamp() < since:
+                break  # Claude documents that the newest batches come first.
+            if seen == _LISTED_BATCHES:
+                return Lookup(tuple(matches), tuple(possible), complete=False)
+            seen += 1
+            counts = batch.request_counts
+            if sum((counts.processing, *(getattr(counts, name) for name in _COUNTS))) != len(attempt.rows):
+                continue
+            if batch.processing_status != "ended" or batch.archived_at is not None:
+                possible.append(batch.id)
+                continue
+            decoder = await self._batches.results(batch.id)
+            try:
+                async for item in decoder:
+                    if item.custom_id in expected:
+                        matches.append(batch.id)
+                    break
+            finally:
+                await decoder.close()
+        return Lookup(tuple(matches), tuple(possible))
 
     @_operation("Could not verify the Claude batch. An unfinished batch cannot be verified yet.")
     async def inspect(self, remote_id: str, attempt: Attempt) -> Receipt:

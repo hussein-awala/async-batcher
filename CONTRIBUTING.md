@@ -80,11 +80,13 @@ syncs `.venv` to the specified locked groups and extra, removing packages outsid
 | MongoDB | `uv sync --locked --no-default-groups --group test --extra mongodb` | `uv run --no-sync python -m pytest tests/adapters/mongodb` |
 | Pinecone | `uv sync --locked --no-default-groups --group test --extra pinecone` | `uv run --no-sync python -m pytest tests/adapters/pinecone` |
 | OpenAI | `uv sync --locked --no-default-groups --group test --extra openai` | `uv run --no-sync python -m pytest tests/adapters/openai` |
+| Hosted embeddings | `uv sync --locked --no-default-groups --group test --extra embeddings` | `uv run --no-sync python -m pytest tests/adapters/embeddings` |
 | Qdrant | `uv sync --locked --no-default-groups --group test --extra qdrant` | `uv run --no-sync python -m pytest tests/adapters/qdrant` |
 | OpenTelemetry | `uv sync --locked --no-default-groups --group test --group metrics-test --extra opentelemetry` | `uv run --no-sync python -m pytest tests/adapters/opentelemetry` |
 
-OpenAI adapter tests use an in-memory SDK transport. Qdrant adapter tests run in local mode with a
-supplied encoder, and a separate [integration suite](#integration-tests) uses a real server. Each adapter has its own [installed typing check](docs/typing.md). The provider
+OpenAI and hosted embedding tests use in-memory transports. Qdrant adapter tests run in local mode
+with a supplied encoder, and a separate [integration suite](#integration-tests) uses a real server.
+Each adapter has its own [installed typing check](docs/typing.md). The provider
 recipe suite also tests their composition.
 
 Pinecone tests use real SDK types and a local HTTP endpoint. They do not need live credentials

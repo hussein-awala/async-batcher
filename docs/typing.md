@@ -71,13 +71,14 @@ must also make the positive example fail. Distribution checks independently veri
 in the direct wheel and the wheel rebuilt from the source distribution.
 
 The core gate covers public callable, streaming, grouping, and observability APIs.
-Kafka, Kinesis, OpenAI embeddings, Qdrant search and OpenTelemetry metrics have additional installed-wheel
+Kafka, Kinesis, OpenAI embeddings, hosted embeddings, Qdrant search and OpenTelemetry metrics have additional installed-wheel
 consumer checks in their adapter CI jobs.
 
 ```bash
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter kafka
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter aws
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter openai
+uv run --no-sync python .github/scripts/check_public_typing.py --adapter embeddings
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter qdrant
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter opentelemetry
 ```

@@ -9,6 +9,7 @@ import json
 import re
 import sqlite3
 import tempfile
+import time
 from contextlib import closing, contextmanager, suppress
 from dataclasses import astuple, dataclass, field
 from pathlib import Path
@@ -16,6 +17,8 @@ from typing import Literal, Protocol
 from uuid import uuid4
 
 _REFUSAL_STATUSES = {400, 401, 403, 404, 413, 422, 429}
+# Providers stamp jobs with their own clock, sometimes in whole seconds.
+_CLOCK_ALLOWANCE = 15 * 60
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,20 @@ class JobStatus:
     refusal_status: int | None = None
 
 
+@dataclass(frozen=True)
+class Lookup:
+    """What a provider's job listing showed. An empty listing never proves that no job exists."""
+
+    matches: tuple[str, ...] = ()  # Jobs that carry this attempt ID and fingerprint.
+    possible: tuple[str, ...] = ()  # Jobs that look alike but cannot be told apart yet.
+    complete: bool = True  # False if the search stopped before the end of the listing.
+
+    @property
+    def remote_id(self) -> str | None:
+        """The only match in a complete search. Anything else needs a person or a later lookup."""
+        return self.matches[0] if self.complete and len(self.matches) == 1 else None
+
+
 class SubmissionRejected(RuntimeError):
     """Trusted transport signal that the upload failed before any job creation request."""
 
@@ -85,6 +102,12 @@ class Provider(Protocol):
     async def inspect(self, remote_id: str, attempt: Attempt) -> Receipt: ...
 
     async def poll(self, receipt: Receipt, attempt: Attempt) -> tuple[Outcome, ...] | None: ...
+
+
+class Finder(Protocol):
+    """Optional lookup support. Raise if the listing cannot be read, since that is not an absence."""
+
+    async def find(self, attempt: Attempt, since: float | None) -> Lookup: ...
 
 
 def _text(value: str, limit: int = 256) -> str:
@@ -156,13 +179,15 @@ class _Record:
     attempt: Attempt
     status: JobStatus
     outcomes: tuple[Outcome, ...] | None
+    recorded_at: float | None
 
 
 def _history(db, job_id):
     records = []
     for row in db.execute(
-        "SELECT a.*, r.status_code FROM job_attempts a LEFT JOIN job_refusals r "
-        "USING (job_id, attempt_id, fingerprint) WHERE a.job_id=? ORDER BY a.number",
+        "SELECT a.*, r.status_code, i.recorded_at FROM job_attempts a LEFT JOIN job_refusals r "
+        "USING (job_id, attempt_id, fingerprint) LEFT JOIN job_intents i USING (attempt_id) "
+        "WHERE a.job_id=? ORDER BY a.number",
         (_text(job_id),),
     ):
         identity = JobIdentity(row["provider"], row["model"], row["revision"])
@@ -178,7 +203,7 @@ def _history(db, job_id):
             state = "complete"
         code = row["status_code"] if state == "unknown" else None
         status = JobStatus(state, attempt.attempt_id, digest, row["remote_id"], row["number"], code)
-        records.append(_Record(attempt, status, outcomes))
+        records.append(_Record(attempt, status, outcomes, row["recorded_at"]))
     return records
 
 
@@ -208,6 +233,7 @@ def _insert(db, job_id, number, identity, rows, provider):
     )
     if saved.rowcount != 1:
         raise sqlite3.IntegrityError("Failed to record submission intent")
+    db.execute("INSERT INTO job_intents VALUES (?, ?)", (attempt.attempt_id, time.time()))
     return attempt
 
 
@@ -236,6 +262,11 @@ class DurableJobs:
                 "CREATE TABLE IF NOT EXISTS job_refusals ("
                 "attempt_id TEXT PRIMARY KEY, job_id TEXT NOT NULL, fingerprint TEXT NOT NULL, "
                 "status_code INTEGER NOT NULL, evidence_id TEXT, confirmed_at TEXT)"
+            )
+            # A separate table keeps journals from earlier versions readable. Their attempts have no time.
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS job_intents "
+                "(attempt_id TEXT PRIMARY KEY, recorded_at REAL NOT NULL)"
             )
             yield db
 
@@ -336,6 +367,7 @@ class DurableJobs:
             )
             if removed.rowcount != 1:
                 raise RuntimeError("Reservation changed. Inspect job status before taking action.")
+            db.execute("DELETE FROM job_intents WHERE attempt_id=?", (attempt_id,))
 
     async def _send(self, attempt, provider):
         # Only the trusted pre-create signal permits rollback. An ordinary failure,
@@ -394,6 +426,21 @@ class DurableJobs:
             self._release_rejected, _text(attempt_id), _text(fingerprint), confirmation=(job_id, evidence_id)
         )
 
+    async def find(self, job_id: str, provider: Finder) -> Lookup:
+        """Search the provider's listing for an unknown submission. Never attach, submit or release."""
+        record = (await asyncio.to_thread(self._read, job_id))[-1]
+        if record.status.state != "unknown":
+            raise RuntimeError("Job already has a receipt")
+        since = None if record.recorded_at is None else record.recorded_at - _CLOCK_ALLOWANCE
+        lookup = await provider.find(record.attempt, since)
+        if type(lookup) is not Lookup or type(lookup.complete) is not bool:
+            raise ValueError("Expected a lookup result")
+        for remote_ids in (lookup.matches, lookup.possible):
+            if type(remote_ids) is not tuple:
+                raise ValueError("Expected a tuple of remote job IDs")
+        _unique(lookup.matches + lookup.possible)
+        return lookup
+
     async def reconcile(self, job_id: str, remote_id: str, provider: Provider) -> Receipt:
         """Ask the trusted provider to verify an operator-selected remote job."""
         record = (await asyncio.to_thread(self._read, job_id))[-1]
@@ -445,6 +492,9 @@ class DemoProvider:
             raise ValueError("Different remote input")
         return Receipt(remote_id, attempt.attempt_id, attempt.fingerprint)
 
+    async def find(self, attempt, since):
+        return Lookup(tuple(key for key, value in self.attempts.items() if value == attempt))
+
     async def poll(self, receipt, attempt):
         await self.inspect(receipt.remote_id, attempt)
         return tuple(
@@ -464,7 +514,10 @@ async def demo(path):
         pass
     jobs = DurableJobs(path)
     print("After restart:", (await jobs.status("example")).state)
-    receipt = await jobs.reconcile("example", "batch-1", provider)
+    remote_id = (await jobs.find("example", provider)).remote_id
+    if remote_id is None:
+        raise RuntimeError("A person must investigate")
+    receipt = await jobs.reconcile("example", remote_id, provider)
     await jobs.poll("example", provider)
     print("Initial outcomes:", [item.status for item in await jobs.results("example")])
     await jobs.retry("example", ["b"], provider, after=receipt.attempt_id)

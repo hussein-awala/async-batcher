@@ -10,7 +10,7 @@ from functools import wraps
 from io import BytesIO
 from typing import TYPE_CHECKING
 
-from examples.recipes.durable_jobs import Outcome, Receipt, SubmissionRejected
+from examples.recipes.durable_jobs import Lookup, Outcome, Receipt, SubmissionRejected
 from openai import APIStatusError
 
 if TYPE_CHECKING:
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from openai import AsyncOpenAI
     from openai.types import Batch
 
+_LISTED_BATCHES = 10_000
 _ENDPOINT = "/v1/responses"
 _INPUT_BYTES = 5 * 1024**2
 _RESULT_BYTES = 16 * 1024**2
@@ -238,6 +239,22 @@ class OpenAIBatchJobs:
             if await self._read(batch.input_file_id, len(expected)) != expected:
                 raise ValueError("Unexpected batch input")
         return batch
+
+    @_operation("Could not search the OpenAI batches. The submission is still unknown.")
+    async def find(self, attempt: Attempt, since: float | None) -> Lookup:
+        """Match the metadata stored at creation. The API has no filter and documents no order."""
+        if attempt.identity.provider != f"openai:{self._project}":
+            raise ValueError("Unexpected provider scope")
+        matches, possible, seen = [], [], 0
+        async for batch in self._client.batches.list(limit=100):
+            if seen == _LISTED_BATCHES:
+                return Lookup(tuple(matches), tuple(possible), complete=False)
+            seen += 1
+            metadata = batch.metadata or {}
+            if metadata.get("attempt_id") == attempt.attempt_id:
+                same = metadata.get("fingerprint") == attempt.fingerprint
+                (matches if same else possible).append(_identifier(batch.id))
+        return Lookup(tuple(matches), tuple(possible))
 
     @_operation("Could not verify the OpenAI batch for recovery.")
     async def inspect(self, remote_id: str, attempt: Attempt) -> Receipt:

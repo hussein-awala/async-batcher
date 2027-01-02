@@ -23,8 +23,8 @@ The [workload guide](workloads.md) explains when batching helps and how to choos
 
 ## Choose an AI guide
 
-The OpenAI and Qdrant adapters are optional extras. Everything else here is a recipe to copy from a
-[source checkout](installation.md#run-the-repository-recipes). Most need the 0.4.0 development version.
+The OpenAI, hosted embedding and Qdrant adapters are optional extras. Everything else here is
+a recipe to copy from a [source checkout](installation.md#run-the-repository-recipes). Most need the 0.4.0 development version.
 The Cohere to Pinecone, durable handoff and variable-length inference recipes also work with 0.3.2.
 
 | You want to… | Guide | What is batched |

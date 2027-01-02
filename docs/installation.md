@@ -46,12 +46,13 @@ uv add 'async-batcher[aws]==0.3.2'
 | `kafka` | [Kafka producer batches](kafka.md); configure the broker and caller-owned producer |
 | `pinecone` | [Pinecone vector operations](pinecone.md); configure the compatible index and namespace |
 | `openai` (0.4.0) | [OpenAI embeddings](openai-embeddings.md) with an application-owned async client |
+| `embeddings` (0.4.0) | [Voyage, Cohere and Gemini embeddings](query-embeddings.md) with an application-owned HTTPX2 client |
 | `qdrant` (0.4.0) | [Filtered Qdrant search](qdrant-retrieval.md) with your own query encoder and async client |
 | `opentelemetry` (0.4.0) | [OpenTelemetry metrics](opentelemetry.md); your application supplies the SDK and exporter |
 | `keras` | [Keras inference](machine-learning.md#keras); install a compatible backend separately |
 | `sklearn` | [scikit-learn inference](machine-learning.md#scikit-learn) with a fitted estimator |
 
-The `openai`, `qdrant` and `opentelemetry` extras are not in the 0.3.x releases. Until 0.4.0 is published,
+The `openai`, `embeddings`, `qdrant` and `opentelemetry` extras are not in the 0.3.x releases. Until 0.4.0 is published,
 [install them from source](#try-the-040-adapters-from-source).
 
 Combine extras when needed, for example `'async-batcher[aws,kafka]==0.3.2'`.

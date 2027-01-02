@@ -42,6 +42,15 @@ PUBLIC_IMPORTS = {
         "kafka.producer": ("AsyncKafkaBatcher", "KafkaRecord"),
     },
     "openai": dict.fromkeys(("openai", "openai.embeddings"), ("EmbeddingInput", "OpenAIEmbeddings")),
+    "embeddings": {
+        "embeddings": (
+            "CohereEmbeddings",
+            "EmbeddingSession",
+            "GeminiEmbeddings",
+            "TextEmbeddings",
+            "VoyageEmbeddings",
+        )
+    },
     "qdrant": dict.fromkeys(
         ("qdrant", "qdrant.retrieval"),
         ("Search", "TextSearch", "Hit", "Hybrid", "retrieval_groups", "text_retrieval_groups"),

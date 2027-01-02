@@ -16,6 +16,7 @@ ADAPTER_PATHS = {
     "sklearn": "ml/sklearn",
     "pinecone": "pinecone",
     "openai": "openai",
+    "embeddings": "embeddings",
     "qdrant": "qdrant",
     "opentelemetry": "opentelemetry",
 }

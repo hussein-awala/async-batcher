@@ -20,13 +20,16 @@ from async_batcher import (
 )
 from async_batcher.replay import (
     Arrival,
+    Comparison,
     Policy,
     ReplayReport,
     ServiceModel,
+    compare,
     dynamic_batches,
     generate_traffic,
     replay,
     simulate,
+    sweep,
 )
 
 
@@ -243,3 +246,7 @@ grouped_policy = Policy(
 
 async def replay_requests() -> None:
     assert_type(await replay(replay_traffic, plain_policy, replay_call), ReplayReport)
+
+
+assert_type(compare(replay_traffic, max_queue_time=0), Comparison)
+assert_type(sweep(replay_traffic, target_p95=0.1, batch_sizes=[8]), Comparison)

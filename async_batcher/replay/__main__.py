@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, get_args
 
-from async_batcher.replay.policies import GroupBy, dynamic_batches, single_calls
+from async_batcher.replay.advice import compare, sweep, table
+from async_batcher.replay.policies import GroupBy, dynamic_batches, group_key, single_calls
 from async_batcher.replay.runner import replay, simulate
 from async_batcher.replay.service import ServiceModel
 from async_batcher.replay.traffic import Shape, dump_arrival, generate_traffic, read_traffic, write_traffic
@@ -35,19 +36,39 @@ GENERATE_OPTIONS = (
     "rounds",
     "round_gap",
 )
-SERVICE_OPTIONS = ("fixed", "per_item", "per_token", "padded", "max_concurrent")
+SERVICE_OPTIONS = ("fixed", "per_item", "per_token", "padded", "max_concurrent", "calls_per_minute")
 BATCH_OPTIONS = (
     "max_batch_size",
     "max_queue_time",
     "max_queue_size",
     "max_batch_tokens",
     "discard_cancelled",
+    "max_concurrent_calls",
+    "share_duplicates",
 )
+COMPARE_OPTIONS = ("concurrency", "max_batch_tokens", "max_batch_size", "max_queue_time")
+SWEEP_OPTIONS = ("concurrency", "max_batch_tokens", "batch_sizes", "queue_times", "target_p95")
 
 
 def _size(text: str) -> float:
     value = float(text)
     return int(value) if value.is_integer() else value
+
+
+def _add_service(parser: argparse.ArgumentParser) -> None:
+    service = parser.add_argument_group("simulated service (seconds)")
+    service.add_argument("--fixed", type=float, help="time per call (default: 0.02)")
+    service.add_argument("--per-item", type=float, help="time per row (default: 0.0005)")
+    service.add_argument("--per-token", type=float, help="time per unit of size (default: 0)")
+    service.add_argument("--padded", action="store_true", help="charge every row for the longest one")
+    service.add_argument("--max-concurrent", type=int, help="calls the service runs at once")
+    service.add_argument("--calls-per-minute", type=int, help="calls accepted in any 60 seconds")
+
+
+def _add_traffic(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("traffic", type=Path, help="JSONL traffic file")
+    parser.add_argument("--workers", type=int, default=1, help="application processes (default: 1)")
+    parser.add_argument("--output", type=Path, default=None, help="new file (default: standard output)")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -75,11 +96,9 @@ def _parser() -> argparse.ArgumentParser:
     run = commands.add_parser(
         "run", help="replay a traffic file and print a JSON report", argument_default=argparse.SUPPRESS
     )
-    run.add_argument("traffic", type=Path, help="JSONL traffic file")
+    _add_traffic(run)
     run.add_argument("--policy", choices=("dynamic", "single"), default="dynamic")
-    run.add_argument("--workers", type=int, default=1, help="application processes (default: 1)")
     run.add_argument("--concurrency", type=int, help="calls at once per worker (default: 1, or 8 for single)")
-    run.add_argument("--output", type=Path, default=None, help="new file (default: standard output)")
 
     batching = run.add_argument_group("batching (dynamic policy)")
     batching.add_argument("--max-batch-size", type=int, help="rows per call (default: 32)")
@@ -88,17 +107,18 @@ def _parser() -> argparse.ArgumentParser:
     batching.add_argument("--max-batch-tokens", type=float, help="total size per call")
     batching.add_argument("--discard-cancelled", action="store_true", help="skip abandoned requests")
     batching.add_argument(
+        "--max-concurrent-calls", type=int, help="calls at once per worker, across all groups"
+    )
+    batching.add_argument(
+        "--share-duplicates", action="store_true", help="join requests in progress with an equal key"
+    )
+    batching.add_argument(
         "--group-by",
         choices=(*get_args(GroupBy), "none"),
         help="keep these apart (default: group, if the traffic has groups)",
     )
 
-    service = run.add_argument_group("simulated service (seconds)")
-    service.add_argument("--fixed", type=float, help="time per call (default: 0.02)")
-    service.add_argument("--per-item", type=float, help="time per row (default: 0.0005)")
-    service.add_argument("--per-token", type=float, help="time per unit of size (default: 0)")
-    service.add_argument("--padded", action="store_true", help="charge every row for the longest one")
-    service.add_argument("--max-concurrent", type=int, help="calls the service runs at once")
+    _add_service(run)
 
     real = run.add_argument_group("real service")
     real.add_argument(
@@ -106,6 +126,26 @@ def _parser() -> argparse.ArgumentParser:
         metavar="MODULE:FUNCTION",
         help="replay in real time against this async bulk function instead of simulating",
     )
+
+    for name, text in (
+        ("compare", "simulate single calls, ready lists and several ways of batching"),
+        ("sweep", "simulate a range of batching settings and suggest one"),
+    ):
+        command = commands.add_parser(name, help=text, argument_default=argparse.SUPPRESS)
+        _add_traffic(command)
+        command.add_argument("--table", action="store_true", default=False, help="print a table, not JSON")
+        command.add_argument("--concurrency", type=int, help="calls at once per worker (default: 1)")
+        command.add_argument("--max-batch-tokens", type=float, help="total size per call")
+        if name == "compare":
+            command.add_argument("--max-batch-size", type=int, help="rows per call (default: 32)")
+            command.add_argument("--max-queue-time", type=float, help="window in seconds (default: 0.01)")
+        else:
+            command.add_argument("--batch-sizes", type=int, nargs="+", help="default: 8 16 32 64")
+            command.add_argument(
+                "--queue-times", type=float, nargs="+", help="default: 0 0.002 0.005 0.01 0.02 0.05"
+            )
+            command.add_argument("--target-p95", type=float, help="latency to stay within, in seconds")
+        _add_service(command)
     return parser
 
 
@@ -129,7 +169,7 @@ def _policy(args: argparse.Namespace, traffic: list[Arrival]) -> Policy:
     if group_by is None and any(arrival.group is not None for arrival in traffic):
         group_by = "group"
     if group_by is not None and group_by != "none":
-        keys = {getattr(arrival, group_by) for arrival in traffic}
+        keys = {group_key(arrival, group_by) for arrival in traffic}
         options |= {"group_by": group_by, "max_groups": max(1, len(keys))}
     return dynamic_batches(**concurrency, **options)
 
@@ -159,7 +199,20 @@ def _run(args: argparse.Namespace) -> str:
         report = asyncio.run(replay(traffic, policy, _load_call(args.call), workers=args.workers))
     else:
         report = simulate(traffic, policy, service=ServiceModel(**service), workers=args.workers)
-    return json.dumps(report.to_dict(), indent=2, allow_nan=False) + "\n"
+    return _json(report.to_dict())
+
+
+def _compare(args: argparse.Namespace) -> str:
+    traffic = read_traffic(args.traffic)
+    service = ServiceModel(**_chosen(args, SERVICE_OPTIONS))
+    options = _chosen(args, COMPARE_OPTIONS if args.command == "compare" else SWEEP_OPTIONS)
+    command = compare if args.command == "compare" else sweep
+    result = command(traffic, service=service, workers=args.workers, **options)
+    return table(result) if args.table else _json(result.to_dict())
+
+
+def _json(value: dict[str, Any]) -> str:
+    return json.dumps(value, indent=2, allow_nan=False) + "\n"
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -175,7 +228,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             return 0
         if args.output is not None and args.output.exists():
             raise FileExistsError(f"{args.output} already exists")
-        report = _run(args)
+        report = _run(args) if args.command == "run" else _compare(args)
         if args.output is None:
             sys.stdout.write(report)
         else:

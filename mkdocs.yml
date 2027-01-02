@@ -87,7 +87,7 @@ nav:
   - AI and retrieval:
       - Independent frontier prompts: frontier-prompts.md
       - End-to-end local RAG: ai-retrieval.md
-      - Query and document embeddings: query-embeddings.md
+      - Voyage, Cohere and Gemini embeddings: query-embeddings.md
       - Reranking results: reranking.md
       - OpenAI embeddings: openai-embeddings.md
       - Filtered Qdrant search: qdrant-retrieval.md
@@ -105,6 +105,7 @@ nav:
       - Recoverable batch jobs: durable-jobs.md
       - OpenAI Batch jobs: openai-batch-jobs.md
       - Claude Message Batches jobs: claude-batch-jobs.md
+      - Gemini Batch jobs: gemini-batch-jobs.md
       - Acknowledged message consumer: acknowledged-consumer.md
       - Provider quotas and retries: provider-policy.md
       - OpenAI text moderation: openai-moderation.md
