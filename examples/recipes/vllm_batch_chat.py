@@ -22,11 +22,15 @@ class IncompleteAnswer(RuntimeError):
     """The model reached a length limit before completing this conversation."""
 
 
+class EmptyAnswer(RuntimeError):
+    """The model finished this conversation without any visible text."""
+
+
 def _reject_constant(value: str) -> None:
     raise ValueError("Nonstandard JSON number")
 
 
-def _answers(response: httpx2.Response, count: int, model: str) -> list[str | IncompleteAnswer]:
+def _answers(response: httpx2.Response, count: int, model: str) -> list[str | RuntimeError]:
     try:
         body = response.json(object_pairs_hook=unique_json_fields, parse_constant=_reject_constant)
     except (ValueError, RecursionError):
@@ -37,7 +41,7 @@ def _answers(response: httpx2.Response, count: int, model: str) -> list[str | In
     if not isinstance(choices, list) or len(choices) != count:
         raise ValueError("Expected one choice per conversation")
 
-    answers: dict[int, str | IncompleteAnswer] = {}
+    answers: dict[int, str | RuntimeError] = {}
     for choice in choices:
         index = choice.get("index") if isinstance(choice, dict) else None
         if type(index) is not int or not 0 <= index < count or index in answers:
@@ -58,8 +62,11 @@ def _answers(response: httpx2.Response, count: int, model: str) -> list[str | In
         if reason != "stop":
             raise ValueError("Unexpected vLLM finish reason")
         content = message.get("content")
-        if not isinstance(content, str) or not content.strip():
-            raise ValueError("Expected nonempty assistant text")
+        if content is None or isinstance(content, str) and not content.strip():
+            answers[index] = EmptyAnswer("vLLM returned no text")
+            continue
+        if not isinstance(content, str):
+            raise ValueError("Expected assistant text")
         content.encode("utf-8")  # Reject lone surrogates from JSON escapes.
         answers[index] = content
     return [answers[i] for i in range(count)]
@@ -104,7 +111,7 @@ def chat_batcher(
             raise ValueError("Provide nonempty user text")
         return system_bytes + len(prompt.text.encode("utf-8"))
 
-    async def send(prompts: list[ChatPrompt]) -> list[str | IncompleteAnswer]:
+    async def send(prompts: list[ChatPrompt]) -> list[str | RuntimeError]:
         conversations = [
             [{"role": "system", "content": system}, {"role": "user", "content": p.text}] for p in prompts
         ]

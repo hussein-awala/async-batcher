@@ -10,7 +10,13 @@ from tests.core_helpers import wait_until
 
 httpx2 = pytest.importorskip("httpx2")
 
-from examples.recipes.vllm_batch_chat import ChatPrompt, IncompleteAnswer, chat_batcher, demo  # noqa: E402
+from examples.recipes.vllm_batch_chat import (  # noqa: E402
+    ChatPrompt,
+    EmptyAnswer,
+    IncompleteAnswer,
+    chat_batcher,
+    demo,
+)
 
 
 def client_for(respond, *, base_url="https://example.invalid"):
@@ -63,10 +69,19 @@ async def test_nested_conversations_split_by_utf8_bytes_and_count_then_route_by_
     assert result == [f"label-{text}" for text in texts]
 
 
+@pytest.mark.parametrize(
+    "bad, expected",
+    [
+        (choice(1, "partial", "length"), IncompleteAnswer),
+        (choice(1, ""), EmptyAnswer),
+        (choice(1, " \n"), EmptyAnswer),
+        (choice(1, None), EmptyAnswer),
+    ],
+)
 @pytest.mark.asyncio
-async def test_length_failure_only_affects_the_corresponding_caller():
+async def test_unusable_answer_only_affects_the_corresponding_caller(bad, expected):
     async def respond(request):
-        choices = [choice(1, "partial", "length"), choice(0, "valid")]
+        choices = [bad, choice(0, "valid")]
         return httpx2.Response(200, json={"model": "tiny", "choices": choices})
 
     async with client_for(respond) as client, make(client, max_batch_size=2, max_queue_time=5) as batcher:
@@ -76,7 +91,7 @@ async def test_length_failure_only_affects_the_corresponding_caller():
             return_exceptions=True,
         )
     assert answer == "valid"
-    assert isinstance(error, IncompleteAnswer)
+    assert isinstance(error, expected)
     assert "partial" not in str(error)
 
 
@@ -85,8 +100,6 @@ async def test_length_failure_only_affects_the_corresponding_caller():
     [
         None,
         *[choice(i) for i in (0, 2, -1, True, 1.0, "1")],
-        choice(1, ""),
-        choice(1, None),
         choice(1, ["text"]),
         choice(1, reason=None),
         choice(1, reason="tool_calls"),

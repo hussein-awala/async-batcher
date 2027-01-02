@@ -66,8 +66,8 @@ sampling settings separate. The scope stays local. Each conversation uses temper
 - One dispatch can run at a time. The queue holds twice the configured batch size. A full
   queue raises `QueueFullException` by default. The 2 ms collection window does not bound
   backend time or the total caller wait. Set [separate deadlines](operations.md).
-- A choice with `finish_reason="stop"` must contain nonempty assistant text. A `"length"`
-  result raises `IncompleteAnswer` for that caller and discards any partial text. Unknown
+- A `"length"` result raises `IncompleteAnswer` for that caller and discards any partial text.
+  A `"stop"` result without text raises `EmptyAnswer` for that caller only. Unknown
   finish reasons, malformed messages, ambiguous JSON and invalid, missing or repeated
   indices fail the entire dispatch before any result is returned.
 - Transport and HTTP failures affect every caller in that dispatch. The recipe follows no
