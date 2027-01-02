@@ -1,0 +1,7623 @@
+{
+  "mode": "local",
+  "started_at": "2027-01-02T16:20:27.695477+00:00",
+  "environment": {
+    "commit": "0b191d2e84065e8f7209f075540867bb7a621a00",
+    "working_tree_dirty": false,
+    "python": "3.11.18 (main, Oct 26 2026, 15:28:55) [GCC 13.3.0]",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "logical_cpu_count": 4,
+    "packages": {
+      "PyYAML": "6.0.5",
+      "Pygments": "2.21.1",
+      "annotated-doc": "0.0.7",
+      "annotated-types": "0.8.0",
+      "anthropic": "2.25.0",
+      "anyio": "4.16.0",
+      "async-batcher": "0.0.1",
+      "certifi": "2026.11.20",
+      "click": "8.5.1",
+      "coverage": "7.18.1",
+      "docstring_parser": "0.18.0",
+      "fastapi": "0.170.4",
+      "filelock": "4.7.0",
+      "flatbuffers": "26.12.11",
+      "fsspec": "2026.9.0",
+      "grpcio": "1.86.1",
+      "h11": "0.16.0",
+      "h2": "4.4.1",
+      "hf-xet": "1.8.2",
+      "hpack": "4.2.0",
+      "httpcore": "1.0.9",
+      "httpcore2": "2.18.4",
+      "httpx": "0.29.0",
+      "httpx2": "2.18.4",
+      "huggingface_hub": "2.9.0",
+      "hyperframe": "6.2.0",
+      "idna": "3.22",
+      "iniconfig": "2.3.1",
+      "jiter": "0.21.0",
+      "numpy": "2.4.6",
+      "onnxruntime": "1.32.0",
+      "openai": "3.77.0",
+      "opentelemetry-api": "1.46.2",
+      "packaging": "26.4",
+      "pluggy": "1.7.0",
+      "portalocker": "4.5.0",
+      "protobuf": "7.37.1",
+      "pydantic": "2.14.4",
+      "pydantic_core": "2.50.5",
+      "pytest": "9.2.0",
+      "pytest-asyncio": "1.5.0",
+      "qdrant-client": "1.21.0",
+      "sniffio": "1.3.1",
+      "starlette": "1.11.2",
+      "tokenizers": "0.23.3",
+      "tqdm": "4.70.2",
+      "truststore": "0.10.5",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0",
+      "urllib3": "2.8.1",
+      "uvicorn": "0.58.0"
+    }
+  },
+  "server": {
+    "model_id": "/model",
+    "model_sha": null,
+    "model_dtype": "float32",
+    "model_type": {
+      "embedding": {
+        "pooling": "mean"
+      }
+    },
+    "max_concurrent_requests": 512,
+    "max_input_length": 256,
+    "max_batch_tokens": 16384,
+    "max_batch_requests": 8,
+    "max_client_batch_size": 32,
+    "auto_truncate": false,
+    "tokenization_workers": 2,
+    "version": "1.6.0",
+    "sha": null,
+    "docker_label": null
+  },
+  "rates_per_second": {
+    "sparse": 5,
+    "burst": 32,
+    "steady": 100,
+    "overload": 600,
+    "mixed lengths": 50
+  },
+  "seconds": 3,
+  "trials": [
+    {
+      "traffic": "steady",
+      "case": "direct_8",
+      "repetition": 0,
+      "server_batches": 291.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.883503,
+        "throughput_per_second": 104.04,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.009407,
+          "p50": 0.008467,
+          "p95": 0.015197,
+          "p99": 0.01723,
+          "max": 0.020289
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.00083,
+          "p50": 0.000792,
+          "p95": 0.001701,
+          "p99": 0.002197,
+          "max": 0.002413
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.008563,
+          "p50": 0.007542,
+          "p95": 0.014547,
+          "p99": 0.016373,
+          "max": 0.01927
+        },
+        "max_start_delay_seconds": 0.0024,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 4,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher",
+      "repetition": 0,
+      "server_batches": 140.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.672358,
+        "throughput_per_second": 56.13,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.01919,
+          "p50": 0.012681,
+          "p95": 0.068614,
+          "p99": 0.084188,
+          "max": 0.092909
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000944,
+          "p50": 0.000906,
+          "p95": 0.00164,
+          "p99": 0.001915,
+          "max": 0.002031
+        },
+        "call_seconds": {
+          "count": 146,
+          "mean": 0.0172,
+          "p50": 0.011274,
+          "p95": 0.066647,
+          "p99": 0.083088,
+          "max": 0.091002
+        },
+        "max_start_delay_seconds": 0.001911,
+        "calls": 146,
+        "failed_calls": 0,
+        "max_concurrent_calls": 7,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3440,
+        "batches": {
+          "mean_size": 1.027,
+          "max_size": 2,
+          "fill": 0.0321,
+          "sizes": {
+            "1": 142,
+            "2": 4
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_64",
+      "repetition": 0,
+      "server_batches": 140.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.669915,
+        "throughput_per_second": 56.182,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.019827,
+          "p50": 0.012143,
+          "p95": 0.070726,
+          "p99": 0.094242,
+          "max": 0.101926
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000893,
+          "p50": 0.000905,
+          "p95": 0.001655,
+          "p99": 0.002312,
+          "max": 0.002325
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.018919,
+          "p50": 0.01126,
+          "p95": 0.069599,
+          "p99": 0.09365,
+          "max": 0.101319
+        },
+        "max_start_delay_seconds": 0.002292,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_8",
+      "repetition": 0,
+      "server_batches": 742.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.793782,
+        "throughput_per_second": 310.678,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.373697,
+          "p50": 1.285266,
+          "p95": 2.677539,
+          "p99": 2.786363,
+          "max": 2.804312
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 1.348436,
+          "p50": 1.26191,
+          "p95": 2.654244,
+          "p99": 2.762503,
+          "max": 2.780445
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.025247,
+          "p50": 0.024824,
+          "p95": 0.033271,
+          "p99": 0.037902,
+          "max": 0.046811
+        },
+        "max_start_delay_seconds": 0.02155,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_64",
+      "repetition": 0,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.709798,
+        "throughput_per_second": 8.773,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.011891,
+          "p50": 0.012792,
+          "p95": 0.014613,
+          "p99": 0.01474,
+          "max": 0.014772
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001248,
+          "p50": 0.001151,
+          "p95": 0.002233,
+          "p99": 0.002253,
+          "max": 0.002258
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.010623,
+          "p50": 0.010959,
+          "p95": 0.013196,
+          "p99": 0.013449,
+          "max": 0.013512
+        },
+        "max_start_delay_seconds": 0.00223,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_8",
+      "repetition": 0,
+      "server_batches": 139.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.671213,
+        "throughput_per_second": 56.154,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.021901,
+          "p50": 0.013646,
+          "p95": 0.081544,
+          "p99": 0.09933,
+          "max": 0.10009
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.001201,
+          "p50": 0.000977,
+          "p95": 0.00188,
+          "p99": 0.005919,
+          "max": 0.027794
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.020683,
+          "p50": 0.012708,
+          "p95": 0.075581,
+          "p99": 0.098363,
+          "max": 0.09899
+        },
+        "max_start_delay_seconds": 0.002252,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher",
+      "repetition": 0,
+      "server_batches": 284.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.88494,
+        "throughput_per_second": 103.988,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010748,
+          "p50": 0.00996,
+          "p95": 0.016565,
+          "p99": 0.02117,
+          "max": 0.02402
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000945,
+          "p50": 0.000935,
+          "p95": 0.001749,
+          "p99": 0.002184,
+          "max": 0.003246
+        },
+        "call_seconds": {
+          "count": 278,
+          "mean": 0.009541,
+          "p50": 0.008358,
+          "p95": 0.015887,
+          "p99": 0.020207,
+          "max": 0.023321
+        },
+        "max_start_delay_seconds": 0.003182,
+        "calls": 278,
+        "failed_calls": 0,
+        "max_concurrent_calls": 4,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.079,
+          "max_size": 3,
+          "fill": 0.0337,
+          "sizes": {
+            "1": 258,
+            "2": 18,
+            "3": 2
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher",
+      "repetition": 0,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.713903,
+        "throughput_per_second": 8.752,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.012471,
+          "p50": 0.012584,
+          "p95": 0.014965,
+          "p99": 0.015396,
+          "max": 0.015504
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001424,
+          "p50": 0.001472,
+          "p95": 0.002336,
+          "p99": 0.002441,
+          "max": 0.002467
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.010979,
+          "p50": 0.011228,
+          "p95": 0.013377,
+          "p99": 0.014058,
+          "max": 0.014229
+        },
+        "max_start_delay_seconds": 0.002302,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 0.0312,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher_5ms",
+      "repetition": 0,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.713309,
+        "throughput_per_second": 8.755,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.016248,
+          "p50": 0.01614,
+          "p95": 0.018972,
+          "p99": 0.01975,
+          "max": 0.019945
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.006451,
+          "p50": 0.006738,
+          "p95": 0.007151,
+          "p99": 0.007323,
+          "max": 0.007366
+        },
+        "call_seconds": {
+          "count": 14,
+          "mean": 0.00964,
+          "p50": 0.009194,
+          "p95": 0.012063,
+          "p99": 0.012738,
+          "max": 0.012907
+        },
+        "max_start_delay_seconds": 0.001527,
+        "calls": 14,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.071,
+          "max_size": 2,
+          "fill": 0.0335,
+          "sizes": {
+            "1": 13,
+            "2": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_64",
+      "repetition": 0,
+      "server_batches": 292.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.885597,
+        "throughput_per_second": 103.965,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010008,
+          "p50": 0.00914,
+          "p95": 0.016373,
+          "p99": 0.021775,
+          "max": 0.023359
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000814,
+          "p50": 0.000788,
+          "p95": 0.001465,
+          "p99": 0.001793,
+          "max": 0.002079
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.00918,
+          "p50": 0.008283,
+          "p95": 0.015103,
+          "p99": 0.021382,
+          "max": 0.023091
+        },
+        "max_start_delay_seconds": 0.002062,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_8",
+      "repetition": 0,
+      "server_batches": 45.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.146307,
+        "throughput_per_second": 44.728,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.080377,
+          "p50": 0.082919,
+          "p95": 0.127926,
+          "p99": 0.14596,
+          "max": 0.146307
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.05159,
+          "p50": 0.050931,
+          "p95": 0.103515,
+          "p99": 0.124951,
+          "max": 0.125429
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.028767,
+          "p50": 0.027304,
+          "p95": 0.042234,
+          "p99": 0.044151,
+          "max": 0.047734
+        },
+        "max_start_delay_seconds": 0.008749,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher",
+      "repetition": 0,
+      "server_batches": 13.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.09509,
+        "throughput_per_second": 45.821,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.082497,
+          "p50": 0.081226,
+          "p95": 0.095066,
+          "p99": 0.095085,
+          "max": 0.09509
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.002013,
+          "p50": 0.002623,
+          "p95": 0.002955,
+          "p99": 0.002955,
+          "max": 0.002955
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.080205,
+          "p50": 0.078378,
+          "p95": 0.090443,
+          "p99": 0.091516,
+          "max": 0.091784
+        },
+        "max_start_delay_seconds": 0.002707,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_64",
+      "repetition": 0,
+      "server_batches": 19.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.115651,
+        "throughput_per_second": 45.376,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.088355,
+          "p50": 0.087081,
+          "p95": 0.155236,
+          "p99": 0.157197,
+          "max": 0.157651
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.008717,
+          "p50": 0.007723,
+          "p95": 0.017329,
+          "p99": 0.018941,
+          "max": 0.019663
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.079627,
+          "p50": 0.080891,
+          "p95": 0.140353,
+          "p99": 0.152634,
+          "max": 0.15454
+        },
+        "max_start_delay_seconds": 0.019652,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 32,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher_5ms",
+      "repetition": 0,
+      "server_batches": 107.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.673211,
+        "throughput_per_second": 56.112,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.059247,
+          "p50": 0.024044,
+          "p95": 0.208463,
+          "p99": 0.236849,
+          "max": 0.245617
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.008475,
+          "p50": 0.006441,
+          "p95": 0.02094,
+          "p99": 0.060374,
+          "max": 0.070842
+        },
+        "call_seconds": {
+          "count": 116,
+          "mean": 0.044189,
+          "p50": 0.015797,
+          "p95": 0.186335,
+          "p99": 0.224514,
+          "max": 0.236779
+        },
+        "max_start_delay_seconds": 0.002166,
+        "calls": 116,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 4056,
+        "batches": {
+          "mean_size": 1.293,
+          "max_size": 7,
+          "fill": 0.0404,
+          "sizes": {
+            "1": 90,
+            "2": 22,
+            "3": 3,
+            "7": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "ready_lists",
+      "repetition": 0,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "ready_lists",
+        "settings": {
+          "max_batch_size": 32,
+          "max_batch_tokens": null,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.08836,
+        "throughput_per_second": 45.969,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.085138,
+          "p50": 0.087109,
+          "p95": 0.088233,
+          "p99": 0.088252,
+          "max": 0.08836
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.00153,
+          "p50": 0.001919,
+          "p95": 0.002191,
+          "p99": 0.002191,
+          "max": 0.002191
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.083382,
+          "p50": 0.084697,
+          "p95": 0.085917,
+          "p99": 0.086025,
+          "max": 0.086052
+        },
+        "max_start_delay_seconds": 0.002152,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher",
+      "repetition": 0,
+      "server_batches": 228.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.192532,
+        "throughput_per_second": 429.335,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.711367,
+          "p50": 0.779819,
+          "p95": 1.192576,
+          "p99": 1.236495,
+          "max": 1.26545
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.239605,
+          "p50": 0.176887,
+          "p95": 0.631908,
+          "p99": 0.670007,
+          "max": 0.695721
+        },
+        "call_seconds": {
+          "count": 91,
+          "mean": 0.348652,
+          "p50": 0.346857,
+          "p95": 0.609856,
+          "p99": 0.633881,
+          "max": 0.63517
+        },
+        "max_start_delay_seconds": 0.006168,
+        "calls": 91,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 19.78,
+          "max_size": 32,
+          "fill": 0.6181,
+          "sizes": {
+            "1": 15,
+            "2": 7,
+            "3": 5,
+            "4": 1,
+            "5": 1,
+            "8": 1,
+            "9": 1,
+            "10": 2,
+            "12": 1,
+            "13": 1,
+            "17": 2,
+            "19": 2,
+            "20": 2,
+            "21": 1,
+            "24": 1,
+            "27": 1,
+            "29": 1,
+            "32": 46
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher_5ms",
+      "repetition": 0,
+      "server_batches": 227.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.782015,
+        "throughput_per_second": 311.31,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.468034,
+          "p50": 1.523691,
+          "p95": 2.713177,
+          "p99": 2.815526,
+          "max": 2.846769
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.77093,
+          "p50": 0.675747,
+          "p95": 1.891309,
+          "p99": 2.007245,
+          "max": 2.0386
+        },
+        "call_seconds": {
+          "count": 79,
+          "mean": 0.546029,
+          "p50": 0.734656,
+          "p95": 0.875233,
+          "p99": 0.877333,
+          "max": 0.879831
+        },
+        "max_start_delay_seconds": 0.006771,
+        "calls": 79,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 22.785,
+          "max_size": 32,
+          "fill": 0.712,
+          "sizes": {
+            "2": 3,
+            "3": 1,
+            "4": 4,
+            "5": 4,
+            "7": 3,
+            "8": 5,
+            "9": 1,
+            "10": 1,
+            "11": 2,
+            "12": 1,
+            "13": 1,
+            "14": 1,
+            "16": 1,
+            "22": 1,
+            "23": 1,
+            "24": 1,
+            "28": 1,
+            "29": 1,
+            "32": 46
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher_5ms",
+      "repetition": 0,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.103415,
+        "throughput_per_second": 45.64,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.086815,
+          "p50": 0.079391,
+          "p95": 0.103397,
+          "p99": 0.103411,
+          "max": 0.103415
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001853,
+          "p50": 0.002375,
+          "p95": 0.002736,
+          "p99": 0.002736,
+          "max": 0.002736
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.084755,
+          "p50": 0.078776,
+          "p95": 0.098216,
+          "p99": 0.099943,
+          "max": 0.100375
+        },
+        "max_start_delay_seconds": 0.002592,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_8",
+      "repetition": 0,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.713378,
+        "throughput_per_second": 8.755,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.011873,
+          "p50": 0.011471,
+          "p95": 0.016204,
+          "p99": 0.016673,
+          "max": 0.01679
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001026,
+          "p50": 0.00103,
+          "p95": 0.001805,
+          "p99": 0.002399,
+          "max": 0.002548
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.010826,
+          "p50": 0.010036,
+          "p95": 0.014944,
+          "p99": 0.01571,
+          "max": 0.015902
+        },
+        "max_start_delay_seconds": 0.002516,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_64",
+      "repetition": 0,
+      "server_batches": 228.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.650924,
+        "throughput_per_second": 387.02,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.834554,
+          "p50": 0.81561,
+          "p95": 1.605245,
+          "p99": 1.660337,
+          "max": 1.672777
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.675996,
+          "p50": 0.654748,
+          "p95": 1.452312,
+          "p99": 1.505882,
+          "max": 1.523513
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.158542,
+          "p50": 0.160203,
+          "p95": 0.183836,
+          "p99": 0.225975,
+          "max": 0.231627
+        },
+        "max_start_delay_seconds": 0.019017,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 64,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher_5ms",
+      "repetition": 0,
+      "server_batches": 239.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.893166,
+        "throughput_per_second": 103.693,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.019093,
+          "p50": 0.018196,
+          "p95": 0.029588,
+          "p99": 0.038358,
+          "max": 0.042824
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.005738,
+          "p50": 0.006229,
+          "p95": 0.007365,
+          "p99": 0.007976,
+          "max": 0.010028
+        },
+        "call_seconds": {
+          "count": 203,
+          "mean": 0.01203,
+          "p50": 0.010754,
+          "p95": 0.01948,
+          "p99": 0.030158,
+          "max": 0.036227
+        },
+        "max_start_delay_seconds": 0.002228,
+        "calls": 203,
+        "failed_calls": 0,
+        "max_concurrent_calls": 4,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.478,
+          "max_size": 4,
+          "fill": 0.0462,
+          "sizes": {
+            "1": 130,
+            "2": 53,
+            "3": 16,
+            "4": 4
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher_5ms",
+      "repetition": 1,
+      "server_batches": 122.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.676288,
+        "throughput_per_second": 56.048,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.029339,
+          "p50": 0.022408,
+          "p95": 0.082409,
+          "p99": 0.099507,
+          "max": 0.105631
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.006004,
+          "p50": 0.006307,
+          "p95": 0.007249,
+          "p99": 0.007501,
+          "max": 0.007848
+        },
+        "call_seconds": {
+          "count": 120,
+          "mean": 0.021389,
+          "p50": 0.015249,
+          "p95": 0.073854,
+          "p99": 0.093226,
+          "max": 0.09924
+        },
+        "max_start_delay_seconds": 0.00199,
+        "calls": 120,
+        "failed_calls": 0,
+        "max_concurrent_calls": 6,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3776,
+        "batches": {
+          "mean_size": 1.25,
+          "max_size": 3,
+          "fill": 0.0391,
+          "sizes": {
+            "1": 94,
+            "2": 22,
+            "3": 4
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_64",
+      "repetition": 1,
+      "server_batches": 139.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.671671,
+        "throughput_per_second": 56.145,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.020383,
+          "p50": 0.013131,
+          "p95": 0.072449,
+          "p99": 0.08833,
+          "max": 0.092952
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000934,
+          "p50": 0.000867,
+          "p95": 0.001926,
+          "p99": 0.002192,
+          "max": 0.002399
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.019432,
+          "p50": 0.01229,
+          "p95": 0.071777,
+          "p99": 0.087532,
+          "max": 0.092008
+        },
+        "max_start_delay_seconds": 0.002383,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 9,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher",
+      "repetition": 1,
+      "server_batches": 139.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.673768,
+        "throughput_per_second": 56.101,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.021803,
+          "p50": 0.014324,
+          "p95": 0.072647,
+          "p99": 0.087224,
+          "max": 0.092718
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.001026,
+          "p50": 0.000963,
+          "p95": 0.001937,
+          "p99": 0.002237,
+          "max": 0.002507
+        },
+        "call_seconds": {
+          "count": 146,
+          "mean": 0.019629,
+          "p50": 0.012827,
+          "p95": 0.069368,
+          "p99": 0.08585,
+          "max": 0.092041
+        },
+        "max_start_delay_seconds": 0.002391,
+        "calls": 146,
+        "failed_calls": 0,
+        "max_concurrent_calls": 7,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3440,
+        "batches": {
+          "mean_size": 1.027,
+          "max_size": 2,
+          "fill": 0.0321,
+          "sizes": {
+            "1": 142,
+            "2": 4
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher",
+      "repetition": 1,
+      "server_batches": 282.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.88578,
+        "throughput_per_second": 103.958,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.012209,
+          "p50": 0.011638,
+          "p95": 0.020301,
+          "p99": 0.025181,
+          "max": 0.027166
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000922,
+          "p50": 0.000873,
+          "p95": 0.001717,
+          "p99": 0.002376,
+          "max": 0.002465
+        },
+        "call_seconds": {
+          "count": 282,
+          "mean": 0.01113,
+          "p50": 0.010453,
+          "p95": 0.019274,
+          "p99": 0.02362,
+          "max": 0.02584
+        },
+        "max_start_delay_seconds": 0.002338,
+        "calls": 282,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.064,
+          "max_size": 3,
+          "fill": 0.0332,
+          "sizes": {
+            "1": 266,
+            "2": 14,
+            "3": 2
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_8",
+      "repetition": 1,
+      "server_batches": 41.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.134351,
+        "throughput_per_second": 44.979,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.080693,
+          "p50": 0.083469,
+          "p95": 0.133999,
+          "p99": 0.137237,
+          "max": 0.137601
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.051795,
+          "p50": 0.052136,
+          "p95": 0.112246,
+          "p99": 0.114688,
+          "max": 0.116275
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.028879,
+          "p50": 0.028836,
+          "p95": 0.04494,
+          "p99": 0.047502,
+          "max": 0.047813
+        },
+        "max_start_delay_seconds": 0.007639,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_64",
+      "repetition": 1,
+      "server_batches": 291.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.886473,
+        "throughput_per_second": 103.933,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010809,
+          "p50": 0.010046,
+          "p95": 0.01732,
+          "p99": 0.020022,
+          "max": 0.028374
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000878,
+          "p50": 0.00085,
+          "p95": 0.001513,
+          "p99": 0.002126,
+          "max": 0.002335
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.009917,
+          "p50": 0.009218,
+          "p95": 0.016426,
+          "p99": 0.019553,
+          "max": 0.026565
+        },
+        "max_start_delay_seconds": 0.002313,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_64",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.709605,
+        "throughput_per_second": 8.774,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.011957,
+          "p50": 0.011045,
+          "p95": 0.01609,
+          "p99": 0.019685,
+          "max": 0.020584
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.000886,
+          "p50": 0.000881,
+          "p95": 0.001574,
+          "p99": 0.001966,
+          "max": 0.002064
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.011046,
+          "p50": 0.010007,
+          "p95": 0.015306,
+          "p99": 0.019324,
+          "max": 0.020328
+        },
+        "max_start_delay_seconds": 0.002034,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_8",
+      "repetition": 1,
+      "server_batches": 758.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.616797,
+        "throughput_per_second": 320.467,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.408192,
+          "p50": 1.479348,
+          "p95": 2.506257,
+          "p99": 2.614578,
+          "max": 2.630529
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 1.383843,
+          "p50": 1.457598,
+          "p95": 2.482847,
+          "p99": 2.587204,
+          "max": 2.60771
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.024332,
+          "p50": 0.024395,
+          "p95": 0.031566,
+          "p99": 0.033661,
+          "max": 0.042181
+        },
+        "max_start_delay_seconds": 0.007663,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_8",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.708929,
+        "throughput_per_second": 8.777,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.01147,
+          "p50": 0.012242,
+          "p95": 0.013732,
+          "p99": 0.013836,
+          "max": 0.013863
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001248,
+          "p50": 0.001229,
+          "p95": 0.002142,
+          "p99": 0.002269,
+          "max": 0.002301
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.010193,
+          "p50": 0.010483,
+          "p95": 0.012345,
+          "p99": 0.012478,
+          "max": 0.012511
+        },
+        "max_start_delay_seconds": 0.002267,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher_5ms",
+      "repetition": 1,
+      "server_batches": 227.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.261698,
+        "throughput_per_second": 422.367,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.667656,
+          "p50": 0.639533,
+          "p95": 1.229317,
+          "p99": 1.301107,
+          "max": 1.325823
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.20652,
+          "p50": 0.124151,
+          "p95": 0.630322,
+          "p99": 0.672391,
+          "max": 0.699578
+        },
+        "call_seconds": {
+          "count": 91,
+          "mean": 0.345841,
+          "p50": 0.311887,
+          "p95": 0.676535,
+          "p99": 0.716628,
+          "max": 0.720162
+        },
+        "max_start_delay_seconds": 0.004071,
+        "calls": 91,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 19.78,
+          "max_size": 32,
+          "fill": 0.6181,
+          "sizes": {
+            "1": 1,
+            "2": 3,
+            "4": 9,
+            "5": 2,
+            "6": 6,
+            "7": 3,
+            "8": 3,
+            "9": 2,
+            "10": 3,
+            "11": 4,
+            "12": 1,
+            "13": 2,
+            "14": 1,
+            "16": 2,
+            "17": 1,
+            "18": 1,
+            "22": 1,
+            "25": 2,
+            "26": 1,
+            "27": 2,
+            "28": 2,
+            "31": 1,
+            "32": 38
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "ready_lists",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "ready_lists",
+        "settings": {
+          "max_batch_size": 32,
+          "max_batch_tokens": null,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.079582,
+        "throughput_per_second": 46.163,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.087872,
+          "p50": 0.079386,
+          "p95": 0.105646,
+          "p99": 0.105668,
+          "max": 0.105758
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001993,
+          "p50": 0.00247,
+          "p95": 0.00296,
+          "p99": 0.00296,
+          "max": 0.00296
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.085574,
+          "p50": 0.077689,
+          "p95": 0.099932,
+          "p99": 0.101909,
+          "max": 0.102403
+        },
+        "max_start_delay_seconds": 0.002919,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_8",
+      "repetition": 1,
+      "server_batches": 291.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.884487,
+        "throughput_per_second": 104.005,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.009928,
+          "p50": 0.009007,
+          "p95": 0.016729,
+          "p99": 0.018894,
+          "max": 0.022678
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000859,
+          "p50": 0.000807,
+          "p95": 0.00164,
+          "p99": 0.002187,
+          "max": 0.002747
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.009055,
+          "p50": 0.0081,
+          "p95": 0.015996,
+          "p99": 0.017937,
+          "max": 0.021554
+        },
+        "max_start_delay_seconds": 0.002729,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_64",
+      "repetition": 1,
+      "server_batches": 228.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.293127,
+        "throughput_per_second": 419.275,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.702027,
+          "p50": 0.716369,
+          "p95": 1.261355,
+          "p99": 1.303383,
+          "max": 1.315434
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.555853,
+          "p50": 0.56825,
+          "p95": 1.112572,
+          "p99": 1.159526,
+          "max": 1.170733
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.146159,
+          "p50": 0.148662,
+          "p95": 0.160232,
+          "p99": 0.165796,
+          "max": 0.189238
+        },
+        "max_start_delay_seconds": 0.036318,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 64,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.083369,
+        "throughput_per_second": 46.079,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.082277,
+          "p50": 0.083326,
+          "p95": 0.086121,
+          "p99": 0.086144,
+          "max": 0.08615
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.0017,
+          "p50": 0.001958,
+          "p95": 0.002694,
+          "p99": 0.002694,
+          "max": 0.002694
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.080306,
+          "p50": 0.081199,
+          "p95": 0.08282,
+          "p99": 0.082964,
+          "max": 0.083
+        },
+        "max_start_delay_seconds": 0.002561,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher_5ms",
+      "repetition": 1,
+      "server_batches": 231.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.894258,
+        "throughput_per_second": 103.654,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.015821,
+          "p50": 0.014996,
+          "p95": 0.022809,
+          "p99": 0.025561,
+          "max": 0.027742
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.005727,
+          "p50": 0.006137,
+          "p95": 0.007311,
+          "p99": 0.007779,
+          "max": 0.00836
+        },
+        "call_seconds": {
+          "count": 209,
+          "mean": 0.009087,
+          "p50": 0.007964,
+          "p95": 0.014872,
+          "p99": 0.019536,
+          "max": 0.020447
+        },
+        "max_start_delay_seconds": 0.002156,
+        "calls": 209,
+        "failed_calls": 0,
+        "max_concurrent_calls": 3,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.435,
+          "max_size": 4,
+          "fill": 0.0449,
+          "sizes": {
+            "1": 139,
+            "2": 54,
+            "3": 11,
+            "4": 5
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher",
+      "repetition": 1,
+      "server_batches": 229.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 3.953095,
+        "throughput_per_second": 455.339,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.554193,
+          "p50": 0.592936,
+          "p95": 0.969703,
+          "p99": 1.002317,
+          "max": 1.018202
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.136283,
+          "p50": 0.069511,
+          "p95": 0.418041,
+          "p99": 0.456767,
+          "max": 0.483337
+        },
+        "call_seconds": {
+          "count": 104,
+          "mean": 0.285749,
+          "p50": 0.212656,
+          "p95": 0.560199,
+          "p99": 0.56429,
+          "max": 0.56699
+        },
+        "max_start_delay_seconds": 0.005318,
+        "calls": 104,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 17.308,
+          "max_size": 32,
+          "fill": 0.5409,
+          "sizes": {
+            "1": 19,
+            "2": 13,
+            "3": 3,
+            "4": 2,
+            "5": 3,
+            "6": 1,
+            "7": 1,
+            "8": 4,
+            "9": 1,
+            "10": 1,
+            "12": 1,
+            "13": 1,
+            "14": 1,
+            "19": 1,
+            "20": 1,
+            "21": 1,
+            "22": 1,
+            "23": 1,
+            "25": 1,
+            "27": 1,
+            "28": 1,
+            "29": 1,
+            "30": 1,
+            "32": 43
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher_5ms",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.713924,
+        "throughput_per_second": 8.752,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.015833,
+          "p50": 0.015926,
+          "p95": 0.019959,
+          "p99": 0.020745,
+          "max": 0.020941
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.006161,
+          "p50": 0.006437,
+          "p95": 0.006888,
+          "p99": 0.007018,
+          "max": 0.007051
+        },
+        "call_seconds": {
+          "count": 14,
+          "mean": 0.009274,
+          "p50": 0.008627,
+          "p95": 0.013437,
+          "p99": 0.014207,
+          "max": 0.014399
+        },
+        "max_start_delay_seconds": 0.001717,
+        "calls": 14,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.071,
+          "max_size": 2,
+          "fill": 0.0335,
+          "sizes": {
+            "1": 13,
+            "2": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher_5ms",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.088996,
+        "throughput_per_second": 45.955,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.087078,
+          "p50": 0.088902,
+          "p95": 0.102486,
+          "p99": 0.102498,
+          "max": 0.102502
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001622,
+          "p50": 0.002119,
+          "p95": 0.002369,
+          "p99": 0.002369,
+          "max": 0.002369
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.085182,
+          "p50": 0.086131,
+          "p95": 0.098687,
+          "p99": 0.099803,
+          "max": 0.100082
+        },
+        "max_start_delay_seconds": 0.002263,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher",
+      "repetition": 1,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.708694,
+        "throughput_per_second": 8.779,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.010145,
+          "p50": 0.010918,
+          "p95": 0.012673,
+          "p99": 0.013083,
+          "max": 0.013185
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.00126,
+          "p50": 0.001235,
+          "p95": 0.001932,
+          "p99": 0.002449,
+          "max": 0.002578
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.00883,
+          "p50": 0.008377,
+          "p95": 0.011406,
+          "p99": 0.011859,
+          "max": 0.011972
+        },
+        "max_start_delay_seconds": 0.002381,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 0.0312,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_8",
+      "repetition": 1,
+      "server_batches": 141.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.669404,
+        "throughput_per_second": 56.192,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.017369,
+          "p50": 0.010919,
+          "p95": 0.063281,
+          "p99": 0.078058,
+          "max": 0.085802
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000849,
+          "p50": 0.000857,
+          "p95": 0.00156,
+          "p99": 0.002027,
+          "max": 0.002371
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.016506,
+          "p50": 0.010422,
+          "p95": 0.062825,
+          "p99": 0.076623,
+          "max": 0.08526
+        },
+        "max_start_delay_seconds": 0.002347,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_64",
+      "repetition": 1,
+      "server_batches": 18.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.088285,
+        "throughput_per_second": 45.971,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.07011,
+          "p50": 0.073777,
+          "p95": 0.102265,
+          "p99": 0.103461,
+          "max": 0.103716
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.009965,
+          "p50": 0.008531,
+          "p95": 0.023684,
+          "p99": 0.025958,
+          "max": 0.026641
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.060136,
+          "p50": 0.062566,
+          "p95": 0.08757,
+          "p99": 0.089592,
+          "max": 0.093435
+        },
+        "max_start_delay_seconds": 0.026445,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 32,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_8",
+      "repetition": 2,
+      "server_batches": 293.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.885198,
+        "throughput_per_second": 103.979,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.008898,
+          "p50": 0.00795,
+          "p95": 0.014816,
+          "p99": 0.018753,
+          "max": 0.022453
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000804,
+          "p50": 0.000777,
+          "p95": 0.001412,
+          "p99": 0.00203,
+          "max": 0.002414
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.008082,
+          "p50": 0.006965,
+          "p95": 0.013948,
+          "p99": 0.017811,
+          "max": 0.022083
+        },
+        "max_start_delay_seconds": 0.002397,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 4,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher_5ms",
+      "repetition": 2,
+      "server_batches": 121.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.672733,
+        "throughput_per_second": 56.122,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.030586,
+          "p50": 0.019711,
+          "p95": 0.098485,
+          "p99": 0.126542,
+          "max": 0.134884
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.006011,
+          "p50": 0.006276,
+          "p95": 0.007247,
+          "p99": 0.007577,
+          "max": 0.007617
+        },
+        "call_seconds": {
+          "count": 122,
+          "mean": 0.02202,
+          "p50": 0.013095,
+          "p95": 0.090376,
+          "p99": 0.1176,
+          "max": 0.127906
+        },
+        "max_start_delay_seconds": 0.002078,
+        "calls": 122,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3776,
+        "batches": {
+          "mean_size": 1.23,
+          "max_size": 3,
+          "fill": 0.0384,
+          "sizes": {
+            "1": 97,
+            "2": 22,
+            "3": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher",
+      "repetition": 2,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.091209,
+        "throughput_per_second": 45.906,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.08358,
+          "p50": 0.084886,
+          "p95": 0.09118,
+          "p99": 0.091203,
+          "max": 0.091209
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001348,
+          "p50": 0.001596,
+          "p95": 0.002028,
+          "p99": 0.002028,
+          "max": 0.002028
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.081924,
+          "p50": 0.082979,
+          "p95": 0.088199,
+          "p99": 0.088663,
+          "max": 0.088779
+        },
+        "max_start_delay_seconds": 0.001853,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher_5ms",
+      "repetition": 2,
+      "server_batches": 16.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.086665,
+        "throughput_per_second": 46.006,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.088485,
+          "p50": 0.08812,
+          "p95": 0.090841,
+          "p99": 0.090861,
+          "max": 0.090866
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001553,
+          "p50": 0.001939,
+          "p95": 0.002212,
+          "p99": 0.002212,
+          "max": 0.002212
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.086643,
+          "p50": 0.085752,
+          "p95": 0.089593,
+          "p99": 0.089935,
+          "max": 0.09002
+        },
+        "max_start_delay_seconds": 0.002105,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_8",
+      "repetition": 2,
+      "server_batches": 763.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.478759,
+        "throughput_per_second": 328.542,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.295395,
+          "p50": 1.305474,
+          "p95": 2.377588,
+          "p99": 2.473004,
+          "max": 2.492622
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 1.271626,
+          "p50": 1.280521,
+          "p95": 2.354726,
+          "p99": 2.449054,
+          "max": 2.465533
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.023752,
+          "p50": 0.023821,
+          "p95": 0.031934,
+          "p99": 0.035674,
+          "max": 0.041814
+        },
+        "max_start_delay_seconds": 0.009035,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher_5ms",
+      "repetition": 2,
+      "server_batches": 215.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.889597,
+        "throughput_per_second": 103.821,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.016912,
+          "p50": 0.016226,
+          "p95": 0.022886,
+          "p99": 0.028469,
+          "max": 0.041854
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.005772,
+          "p50": 0.006255,
+          "p95": 0.007355,
+          "p99": 0.007864,
+          "max": 0.008086
+        },
+        "call_seconds": {
+          "count": 204,
+          "mean": 0.01036,
+          "p50": 0.009516,
+          "p95": 0.015976,
+          "p99": 0.021572,
+          "max": 0.03542
+        },
+        "max_start_delay_seconds": 0.002351,
+        "calls": 204,
+        "failed_calls": 0,
+        "max_concurrent_calls": 3,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.471,
+          "max_size": 4,
+          "fill": 0.046,
+          "sizes": {
+            "1": 130,
+            "2": 56,
+            "3": 14,
+            "4": 4
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher_5ms",
+      "repetition": 2,
+      "server_batches": 226.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.282375,
+        "throughput_per_second": 420.327,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.677421,
+          "p50": 0.678376,
+          "p95": 1.265139,
+          "p99": 1.322133,
+          "max": 1.350866
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.205342,
+          "p50": 0.090733,
+          "p95": 0.652112,
+          "p99": 0.693857,
+          "max": 0.7172
+        },
+        "call_seconds": {
+          "count": 89,
+          "mean": 0.354614,
+          "p50": 0.299865,
+          "p95": 0.637809,
+          "p99": 0.648961,
+          "max": 0.660051
+        },
+        "max_start_delay_seconds": 0.005828,
+        "calls": 89,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 20.225,
+          "max_size": 32,
+          "fill": 0.632,
+          "sizes": {
+            "1": 1,
+            "2": 3,
+            "3": 3,
+            "4": 5,
+            "5": 8,
+            "6": 4,
+            "7": 1,
+            "9": 1,
+            "10": 1,
+            "11": 2,
+            "12": 1,
+            "13": 2,
+            "14": 3,
+            "15": 1,
+            "16": 1,
+            "17": 3,
+            "18": 3,
+            "20": 1,
+            "26": 1,
+            "27": 3,
+            "30": 1,
+            "31": 1,
+            "32": 39
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "ready_lists",
+      "repetition": 2,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "ready_lists",
+        "settings": {
+          "max_batch_size": 32,
+          "max_batch_tokens": null,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.098879,
+        "throughput_per_second": 45.739,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.102794,
+          "p50": 0.098659,
+          "p95": 0.119631,
+          "p99": 0.119654,
+          "max": 0.119766
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001774,
+          "p50": 0.00221,
+          "p95": 0.002647,
+          "p99": 0.002647,
+          "max": 0.002647
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.100737,
+          "p50": 0.095691,
+          "p95": 0.114992,
+          "p99": 0.116708,
+          "max": 0.117137
+        },
+        "max_start_delay_seconds": 0.002612,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_8",
+      "repetition": 2,
+      "server_batches": 132.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.670525,
+        "throughput_per_second": 56.169,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.030386,
+          "p50": 0.017269,
+          "p95": 0.093905,
+          "p99": 0.147777,
+          "max": 0.156321
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.001037,
+          "p50": 0.000831,
+          "p95": 0.001573,
+          "p99": 0.004636,
+          "max": 0.023707
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.029333,
+          "p50": 0.016505,
+          "p95": 0.092685,
+          "p99": 0.146904,
+          "max": 0.154831
+        },
+        "max_start_delay_seconds": 0.002383,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_64",
+      "repetition": 2,
+      "server_batches": 135.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.672838,
+        "throughput_per_second": 56.12,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.026405,
+          "p50": 0.014613,
+          "p95": 0.111371,
+          "p99": 0.162932,
+          "max": 0.164086
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000895,
+          "p50": 0.000837,
+          "p95": 0.001822,
+          "p99": 0.002292,
+          "max": 0.002355
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.025494,
+          "p50": 0.013986,
+          "p95": 0.110467,
+          "p99": 0.162431,
+          "max": 0.163217
+        },
+        "max_start_delay_seconds": 0.002325,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 11,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_64",
+      "repetition": 2,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.711302,
+        "throughput_per_second": 8.765,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.010834,
+          "p50": 0.010527,
+          "p95": 0.015063,
+          "p99": 0.015838,
+          "max": 0.016032
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.000946,
+          "p50": 0.000814,
+          "p95": 0.001883,
+          "p99": 0.001888,
+          "max": 0.00189
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.009869,
+          "p50": 0.009818,
+          "p95": 0.013643,
+          "p99": 0.015328,
+          "max": 0.01575
+        },
+        "max_start_delay_seconds": 0.001858,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_64",
+      "repetition": 2,
+      "server_batches": 228.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.363199,
+        "throughput_per_second": 412.541,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.728165,
+          "p50": 0.751872,
+          "p95": 1.325407,
+          "p99": 1.372786,
+          "max": 1.387621
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.579724,
+          "p50": 0.597031,
+          "p95": 1.174639,
+          "p99": 1.22572,
+          "max": 1.236114
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.148426,
+          "p50": 0.151374,
+          "p95": 0.161088,
+          "p99": 0.164572,
+          "max": 0.17035
+        },
+        "max_start_delay_seconds": 0.01698,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 64,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher_5ms",
+      "repetition": 2,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.715291,
+        "throughput_per_second": 8.745,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.016387,
+          "p50": 0.015739,
+          "p95": 0.018712,
+          "p99": 0.019652,
+          "max": 0.019887
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.006352,
+          "p50": 0.006478,
+          "p95": 0.007544,
+          "p99": 0.008171,
+          "max": 0.008328
+        },
+        "call_seconds": {
+          "count": 14,
+          "mean": 0.009913,
+          "p50": 0.009094,
+          "p95": 0.012525,
+          "p99": 0.013192,
+          "max": 0.013359
+        },
+        "max_start_delay_seconds": 0.001977,
+        "calls": 14,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.071,
+          "max_size": 2,
+          "fill": 0.0335,
+          "sizes": {
+            "1": 13,
+            "2": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher",
+      "repetition": 2,
+      "server_batches": 230.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.040145,
+        "throughput_per_second": 445.529,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.548711,
+          "p50": 0.540578,
+          "p95": 1.056467,
+          "p99": 1.092615,
+          "max": 1.109882
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.126188,
+          "p50": 0.061506,
+          "p95": 0.481868,
+          "p99": 0.530483,
+          "max": 0.562171
+        },
+        "call_seconds": {
+          "count": 107,
+          "mean": 0.284024,
+          "p50": 0.216704,
+          "p95": 0.637035,
+          "p99": 0.665818,
+          "max": 0.670711
+        },
+        "max_start_delay_seconds": 0.00569,
+        "calls": 107,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 16.822,
+          "max_size": 32,
+          "fill": 0.5257,
+          "sizes": {
+            "1": 23,
+            "2": 9,
+            "3": 6,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 2,
+            "8": 3,
+            "9": 1,
+            "11": 1,
+            "12": 4,
+            "13": 1,
+            "14": 3,
+            "15": 1,
+            "20": 2,
+            "21": 1,
+            "22": 1,
+            "29": 1,
+            "30": 1,
+            "32": 44
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_64",
+      "repetition": 2,
+      "server_batches": 18.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.116905,
+        "throughput_per_second": 45.349,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.078583,
+          "p50": 0.07717,
+          "p95": 0.114795,
+          "p99": 0.116462,
+          "max": 0.116905
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.008533,
+          "p50": 0.007934,
+          "p95": 0.016888,
+          "p99": 0.018981,
+          "max": 0.01942
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.070041,
+          "p50": 0.06797,
+          "p95": 0.105385,
+          "p99": 0.108044,
+          "max": 0.109314
+        },
+        "max_start_delay_seconds": 0.019411,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 32,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_64",
+      "repetition": 2,
+      "server_batches": 292.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.891103,
+        "throughput_per_second": 103.767,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.011129,
+          "p50": 0.010267,
+          "p95": 0.017563,
+          "p99": 0.022011,
+          "max": 0.024055
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000822,
+          "p50": 0.000816,
+          "p95": 0.001384,
+          "p99": 0.001928,
+          "max": 0.002441
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.010291,
+          "p50": 0.00948,
+          "p95": 0.016755,
+          "p99": 0.020838,
+          "max": 0.02271
+        },
+        "max_start_delay_seconds": 0.002424,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_8",
+      "repetition": 2,
+      "server_batches": 43.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.14567,
+        "throughput_per_second": 44.741,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.080475,
+          "p50": 0.082943,
+          "p95": 0.136009,
+          "p99": 0.141807,
+          "max": 0.14567
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.05121,
+          "p50": 0.047668,
+          "p95": 0.111078,
+          "p99": 0.126135,
+          "max": 0.127573
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.029249,
+          "p50": 0.0294,
+          "p95": 0.042154,
+          "p99": 0.044824,
+          "max": 0.047974
+        },
+        "max_start_delay_seconds": 0.006761,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher",
+      "repetition": 2,
+      "server_batches": 282.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.885719,
+        "throughput_per_second": 103.96,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.009884,
+          "p50": 0.009057,
+          "p95": 0.016794,
+          "p99": 0.020333,
+          "max": 0.020927
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000887,
+          "p50": 0.000866,
+          "p95": 0.001726,
+          "p99": 0.002145,
+          "max": 0.00238
+        },
+        "call_seconds": {
+          "count": 279,
+          "mean": 0.008731,
+          "p50": 0.007935,
+          "p95": 0.015678,
+          "p99": 0.018922,
+          "max": 0.020096
+        },
+        "max_start_delay_seconds": 0.00229,
+        "calls": 279,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.075,
+          "max_size": 3,
+          "fill": 0.0336,
+          "sizes": {
+            "1": 260,
+            "2": 17,
+            "3": 2
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher",
+      "repetition": 2,
+      "server_batches": 139.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.670416,
+        "throughput_per_second": 56.171,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.018711,
+          "p50": 0.012911,
+          "p95": 0.059594,
+          "p99": 0.076889,
+          "max": 0.083339
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000949,
+          "p50": 0.000931,
+          "p95": 0.001642,
+          "p99": 0.002235,
+          "max": 0.002416
+        },
+        "call_seconds": {
+          "count": 144,
+          "mean": 0.016416,
+          "p50": 0.011709,
+          "p95": 0.052767,
+          "p99": 0.075935,
+          "max": 0.082178
+        },
+        "max_start_delay_seconds": 0.002268,
+        "calls": 144,
+        "failed_calls": 0,
+        "max_concurrent_calls": 6,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3496,
+        "batches": {
+          "mean_size": 1.042,
+          "max_size": 3,
+          "fill": 0.0326,
+          "sizes": {
+            "1": 139,
+            "2": 4,
+            "3": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher",
+      "repetition": 2,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.712636,
+        "throughput_per_second": 8.758,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.010668,
+          "p50": 0.0108,
+          "p95": 0.0133,
+          "p99": 0.013933,
+          "max": 0.014091
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001109,
+          "p50": 0.001148,
+          "p95": 0.001735,
+          "p99": 0.002148,
+          "max": 0.002252
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.009493,
+          "p50": 0.009519,
+          "p95": 0.012128,
+          "p99": 0.012901,
+          "max": 0.013094
+        },
+        "max_start_delay_seconds": 0.00215,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 0.0312,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_8",
+      "repetition": 2,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.709533,
+        "throughput_per_second": 8.774,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.010693,
+          "p50": 0.010424,
+          "p95": 0.013427,
+          "p99": 0.013773,
+          "max": 0.01386
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.000992,
+          "p50": 0.000878,
+          "p95": 0.002141,
+          "p99": 0.00226,
+          "max": 0.002289
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.009679,
+          "p50": 0.009299,
+          "p95": 0.01208,
+          "p99": 0.012671,
+          "max": 0.012819
+        },
+        "max_start_delay_seconds": 0.002257,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher",
+      "repetition": 3,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.708952,
+        "throughput_per_second": 8.777,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.011077,
+          "p50": 0.010296,
+          "p95": 0.014138,
+          "p99": 0.014279,
+          "max": 0.014314
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001099,
+          "p50": 0.001003,
+          "p95": 0.002082,
+          "p99": 0.0026,
+          "max": 0.00273
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.009899,
+          "p50": 0.009131,
+          "p95": 0.013452,
+          "p99": 0.013766,
+          "max": 0.013845
+        },
+        "max_start_delay_seconds": 0.002568,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 0.0312,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_8",
+      "repetition": 3,
+      "server_batches": 715.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 6.674293,
+        "throughput_per_second": 269.691,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 2.009447,
+          "p50": 2.07609,
+          "p95": 3.561612,
+          "p99": 3.66439,
+          "max": 3.685889
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 1.980292,
+          "p50": 2.049738,
+          "p95": 3.541302,
+          "p99": 3.636287,
+          "max": 3.656701
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.029137,
+          "p50": 0.029358,
+          "p95": 0.037025,
+          "p99": 0.040284,
+          "max": 0.045381
+        },
+        "max_start_delay_seconds": 0.008716,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "ready_lists",
+      "repetition": 3,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "ready_lists",
+        "settings": {
+          "max_batch_size": 32,
+          "max_batch_tokens": null,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.090048,
+        "throughput_per_second": 45.932,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.089017,
+          "p50": 0.08988,
+          "p95": 0.098625,
+          "p99": 0.098657,
+          "max": 0.098856
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001972,
+          "p50": 0.002521,
+          "p95": 0.002935,
+          "p99": 0.002935,
+          "max": 0.002935
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.086761,
+          "p50": 0.087094,
+          "p95": 0.094513,
+          "p99": 0.095172,
+          "max": 0.095337
+        },
+        "max_start_delay_seconds": 0.002888,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher_5ms",
+      "repetition": 3,
+      "server_batches": 16.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.080157,
+        "throughput_per_second": 46.15,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.085416,
+          "p50": 0.087356,
+          "p95": 0.088835,
+          "p99": 0.088853,
+          "max": 0.088857
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001701,
+          "p50": 0.00179,
+          "p95": 0.002889,
+          "p99": 0.002889,
+          "max": 0.002889
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.083468,
+          "p50": 0.085236,
+          "p95": 0.087823,
+          "p99": 0.088053,
+          "max": 0.088111
+        },
+        "max_start_delay_seconds": 0.00269,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher_5ms",
+      "repetition": 3,
+      "server_batches": 229.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.035052,
+        "throughput_per_second": 446.091,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.591445,
+          "p50": 0.632382,
+          "p95": 1.043719,
+          "p99": 1.078534,
+          "max": 1.107117
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.163564,
+          "p50": 0.089412,
+          "p95": 0.49721,
+          "p99": 0.532526,
+          "max": 0.558132
+        },
+        "call_seconds": {
+          "count": 98,
+          "mean": 0.307269,
+          "p50": 0.255807,
+          "p95": 0.584475,
+          "p99": 0.595626,
+          "max": 0.602941
+        },
+        "max_start_delay_seconds": 0.016348,
+        "calls": 98,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 18.367,
+          "max_size": 32,
+          "fill": 0.574,
+          "sizes": {
+            "1": 1,
+            "2": 5,
+            "3": 4,
+            "4": 6,
+            "5": 5,
+            "6": 7,
+            "7": 3,
+            "8": 4,
+            "9": 4,
+            "10": 3,
+            "11": 4,
+            "12": 1,
+            "14": 1,
+            "15": 2,
+            "16": 1,
+            "17": 2,
+            "22": 1,
+            "23": 1,
+            "30": 2,
+            "32": 41
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_8",
+      "repetition": 3,
+      "server_batches": 42.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.113623,
+        "throughput_per_second": 45.42,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.067878,
+          "p50": 0.06891,
+          "p95": 0.108125,
+          "p99": 0.113108,
+          "max": 0.113623
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.043841,
+          "p50": 0.041131,
+          "p95": 0.089501,
+          "p99": 0.091256,
+          "max": 0.093543
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.024022,
+          "p50": 0.02419,
+          "p95": 0.033695,
+          "p99": 0.035499,
+          "max": 0.036854
+        },
+        "max_start_delay_seconds": 0.007909,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher_5ms",
+      "repetition": 3,
+      "server_batches": 209.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.888947,
+        "throughput_per_second": 103.844,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.015684,
+          "p50": 0.014878,
+          "p95": 0.021194,
+          "p99": 0.024415,
+          "max": 0.027995
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.005652,
+          "p50": 0.006151,
+          "p95": 0.007094,
+          "p99": 0.007396,
+          "max": 0.007842
+        },
+        "call_seconds": {
+          "count": 203,
+          "mean": 0.008975,
+          "p50": 0.008226,
+          "p95": 0.01472,
+          "p99": 0.017226,
+          "max": 0.020513
+        },
+        "max_start_delay_seconds": 0.002409,
+        "calls": 203,
+        "failed_calls": 0,
+        "max_concurrent_calls": 3,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.478,
+          "max_size": 4,
+          "fill": 0.0462,
+          "sizes": {
+            "1": 130,
+            "2": 54,
+            "3": 14,
+            "4": 5
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher_5ms",
+      "repetition": 3,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.716304,
+        "throughput_per_second": 8.74,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.016441,
+          "p50": 0.016304,
+          "p95": 0.019072,
+          "p99": 0.019387,
+          "max": 0.019466
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.006512,
+          "p50": 0.006708,
+          "p95": 0.00785,
+          "p99": 0.008221,
+          "max": 0.008314
+        },
+        "call_seconds": {
+          "count": 14,
+          "mean": 0.009673,
+          "p50": 0.009044,
+          "p95": 0.012288,
+          "p99": 0.012555,
+          "max": 0.012622
+        },
+        "max_start_delay_seconds": 0.002262,
+        "calls": 14,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.071,
+          "max_size": 2,
+          "fill": 0.0335,
+          "sizes": {
+            "1": 13,
+            "2": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher",
+      "repetition": 3,
+      "server_batches": 139.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.668163,
+        "throughput_per_second": 56.218,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.017622,
+          "p50": 0.011395,
+          "p95": 0.058261,
+          "p99": 0.072295,
+          "max": 0.078634
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000949,
+          "p50": 0.00093,
+          "p95": 0.001804,
+          "p99": 0.002158,
+          "max": 0.002203
+        },
+        "call_seconds": {
+          "count": 145,
+          "mean": 0.015848,
+          "p50": 0.010555,
+          "p95": 0.051252,
+          "p99": 0.07092,
+          "max": 0.076594
+        },
+        "max_start_delay_seconds": 0.002098,
+        "calls": 145,
+        "failed_calls": 0,
+        "max_concurrent_calls": 7,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3440,
+        "batches": {
+          "mean_size": 1.034,
+          "max_size": 2,
+          "fill": 0.0323,
+          "sizes": {
+            "1": 140,
+            "2": 5
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher_5ms",
+      "repetition": 3,
+      "server_batches": 110.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.675808,
+        "throughput_per_second": 56.058,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.041075,
+          "p50": 0.022178,
+          "p95": 0.132313,
+          "p99": 0.152475,
+          "max": 0.153212
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.006088,
+          "p50": 0.006223,
+          "p95": 0.007172,
+          "p99": 0.007677,
+          "max": 0.027799
+        },
+        "call_seconds": {
+          "count": 120,
+          "mean": 0.032792,
+          "p50": 0.01538,
+          "p95": 0.12434,
+          "p99": 0.146201,
+          "max": 0.147092
+        },
+        "max_start_delay_seconds": 0.001943,
+        "calls": 120,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3832,
+        "batches": {
+          "mean_size": 1.25,
+          "max_size": 3,
+          "fill": 0.0391,
+          "sizes": {
+            "1": 93,
+            "2": 24,
+            "3": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_64",
+      "repetition": 3,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.709737,
+        "throughput_per_second": 8.773,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.010446,
+          "p50": 0.010329,
+          "p95": 0.012942,
+          "p99": 0.013971,
+          "max": 0.014229
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.000988,
+          "p50": 0.000862,
+          "p95": 0.002176,
+          "p99": 0.002179,
+          "max": 0.00218
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.009441,
+          "p50": 0.008846,
+          "p95": 0.01213,
+          "p99": 0.013082,
+          "max": 0.01332
+        },
+        "max_start_delay_seconds": 0.002148,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_64",
+      "repetition": 3,
+      "server_batches": 228.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.257736,
+        "throughput_per_second": 342.353,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.413844,
+          "p50": 1.610924,
+          "p95": 2.226993,
+          "p99": 2.270368,
+          "max": 2.282613
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 1.232848,
+          "p50": 1.464121,
+          "p95": 2.080999,
+          "p99": 2.127835,
+          "max": 2.138108
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.18098,
+          "p50": 0.162286,
+          "p95": 0.247817,
+          "p99": 0.256481,
+          "max": 0.27229
+        },
+        "max_start_delay_seconds": 0.015257,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 64,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_8",
+      "repetition": 3,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.708242,
+        "throughput_per_second": 8.781,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.010853,
+          "p50": 0.0114,
+          "p95": 0.01314,
+          "p99": 0.014091,
+          "max": 0.014329
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001065,
+          "p50": 0.001068,
+          "p95": 0.001915,
+          "p99": 0.002086,
+          "max": 0.002129
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.00977,
+          "p50": 0.010088,
+          "p95": 0.011913,
+          "p99": 0.012808,
+          "max": 0.013032
+        },
+        "max_start_delay_seconds": 0.0021,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_64",
+      "repetition": 3,
+      "server_batches": 293.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.885649,
+        "throughput_per_second": 103.963,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010068,
+          "p50": 0.009128,
+          "p95": 0.016264,
+          "p99": 0.020516,
+          "max": 0.023819
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000865,
+          "p50": 0.000862,
+          "p95": 0.001619,
+          "p99": 0.002221,
+          "max": 0.002826
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.00919,
+          "p50": 0.008152,
+          "p95": 0.015363,
+          "p99": 0.019937,
+          "max": 0.021815
+        },
+        "max_start_delay_seconds": 0.002806,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 5,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_8",
+      "repetition": 3,
+      "server_batches": 283.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.885086,
+        "throughput_per_second": 103.983,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.012298,
+          "p50": 0.009915,
+          "p95": 0.030665,
+          "p99": 0.038724,
+          "max": 0.043631
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.0008,
+          "p50": 0.000767,
+          "p95": 0.001378,
+          "p99": 0.002009,
+          "max": 0.002242
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.011485,
+          "p50": 0.009106,
+          "p95": 0.029692,
+          "p99": 0.037967,
+          "max": 0.042963
+        },
+        "max_start_delay_seconds": 0.002228,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher",
+      "repetition": 3,
+      "server_batches": 230.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 3.954828,
+        "throughput_per_second": 455.14,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.534129,
+          "p50": 0.548886,
+          "p95": 0.964641,
+          "p99": 0.999463,
+          "max": 1.011146
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.124515,
+          "p50": 0.071438,
+          "p95": 0.405262,
+          "p99": 0.450932,
+          "max": 0.476981
+        },
+        "call_seconds": {
+          "count": 107,
+          "mean": 0.276822,
+          "p50": 0.217709,
+          "p95": 0.571871,
+          "p99": 0.576272,
+          "max": 0.579487
+        },
+        "max_start_delay_seconds": 0.005218,
+        "calls": 107,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 16.822,
+          "max_size": 32,
+          "fill": 0.5257,
+          "sizes": {
+            "1": 19,
+            "2": 13,
+            "3": 5,
+            "4": 3,
+            "5": 1,
+            "6": 1,
+            "7": 3,
+            "8": 1,
+            "9": 1,
+            "10": 3,
+            "13": 1,
+            "14": 1,
+            "17": 4,
+            "18": 2,
+            "20": 1,
+            "21": 3,
+            "29": 1,
+            "30": 1,
+            "32": 43
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher",
+      "repetition": 3,
+      "server_batches": 281.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.885244,
+        "throughput_per_second": 103.977,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010072,
+          "p50": 0.009339,
+          "p95": 0.015979,
+          "p99": 0.018492,
+          "max": 0.020658
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000888,
+          "p50": 0.000851,
+          "p95": 0.001673,
+          "p99": 0.002125,
+          "max": 0.002382
+        },
+        "call_seconds": {
+          "count": 281,
+          "mean": 0.0089,
+          "p50": 0.008038,
+          "p95": 0.015045,
+          "p99": 0.017492,
+          "max": 0.020217
+        },
+        "max_start_delay_seconds": 0.002266,
+        "calls": 281,
+        "failed_calls": 0,
+        "max_concurrent_calls": 4,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.068,
+          "max_size": 3,
+          "fill": 0.0334,
+          "sizes": {
+            "1": 264,
+            "2": 15,
+            "3": 2
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_64",
+      "repetition": 3,
+      "server_batches": 18.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.120219,
+        "throughput_per_second": 45.278,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.08032,
+          "p50": 0.08326,
+          "p95": 0.11745,
+          "p99": 0.119612,
+          "max": 0.120219
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.009026,
+          "p50": 0.009255,
+          "p95": 0.015532,
+          "p99": 0.01646,
+          "max": 0.016824
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.071284,
+          "p50": 0.072792,
+          "p95": 0.104975,
+          "p99": 0.108412,
+          "max": 0.110527
+        },
+        "max_start_delay_seconds": 0.016816,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 32,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_64",
+      "repetition": 3,
+      "server_batches": 120.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.669272,
+        "throughput_per_second": 56.195,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.05156,
+          "p50": 0.017484,
+          "p95": 0.193917,
+          "p99": 0.226547,
+          "max": 0.235676
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.000921,
+          "p50": 0.000846,
+          "p95": 0.001787,
+          "p99": 0.002188,
+          "max": 0.002448
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.050623,
+          "p50": 0.016782,
+          "p95": 0.193397,
+          "p99": 0.225739,
+          "max": 0.235233
+        },
+        "max_start_delay_seconds": 0.002403,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 16,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_8",
+      "repetition": 3,
+      "server_batches": 140.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.669357,
+        "throughput_per_second": 56.193,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.022394,
+          "p50": 0.013703,
+          "p95": 0.082427,
+          "p99": 0.107162,
+          "max": 0.108194
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.001196,
+          "p50": 0.000912,
+          "p95": 0.001639,
+          "p99": 0.007417,
+          "max": 0.03179
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.021182,
+          "p50": 0.01304,
+          "p95": 0.07748,
+          "p99": 0.106163,
+          "max": 0.107322
+        },
+        "max_start_delay_seconds": 0.002265,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher",
+      "repetition": 3,
+      "server_batches": 16.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.112721,
+        "throughput_per_second": 45.439,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.105209,
+          "p50": 0.112638,
+          "p95": 0.114342,
+          "p99": 0.114361,
+          "max": 0.114368
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001697,
+          "p50": 0.002144,
+          "p95": 0.002462,
+          "p99": 0.002462,
+          "max": 0.002462
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.103216,
+          "p50": 0.110196,
+          "p95": 0.11319,
+          "p99": 0.113456,
+          "max": 0.113522
+        },
+        "max_start_delay_seconds": 0.002324,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_64",
+      "repetition": 4,
+      "server_batches": 228.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 4.726318,
+        "throughput_per_second": 380.846,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.018181,
+          "p50": 1.152555,
+          "p95": 1.684909,
+          "p99": 1.735084,
+          "max": 1.747046
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.856633,
+          "p50": 0.98228,
+          "p95": 1.534759,
+          "p99": 1.585209,
+          "max": 1.596988
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.161531,
+          "p50": 0.163914,
+          "p95": 0.195198,
+          "p99": 0.200879,
+          "max": 0.211184
+        },
+        "max_start_delay_seconds": 0.012707,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 64,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher_5ms",
+      "repetition": 4,
+      "server_batches": 116.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.676095,
+        "throughput_per_second": 56.052,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.048915,
+          "p50": 0.025664,
+          "p95": 0.151242,
+          "p99": 0.200899,
+          "max": 0.201449
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.007387,
+          "p50": 0.006429,
+          "p95": 0.013602,
+          "p99": 0.039282,
+          "max": 0.05259
+        },
+        "call_seconds": {
+          "count": 117,
+          "mean": 0.035928,
+          "p50": 0.017328,
+          "p95": 0.133756,
+          "p99": 0.174878,
+          "max": 0.192588
+        },
+        "max_start_delay_seconds": 0.00249,
+        "calls": 117,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 4112,
+        "batches": {
+          "mean_size": 1.282,
+          "max_size": 5,
+          "fill": 0.0401,
+          "sizes": {
+            "1": 91,
+            "2": 21,
+            "3": 4,
+            "5": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_8",
+      "repetition": 4,
+      "server_batches": 284.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.883587,
+        "throughput_per_second": 104.037,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.01154,
+          "p50": 0.010352,
+          "p95": 0.020007,
+          "p99": 0.024028,
+          "max": 0.026385
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000915,
+          "p50": 0.000897,
+          "p95": 0.001764,
+          "p99": 0.002284,
+          "max": 0.002832
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.010611,
+          "p50": 0.009377,
+          "p95": 0.01892,
+          "p99": 0.022964,
+          "max": 0.0255
+        },
+        "max_start_delay_seconds": 0.002822,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 6,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_8",
+      "repetition": 4,
+      "server_batches": 40.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.120231,
+        "throughput_per_second": 45.278,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.073267,
+          "p50": 0.077216,
+          "p95": 0.119468,
+          "p99": 0.122705,
+          "max": 0.12302
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.046748,
+          "p50": 0.047446,
+          "p95": 0.092206,
+          "p99": 0.101369,
+          "max": 0.107529
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.026505,
+          "p50": 0.026258,
+          "p95": 0.03816,
+          "p99": 0.041278,
+          "max": 0.042555
+        },
+        "max_start_delay_seconds": 0.007991,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher",
+      "repetition": 4,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.70908,
+        "throughput_per_second": 8.777,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.012532,
+          "p50": 0.013495,
+          "p95": 0.016494,
+          "p99": 0.017674,
+          "max": 0.017969
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001244,
+          "p50": 0.001139,
+          "p95": 0.002304,
+          "p99": 0.002396,
+          "max": 0.002419
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.01122,
+          "p50": 0.011739,
+          "p95": 0.015056,
+          "p99": 0.015536,
+          "max": 0.015656
+        },
+        "max_start_delay_seconds": 0.002282,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 0.0312,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher",
+      "repetition": 4,
+      "server_batches": 276.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.889908,
+        "throughput_per_second": 103.81,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010629,
+          "p50": 0.010004,
+          "p95": 0.017538,
+          "p99": 0.020661,
+          "max": 0.024866
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000949,
+          "p50": 0.000917,
+          "p95": 0.00185,
+          "p99": 0.002289,
+          "max": 0.002744
+        },
+        "call_seconds": {
+          "count": 278,
+          "mean": 0.009429,
+          "p50": 0.008421,
+          "p95": 0.01559,
+          "p99": 0.019316,
+          "max": 0.02399
+        },
+        "max_start_delay_seconds": 0.002503,
+        "calls": 278,
+        "failed_calls": 0,
+        "max_concurrent_calls": 4,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.079,
+          "max_size": 3,
+          "fill": 0.0337,
+          "sizes": {
+            "1": 259,
+            "2": 16,
+            "3": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "batcher",
+      "repetition": 4,
+      "server_batches": 128.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.672549,
+        "throughput_per_second": 56.126,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.03341,
+          "p50": 0.018554,
+          "p95": 0.111554,
+          "p99": 0.119224,
+          "max": 0.119918
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.00119,
+          "p50": 0.000928,
+          "p95": 0.001941,
+          "p99": 0.008907,
+          "max": 0.015887
+        },
+        "call_seconds": {
+          "count": 146,
+          "mean": 0.031085,
+          "p50": 0.017079,
+          "p95": 0.10387,
+          "p99": 0.116986,
+          "max": 0.118512
+        },
+        "max_start_delay_seconds": 0.002433,
+        "calls": 146,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3440,
+        "batches": {
+          "mean_size": 1.027,
+          "max_size": 2,
+          "fill": 0.0321,
+          "sizes": {
+            "1": 142,
+            "2": 4
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_8",
+      "repetition": 4,
+      "server_batches": 139.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.671944,
+        "throughput_per_second": 56.139,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.025098,
+          "p50": 0.015309,
+          "p95": 0.094735,
+          "p99": 0.107591,
+          "max": 0.111101
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.001532,
+          "p50": 0.000915,
+          "p95": 0.002299,
+          "p99": 0.016908,
+          "max": 0.039227
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.02355,
+          "p50": 0.014232,
+          "p95": 0.091105,
+          "p99": 0.107083,
+          "max": 0.109975
+        },
+        "max_start_delay_seconds": 0.002349,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "mixed lengths",
+      "case": "direct_64",
+      "repetition": 4,
+      "server_batches": 137.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 150,
+        "succeeded": 150,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.670082,
+        "throughput_per_second": 56.178,
+        "latency_seconds": {
+          "count": 150,
+          "mean": 0.025185,
+          "p50": 0.014092,
+          "p95": 0.101907,
+          "p99": 0.145011,
+          "max": 0.146363
+        },
+        "queue_wait_seconds": {
+          "count": 150,
+          "mean": 0.00094,
+          "p50": 0.000902,
+          "p95": 0.001741,
+          "p99": 0.002194,
+          "max": 0.003056
+        },
+        "call_seconds": {
+          "count": 150,
+          "mean": 0.024228,
+          "p50": 0.013146,
+          "p95": 0.100792,
+          "p99": 0.144121,
+          "max": 0.145925
+        },
+        "max_start_delay_seconds": 0.003042,
+        "calls": 150,
+        "failed_calls": 0,
+        "max_concurrent_calls": 11,
+        "rows": 150,
+        "tokens": 3384,
+        "padded_tokens": 3384,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 150
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher_5ms",
+      "repetition": 4,
+      "server_batches": 227.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.112517,
+        "throughput_per_second": 352.077,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.031032,
+          "p50": 0.990239,
+          "p95": 2.064731,
+          "p99": 2.158901,
+          "max": 2.190736
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.439177,
+          "p50": 0.26921,
+          "p95": 1.287179,
+          "p99": 1.387179,
+          "max": 1.442664
+        },
+        "call_seconds": {
+          "count": 84,
+          "mean": 0.457274,
+          "p50": 0.458993,
+          "p95": 0.782697,
+          "p99": 0.785766,
+          "max": 0.787206
+        },
+        "max_start_delay_seconds": 0.008166,
+        "calls": 84,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 21.429,
+          "max_size": 32,
+          "fill": 0.6696,
+          "sizes": {
+            "1": 1,
+            "2": 3,
+            "3": 3,
+            "4": 7,
+            "5": 6,
+            "6": 2,
+            "7": 1,
+            "8": 3,
+            "9": 2,
+            "10": 1,
+            "11": 1,
+            "17": 2,
+            "18": 2,
+            "24": 2,
+            "27": 2,
+            "32": 46
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher_5ms",
+      "repetition": 4,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.09468,
+        "throughput_per_second": 45.83,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.102452,
+          "p50": 0.100392,
+          "p95": 0.112436,
+          "p99": 0.112457,
+          "max": 0.112462
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001918,
+          "p50": 0.002596,
+          "p95": 0.002645,
+          "p99": 0.002645,
+          "max": 0.002645
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.100226,
+          "p50": 0.099598,
+          "p95": 0.108446,
+          "p99": 0.109232,
+          "max": 0.109429
+        },
+        "max_start_delay_seconds": 0.002492,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "ready_lists",
+      "repetition": 4,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "ready_lists",
+        "settings": {
+          "max_batch_size": 32,
+          "max_batch_tokens": null,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.120037,
+        "throughput_per_second": 45.282,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.103576,
+          "p50": 0.105805,
+          "p95": 0.119771,
+          "p99": 0.119808,
+          "max": 0.120037
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001538,
+          "p50": 0.001935,
+          "p95": 0.002194,
+          "p99": 0.002194,
+          "max": 0.002194
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.101753,
+          "p50": 0.10336,
+          "p95": 0.116017,
+          "p99": 0.117142,
+          "max": 0.117424
+        },
+        "max_start_delay_seconds": 0.002156,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_64",
+      "repetition": 4,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.709107,
+        "throughput_per_second": 8.777,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.011687,
+          "p50": 0.011283,
+          "p95": 0.015875,
+          "p99": 0.017738,
+          "max": 0.018204
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001048,
+          "p50": 0.00096,
+          "p95": 0.001806,
+          "p99": 0.001843,
+          "max": 0.001853
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.010618,
+          "p50": 0.010173,
+          "p95": 0.014408,
+          "p99": 0.016452,
+          "max": 0.016963
+        },
+        "max_start_delay_seconds": 0.00178,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "direct_8",
+      "repetition": 4,
+      "server_batches": 754.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 5.854276,
+        "throughput_per_second": 307.468,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 1.499603,
+          "p50": 1.572686,
+          "p95": 2.73015,
+          "p99": 2.843144,
+          "max": 2.874627
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 1.474238,
+          "p50": 1.545774,
+          "p95": 2.707268,
+          "p99": 2.821185,
+          "max": 2.849836
+        },
+        "call_seconds": {
+          "count": 1800,
+          "mean": 0.025348,
+          "p50": 0.025291,
+          "p95": 0.032346,
+          "p99": 0.036475,
+          "max": 0.044265
+        },
+        "max_start_delay_seconds": 0.025509,
+        "calls": 1800,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 1800
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "direct_8",
+      "repetition": 4,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 8
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.708686,
+        "throughput_per_second": 8.779,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.011229,
+          "p50": 0.010866,
+          "p95": 0.014683,
+          "p99": 0.015322,
+          "max": 0.015481
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.001035,
+          "p50": 0.000935,
+          "p95": 0.002263,
+          "p99": 0.002317,
+          "max": 0.002331
+        },
+        "call_seconds": {
+          "count": 15,
+          "mean": 0.010175,
+          "p50": 0.010063,
+          "p95": 0.013306,
+          "p99": 0.014533,
+          "max": 0.01484
+        },
+        "max_start_delay_seconds": 0.002302,
+        "calls": 15,
+        "failed_calls": 0,
+        "max_concurrent_calls": 2,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 15
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "direct_64",
+      "repetition": 4,
+      "server_batches": 18.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.090084,
+        "throughput_per_second": 45.931,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.073415,
+          "p50": 0.075914,
+          "p95": 0.107486,
+          "p99": 0.111256,
+          "max": 0.111785
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.007588,
+          "p50": 0.006783,
+          "p95": 0.017657,
+          "p99": 0.019161,
+          "max": 0.019796
+        },
+        "call_seconds": {
+          "count": 96,
+          "mean": 0.065816,
+          "p50": 0.068972,
+          "p95": 0.097353,
+          "p99": 0.09991,
+          "max": 0.107937
+        },
+        "max_start_delay_seconds": 0.019787,
+        "calls": 96,
+        "failed_calls": 0,
+        "max_concurrent_calls": 32,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 96
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "overload",
+      "case": "batcher",
+      "repetition": 4,
+      "server_batches": 229.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 1800,
+        "succeeded": 1800,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 3.995363,
+        "throughput_per_second": 450.522,
+        "latency_seconds": {
+          "count": 1800,
+          "mean": 0.488948,
+          "p50": 0.407203,
+          "p95": 0.97296,
+          "p99": 1.032404,
+          "max": 1.059463
+        },
+        "queue_wait_seconds": {
+          "count": 1800,
+          "mean": 0.095144,
+          "p50": 0.045723,
+          "p95": 0.353138,
+          "p99": 0.405669,
+          "max": 0.432856
+        },
+        "call_seconds": {
+          "count": 101,
+          "mean": 0.29331,
+          "p50": 0.267447,
+          "p95": 0.621106,
+          "p99": 0.627079,
+          "max": 0.64207
+        },
+        "max_start_delay_seconds": 0.005719,
+        "calls": 101,
+        "failed_calls": 0,
+        "max_concurrent_calls": 8,
+        "rows": 1800,
+        "tokens": 14400,
+        "padded_tokens": 14400,
+        "batches": {
+          "mean_size": 17.822,
+          "max_size": 32,
+          "fill": 0.5569,
+          "sizes": {
+            "1": 14,
+            "2": 9,
+            "3": 5,
+            "4": 1,
+            "5": 1,
+            "6": 2,
+            "8": 4,
+            "9": 1,
+            "10": 2,
+            "11": 3,
+            "12": 6,
+            "15": 2,
+            "16": 1,
+            "20": 2,
+            "22": 1,
+            "25": 1,
+            "26": 2,
+            "27": 3,
+            "28": 2,
+            "30": 1,
+            "31": 2,
+            "32": 36
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "batcher_5ms",
+      "repetition": 4,
+      "server_batches": 227.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.895261,
+        "throughput_per_second": 103.618,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.01749,
+          "p50": 0.016957,
+          "p95": 0.024219,
+          "p99": 0.029838,
+          "max": 0.031959
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.00563,
+          "p50": 0.006199,
+          "p95": 0.007202,
+          "p99": 0.007824,
+          "max": 0.008121
+        },
+        "call_seconds": {
+          "count": 203,
+          "mean": 0.010834,
+          "p50": 0.010294,
+          "p95": 0.016997,
+          "p99": 0.023068,
+          "max": 0.025979
+        },
+        "max_start_delay_seconds": 0.00226,
+        "calls": 203,
+        "failed_calls": 0,
+        "max_concurrent_calls": 3,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.478,
+          "max_size": 4,
+          "fill": 0.0462,
+          "sizes": {
+            "1": 128,
+            "2": 56,
+            "3": 16,
+            "4": 3
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "sparse",
+      "case": "batcher_5ms",
+      "repetition": 4,
+      "server_batches": 15.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0.005,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 15,
+        "succeeded": 15,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 1.714535,
+        "throughput_per_second": 8.749,
+        "latency_seconds": {
+          "count": 15,
+          "mean": 0.01704,
+          "p50": 0.016677,
+          "p95": 0.021784,
+          "p99": 0.022485,
+          "max": 0.022661
+        },
+        "queue_wait_seconds": {
+          "count": 15,
+          "mean": 0.006425,
+          "p50": 0.006391,
+          "p95": 0.007339,
+          "p99": 0.007423,
+          "max": 0.007444
+        },
+        "call_seconds": {
+          "count": 14,
+          "mean": 0.010293,
+          "p50": 0.009972,
+          "p95": 0.014438,
+          "p99": 0.015003,
+          "max": 0.015144
+        },
+        "max_start_delay_seconds": 0.001891,
+        "calls": 14,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 15,
+        "tokens": 120,
+        "padded_tokens": 120,
+        "batches": {
+          "mean_size": 1.071,
+          "max_size": 2,
+          "fill": 0.0335,
+          "sizes": {
+            "1": 13,
+            "2": 1
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "steady",
+      "case": "direct_64",
+      "repetition": 4,
+      "server_batches": 287.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "single",
+        "settings": {
+          "max_batch_size": 1,
+          "concurrency": 64
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 300,
+        "succeeded": 300,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.884258,
+        "throughput_per_second": 104.013,
+        "latency_seconds": {
+          "count": 300,
+          "mean": 0.010005,
+          "p50": 0.008902,
+          "p95": 0.018353,
+          "p99": 0.02173,
+          "max": 0.026846
+        },
+        "queue_wait_seconds": {
+          "count": 300,
+          "mean": 0.000842,
+          "p50": 0.000785,
+          "p95": 0.001392,
+          "p99": 0.002377,
+          "max": 0.00411
+        },
+        "call_seconds": {
+          "count": 300,
+          "mean": 0.009149,
+          "p50": 0.007948,
+          "p95": 0.017526,
+          "p99": 0.021107,
+          "max": 0.026063
+        },
+        "max_start_delay_seconds": 0.004095,
+        "calls": 300,
+        "failed_calls": 0,
+        "max_concurrent_calls": 6,
+        "rows": 300,
+        "tokens": 2400,
+        "padded_tokens": 2400,
+        "batches": {
+          "mean_size": 1.0,
+          "max_size": 1,
+          "fill": 1.0,
+          "sizes": {
+            "1": 300
+          }
+        },
+        "tenants": {}
+      }
+    },
+    {
+      "traffic": "burst",
+      "case": "batcher",
+      "repetition": 4,
+      "server_batches": 14.0,
+      "report": {
+        "report_version": 1,
+        "mode": "real",
+        "policy": "dynamic",
+        "settings": {
+          "max_batch_size": 32,
+          "max_queue_time": 0,
+          "concurrency": 8,
+          "max_queue_size": -1,
+          "discard_cancelled": false,
+          "max_batch_tokens": null,
+          "group_by": null,
+          "max_concurrent_calls": null,
+          "share_duplicates": false
+        },
+        "service": null,
+        "workers": 1,
+        "requests": 96,
+        "succeeded": 96,
+        "failed": 0,
+        "rejected": 0,
+        "cancelled": 0,
+        "shared": 0,
+        "errors": {},
+        "duration_seconds": 2.110661,
+        "throughput_per_second": 45.483,
+        "latency_seconds": {
+          "count": 96,
+          "mean": 0.089123,
+          "p50": 0.080252,
+          "p95": 0.110634,
+          "p99": 0.110656,
+          "max": 0.110661
+        },
+        "queue_wait_seconds": {
+          "count": 96,
+          "mean": 0.001861,
+          "p50": 0.002294,
+          "p95": 0.002813,
+          "p99": 0.002813,
+          "max": 0.002813
+        },
+        "call_seconds": {
+          "count": 3,
+          "mean": 0.087001,
+          "p50": 0.077207,
+          "p95": 0.10485,
+          "p99": 0.107307,
+          "max": 0.107921
+        },
+        "max_start_delay_seconds": 0.002636,
+        "calls": 3,
+        "failed_calls": 0,
+        "max_concurrent_calls": 1,
+        "rows": 96,
+        "tokens": 768,
+        "padded_tokens": 768,
+        "batches": {
+          "mean_size": 32.0,
+          "max_size": 32,
+          "fill": 1.0,
+          "sizes": {
+            "32": 3
+          }
+        },
+        "tenants": {}
+      }
+    }
+  ]
+}

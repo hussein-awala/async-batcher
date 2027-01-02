@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, call
 
 import pytest
 import pytest_asyncio
-from async_batcher import GroupLimitError, QueueFullException
+from async_batcher import Capacity, GroupLimitError, QueueFullException
 from tests.core_helpers import wait_until
 
 pytest.importorskip("qdrant_client")
@@ -689,3 +689,43 @@ def test_invalid_query_options(options, error):
 def test_invalid_hybrid_options(options, error):
     with pytest.raises(error):
         Hybrid(**{"embed_sparse_many": encode_terms, "using": "terms", **options})
+
+
+@pytest.mark.asyncio
+async def test_two_managers_share_capacity_and_waiting_scopes_keep_filling(client):
+    capacity = Capacity(max_concurrent=1, units_per_minute=10_000_000)
+    started, release = asyncio.Event(), asyncio.Event()
+    encoded = []
+
+    async def gated_encode(inputs):
+        encoded.append(inputs)
+        started.set()
+        await asyncio.wait_for(release.wait(), timeout=3)
+        return await encode(inputs)
+
+    async with (
+        groups(client, gated_encode, capacity=capacity.share()) as first,
+        groups(client, gated_encode, capacity=capacity.share()) as second,
+    ):
+        running = asyncio.create_task(first.process(ROW))
+        await asyncio.wait_for(started.wait(), timeout=2)
+        waiting = [asyncio.create_task(second.process(ROW))]
+        await wait_until(lambda: capacity.waiting == 1)
+        waiting.append(asyncio.create_task(second.process(replace(ROW, tokens=(2,)))))
+        await wait_until(lambda: second.pending_items == 2)
+        assert len(encoded) == 1
+        release.set()
+        assert await asyncio.gather(running, *waiting) == [(Hit(0, 1.0),), (Hit(0, 1.0),), (Hit(1, 0.75),)]
+    assert encoded == [[(1,)], [(1,), (2,)]]
+    assert capacity.active == capacity.waiting == 0
+
+
+def test_capacity_replaces_concurrency():
+    with pytest.raises(ValueError, match="concurrency"):
+        groups(AsyncMock(), concurrency=2, capacity=Capacity().share())
+
+
+@pytest.mark.parametrize("create", [groups, text_groups])
+def test_a_whole_capacity_is_rejected_at_construction(create):
+    with pytest.raises(TypeError, match="CapacityShare"):
+        create(AsyncMock(), encode, capacity=Capacity())

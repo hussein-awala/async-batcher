@@ -5,10 +5,14 @@ from __future__ import annotations
 import math
 from contextvars import Context
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from openai import AsyncOpenAI, OpenAI
 
 from async_batcher.batcher import AsyncBatcher
+
+if TYPE_CHECKING:
+    from async_batcher.capacity import CapacityShare
 
 
 def _validated_vector(values: object, dimensions: int) -> tuple[float, ...]:
@@ -105,13 +109,14 @@ class OpenAIEmbeddings:
         return [vectors[index] for index in range(count)]
 
     def batcher(
-        self, *, scope: str, max_queue_time: float = 0.005
+        self, *, scope: str, max_queue_time: float = 0.005, capacity: CapacityShare | None = None
     ) -> AsyncBatcher[EmbeddingInput, tuple[float, ...]]:
         """Create a bounded batcher for one application-authorized scope.
 
         Each instance allows two concurrent requests and queues up to twice
         max_rows. Cancellation can skip a waiting input before dispatch, but
-        an in-flight call can still complete and incur charges.
+        an in-flight call can still complete and incur charges. Pass a
+        capacity share to apply request and token limits across batchers.
         """
         if type(scope) is not str or not scope.strip():
             raise ValueError("An explicit embedding scope is required")
@@ -132,6 +137,7 @@ class OpenAIEmbeddings:
             max_queue_time=max_queue_time,
             max_queue_size=2 * self.max_rows,
             concurrency=2,
+            capacity=capacity,
             processor_context=Context(),
             log_exceptions=False,
             discard_cancelled=True,

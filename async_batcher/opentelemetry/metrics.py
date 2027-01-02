@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from typing import Self
 
     from async_batcher.batcher import AsyncBatcher
+    from async_batcher.capacity import CapacityShare
     from async_batcher.observability import BatchEvent
     from opentelemetry.metrics import MeterProvider
 
@@ -91,6 +92,7 @@ class BatcherMetrics:
         self._attributes = {NAME: name}
         self._tracked: list[_Tracked] = []
         self._timer: asyncio.TimerHandle | None = None
+        self._uses_capacity = False
 
         meter = get_meter("async_batcher", meter_provider=meter_provider)
         self._batches = meter.create_counter(
@@ -155,6 +157,13 @@ class BatcherMetrics:
             "async_batcher.batch.cost_limit", unit="1", description="Configured max_batch_cost"
         )
 
+        self._capacity_active = meter.create_gauge(
+            "async_batcher.capacity.active", unit="{call}", description="Calls holding a shared capacity slot"
+        )
+        self._capacity_waiting = meter.create_gauge(
+            "async_batcher.capacity.waiting", unit="{call}", description="Calls waiting for shared capacity"
+        )
+
     def on_batch(self, event: BatchEvent) -> None:
         """Record one completed batch. Pass this method as a batcher's on_batch."""
         self._batches.add(1, {**self._attributes, DISPATCH_REASON: event.dispatch_reason or "unknown"})
@@ -191,6 +200,7 @@ class BatcherMetrics:
         totals = dict.fromkeys(("accepted", "rejected", *OUTCOMES), 0)
         gauges = dict.fromkeys(self._gauges, 0)
         oldest = 0.0
+        shares: set[CapacityShare] = set()
         size_limits = []
         cost_limits = []
         for tracked, batcher, stats in reads:
@@ -203,6 +213,8 @@ class BatcherMetrics:
                 size_limits.append(batcher.max_batch_size)
             if batcher.max_batch_cost is not None:
                 cost_limits.append(float(batcher.max_batch_cost))
+            if batcher._capacity is not None:
+                shares.add(batcher._capacity)
             tracked.exported = stats
             # A stopped batcher can restart, which takes the reference back.
             tracked.strong = None if stats.state == "stopped" else batcher
@@ -222,6 +234,11 @@ class BatcherMetrics:
             self._size_limit.set(max(size_limits), self._attributes)
         if cost_limits:
             self._cost_limit.set(max(cost_limits), self._attributes)
+        # Once used, keep reporting zero after the last batcher is released.
+        self._uses_capacity = self._uses_capacity or bool(shares)
+        if self._uses_capacity:
+            self._capacity_active.set(sum(share.active for share in shares), self._attributes)
+            self._capacity_waiting.set(sum(share.waiting for share in shares), self._attributes)
 
     def _schedule(self) -> None:
         self._timer = asyncio.get_running_loop().call_later(self.interval, self._tick)

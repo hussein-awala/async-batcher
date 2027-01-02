@@ -6,7 +6,7 @@ from contextvars import ContextVar
 from unittest.mock import AsyncMock
 
 import pytest
-from async_batcher import AsyncBatcher, QueueFullException
+from async_batcher import AsyncBatcher, Capacity, QueueFullException
 
 from tests.core_helpers import wait_until
 
@@ -447,3 +447,34 @@ async def test_closed_session_cannot_restart_even_for_a_list_in_progress():
             with pytest.raises(RuntimeError, match="closed"):
                 await call
         assert all(stats.pending_items == 0 for stats in session.stats().values())
+
+
+@pytest.mark.asyncio
+async def test_queries_pass_a_document_import_that_shares_the_provider():
+    capacity = Capacity(max_concurrent=1, units_per_minute=10**9)
+    order = []
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def respond(request):
+        role, _, _ = parse(request)
+        order.append(role)
+        assert capacity.active == 1
+        started.set()
+        await asyncio.wait_for(release.wait(), timeout=3)
+        return echo(request)
+
+    async with (
+        client_for(respond) as client,
+        cohere(client, max_rows=1).session(
+            query_capacity=capacity.share(), document_capacity=capacity.share(priority=1)
+        ) as session,
+    ):
+        documents = asyncio.create_task(session.embed_documents(["a", "bb", "ccc"]))
+        await asyncio.wait_for(started.wait(), timeout=2)
+        query = asyncio.create_task(session.embed_query("dddd"))
+        await wait_until(lambda: capacity.waiting == 2)
+        release.set()
+        assert await query == encode("query", "dddd")
+        assert await documents == [encode("document", text) for text in ("a", "bb", "ccc")]
+    assert order == ["document", "query", "document", "document"]
+    assert capacity.active == capacity.waiting == 0

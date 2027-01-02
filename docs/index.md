@@ -31,7 +31,7 @@ The Cohere to Pinecone, durable handoff and variable-length inference recipes al
 | --- | --- | --- |
 | Embed text for search | [OpenAI](openai-embeddings.md), [Cohere or Gemini](query-embeddings.md), [Voyage](voyage-embeddings.md) | Inputs from separate callers share one provider request |
 | Search vectors with filters | [Qdrant](qdrant-retrieval.md) | Concurrent queries, each with its own filters and limit |
-| Index documents | [Cohere to Pinecone](cohere-pinecone.md), [durable handoff](durable-embeddings.md) | Embeddings and vector writes |
+| Index documents | [Cohere to Pinecone](cohere-pinecone.md), [durable handoff](durable-embeddings.md), [changing documents](rag-index.md) | Embeddings and vector writes |
 | Rerank results | [Reranking](reranking.md) | Query and document pairs on a local scorer. Cohere gets one request per query |
 | Answer questions from your documents | [Local RAG](ai-retrieval.md) | Retrieval only. Each answer is generated separately |
 | Run Claude tool calls | [Claude tool calls](claude-tool-calls.md) | The database or API lookups behind the tools |

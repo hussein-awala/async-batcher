@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import math
 import re
 from contextvars import Context
@@ -13,7 +12,7 @@ from uuid import UUID
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
-from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher import AsyncBatcher, Capacity, CapacityShare, GroupedBatcher
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -250,7 +249,8 @@ def retrieval_groups(
     max_queue_size: int = 64,
     max_groups: int = 8,
     max_pending_items: int = 256,
-    concurrency: int = 2,
+    concurrency: int | None = None,
+    capacity: CapacityShare | None = None,
     using: str | None = None,
     scope_field: str = "scope",
     catalog_field: str = "catalog",
@@ -267,8 +267,10 @@ def retrieval_groups(
     its own filter and limit, including callers sharing the same vector.
 
     Each scope runs one batch at a time. Concurrency bounds the number of
-    batches encoding or searching across all scopes in this manager. Keep
-    both borrowed clients alive until the manager has drained, even if an
+    batches encoding or searching across all scopes in this manager, and is
+    2 by default. Pass a capacity share instead to apply limits that other
+    managers and batchers also use; its units are input tokens. Keep both
+    borrowed clients alive until the manager has drained, even if an
     individual caller has stopped waiting.
 
     using selects a named dense vector. scope_field and catalog_field name the
@@ -303,6 +305,7 @@ def retrieval_groups(
         max_groups=max_groups,
         max_pending_items=max_pending_items,
         concurrency=concurrency,
+        capacity=capacity,
         plan=_plan(using, scope_field, catalog_field, score_threshold, payload_fields, hybrid),
     )
 
@@ -320,7 +323,8 @@ def text_retrieval_groups(
     max_queue_size: int = 64,
     max_groups: int = 8,
     max_pending_items: int = 256,
-    concurrency: int = 2,
+    concurrency: int | None = None,
+    capacity: CapacityShare | None = None,
     using: str | None = None,
     scope_field: str = "scope",
     catalog_field: str = "catalog",
@@ -336,6 +340,7 @@ def text_retrieval_groups(
     Allow for tokenizer limits, provider prefixes and wire overhead separately.
     The authorization, concurrency and ownership rules match retrieval_groups,
     as do using, the field names, score_threshold, payload_fields and hybrid.
+    The units of a capacity share are UTF-8 bytes here.
     """
     _positive("max_batch_bytes", max_batch_bytes)
     _positive("max_input_bytes", max_input_bytes)
@@ -370,6 +375,7 @@ def text_retrieval_groups(
         max_groups=max_groups,
         max_pending_items=max_pending_items,
         concurrency=concurrency,
+        capacity=capacity,
         plan=_plan(using, scope_field, catalog_field, score_threshold, payload_fields, hybrid),
     )
 
@@ -413,7 +419,8 @@ def _retrieval_groups(
     max_queue_size: int,
     max_groups: int,
     max_pending_items: int,
-    concurrency: int,
+    concurrency: int | None,
+    capacity: CapacityShare | None,
     plan: _Plan[_Input],
 ) -> GroupedBatcher[str, _Row, tuple[Hit, ...]]:
     if isinstance(client, QdrantClient):
@@ -427,12 +434,20 @@ def _retrieval_groups(
         ("max_batch_size", max_batch_size),
         ("max_queue_size", max_queue_size),
         ("max_pending_items", max_pending_items),
-        ("concurrency", concurrency),
     ):
         _positive(name, value)
     if type(max_queue_time) not in (int, float) or not 0 <= max_queue_time < math.inf:
         raise ValueError("max_queue_time must be finite and nonnegative")
-    slots = asyncio.Semaphore(concurrency)
+    if capacity is None:
+        concurrency = 2 if concurrency is None else concurrency
+        _positive("concurrency", concurrency)
+        # A waiting batch keeps filling, unlike one that waits inside its processor.
+        capacity = Capacity(max_concurrent=concurrency).share()
+    elif concurrency is not None:
+        raise ValueError("Limit the capacity share instead of combining it with concurrency")
+    elif not isinstance(capacity, CapacityShare):
+        # Groups are created later, so their own check would only fail the first search.
+        raise TypeError("capacity must be a CapacityShare from Capacity.share() or None")
 
     def group_key(row: _Row) -> str:
         # Reject malformed inputs before allocating a group or dispatching their neighbors.
@@ -452,24 +467,23 @@ def _retrieval_groups(
             # Only the encoder inputs are interchangeable. Keep a separate key snapshot.
             inputs = [input_for(row) for row in rows]
             unique = tuple(dict.fromkeys(inputs))
-            async with slots:
-                sparse: dict[_Input, models.SparseVector] = {}
-                if plan.hybrid is not None:
-                    # Run this first. It is usually local, so a failure here costs no paid dense call.
-                    terms = await plan.hybrid.embed_sparse_many(list(unique))
-                    sparse = dict(zip(unique, _validated_sparse(terms, len(unique)), strict=True))
-                vectors = _validated_vectors(await embed_many(list(unique)), len(unique), dimensions)
-                by_input = dict(zip(unique, vectors, strict=True))
-                requests = [
-                    plan.request(row, by_input[value], sparse.get(value))
-                    for row, value in zip(rows, inputs, strict=True)
-                ]
-                answers = await client.query_batch_points(
-                    collection_name=collection, requests=requests, on_error=models.BatchErrorMode.QUERY
-                )
-                if not isinstance(answers, list) or len(answers) != len(rows):
-                    raise ValueError("Expected one Qdrant response per search")
-                return [_hits(plan, row, answer) for row, answer in zip(rows, answers, strict=True)]
+            sparse: dict[_Input, models.SparseVector] = {}
+            if plan.hybrid is not None:
+                # Run this first. It is usually local, so a failure here costs no paid dense call.
+                terms = await plan.hybrid.embed_sparse_many(list(unique))
+                sparse = dict(zip(unique, _validated_sparse(terms, len(unique)), strict=True))
+            vectors = _validated_vectors(await embed_many(list(unique)), len(unique), dimensions)
+            by_input = dict(zip(unique, vectors, strict=True))
+            requests = [
+                plan.request(row, by_input[value], sparse.get(value))
+                for row, value in zip(rows, inputs, strict=True)
+            ]
+            answers = await client.query_batch_points(
+                collection_name=collection, requests=requests, on_error=models.BatchErrorMode.QUERY
+            )
+            if not isinstance(answers, list) or len(answers) != len(rows):
+                raise ValueError("Expected one Qdrant response per search")
+            return [_hits(plan, row, answer) for row, answer in zip(rows, answers, strict=True)]
 
         return AsyncBatcher.from_callable(
             retrieve,
@@ -479,6 +493,7 @@ def _retrieval_groups(
             max_queue_time=max_queue_time,
             max_queue_size=max_queue_size,
             concurrency=1,
+            capacity=capacity,
             processor_context=Context(),
             log_exceptions=False,
         )

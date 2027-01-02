@@ -164,7 +164,8 @@ producer and batch builder, replacing only the broker enqueue/delivery boundary.
 For Qdrant, use `docker-compose/qdrant.yml` and `tests/integration/qdrant` with the `qdrant` extra.
 The collections use strict mode, so the server refuses unindexed filters and searches without a
 tenant condition. Tests run over HTTP and gRPC and cover named vectors, nested tenant fields,
-score thresholds and hybrid search.
+score thresholds and hybrid search. The same suite kills and resumes the
+[RAG index recipe](docs/rag-index.md) at each step.
 
 The readiness helper accepts `aws`, `sqlalchemy`, `scylladb`, `mongodb`, `kafka`, or `qdrant` and checks
 the service protocol before tests start. Run it after `docker compose up` for the corresponding
@@ -187,7 +188,7 @@ from the checkout that contains them. CI uses the OpenAI SDK with an in-memory t
 and Qdrant in local mode. No provider keys or model downloads belong in this suite.
 
 ```bash
-uv sync --locked --group example-test --group ai-test --extra pinecone
+uv sync --locked --group example-test --group ai-test --group metrics-test --extra pinecone
 uv run --no-sync python -m pytest tests/provider_recipes -ra
 ```
 

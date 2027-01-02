@@ -136,12 +136,13 @@ jobs:
       - uses: ./.github/actions/setup-project
         with:
           python-version: ${{ matrix.python }}
-          groups: test example-test ai-test
+          groups: test example-test ai-test metrics-test
           extras: pinecone
       - name: Require the real provider clients
         run: |
           uv run --no-sync python -c 'import httpx2; from pinecone import AsyncIndex, Vector'
           uv run --no-sync python -c 'from anthropic import AsyncAnthropic; from openai import AsyncOpenAI; from qdrant_client import AsyncQdrantClient'
+          uv run --no-sync python -c 'from opentelemetry.sdk.metrics import MeterProvider'
       - name: Validate local HTTP, embedding and vector search boundaries
         run: uv run --no-sync python -m coverage run --parallel-mode --source=async_batcher,examples/recipes -m pytest tests/provider_recipes -ra
       - name: Upload recipe coverage data

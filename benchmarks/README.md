@@ -107,6 +107,11 @@ The older application measurements remain in [BENCHMARK.md](../BENCHMARK.md#hist
 The [replay comparison](REPLAY.md) simulates ten traffic shapes with single calls, ready lists,
 dynamic batching, length groups and shared duplicates. It shows where batching loses.
 
+## Local inference
+
+The [local inference measurements](LOCAL_INFERENCE.md) put `AsyncBatcher` in front of Text Embeddings
+Inference, which batches by itself, and compare ways of calling a local reranker.
+
 ## Pending-window map overhead
 
 The [map-window experiment](results/map-windows/README.md) measures cheap async processing with
