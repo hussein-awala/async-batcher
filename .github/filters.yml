@@ -11,6 +11,7 @@ core:
   - 'tests/core/**'
   - 'tests/conftest.py'
   - 'tests/core_helpers.py'
+  - 'tests/rag_index_cases.py'
   - 'tests/__init__.py'
   # These scripts are executed by the core example lifecycle tests.
   - 'examples/dynamodb/main.py'
@@ -105,6 +106,8 @@ qdrant:
   - 'tests/adapters/qdrant/**'
   - 'tests/typing/qdrant_*.py'
   - 'tests/integration/qdrant/**'
+  - 'examples/recipes/rag_index*.py'
+  - 'tests/rag_index_cases.py'
   - 'docker-compose/qdrant.yml'
 opentelemetry:
   - *shared
