@@ -102,6 +102,7 @@ nav:
       - Resumable imports: resumable-import.md
       - Rejected-record imports: rejected-import.md
       - Durable embedding handoff: durable-embeddings.md
+      - Incremental RAG index: rag-index.md
       - Recoverable batch jobs: durable-jobs.md
       - OpenAI Batch jobs: openai-batch-jobs.md
       - Claude Message Batches jobs: claude-batch-jobs.md
