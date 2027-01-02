@@ -61,10 +61,12 @@ async def main(action):
             if await jobs.poll(key, provider):
                 for outcome in await jobs.results(key):
                     print(outcome.row_id, outcome.status)
+        elif action == "find":
+            print(await jobs.find(key, provider))
         elif action == "reconcile":
             await jobs.reconcile(key, os.environ["VERIFIED_BATCH_ID"], provider)
         elif action != "status":
-            raise ValueError("Choose submit, status, poll or reconcile")
+            raise ValueError("Choose submit, status, poll, find or reconcile")
         print(await jobs.status(key))
 
 
@@ -96,8 +98,13 @@ attempt created nothing, an authorized operator can
 A Message Batch has no metadata field and does not return its requests. The recipe therefore puts
 the journal's random attempt ID in every `custom_id`. Only the results contain those IDs, so
 **`reconcile` works once the batch has ended** and fails while it is still running.
-List the workspace's batches, compare creation time and request count, wait for the candidate to
-end, set `VERIFIED_BATCH_ID` and reconcile. A wrong candidate is rejected. Your row IDs stay local.
+[`find`](durable-jobs.md#find-a-lost-job) lists the workspace's batches created since the intent, keeps those
+with the same request count and reads the first result of each ended one. Running candidates appear in
+`possible`. Search again after they end, which can take up to 24 hours. Then set `VERIFIED_BATCH_ID` to
+the `remote_id` and reconcile. A wrong candidate is rejected. Your row IDs stay local.
+
+Each ended candidate costs two requests. In a workspace with many batches of the same size, the search
+can exceed its 180-second limit and raise. The job then stays `unknown`.
 
 ## Read the outcomes
 

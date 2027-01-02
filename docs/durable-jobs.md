@@ -22,7 +22,7 @@ uv run --no-sync python -m pytest tests/core/test_durable_jobs.py -q
 ```
 
 The demo uses a temporary SQLite file. Its in-memory service accepts one job, loses
-the create reply, then verifies an explicitly selected remote ID after the local client
+the create reply, then finds and verifies the remote job after the local client
 reopens. It uppercases text and deliberately expires one row. Only that row goes
 into the second job. No network, credentials or model calls are involved.
 
@@ -99,7 +99,7 @@ requires investigation. Never infer a safe rollback from an HTTP status alone.
 
 | Latest state | Evidence on disk | Next action |
 | --- | --- | --- |
-| `unknown` | Committed intent without a verified receipt. A caller could still be submitting. | Check with the submitting worker and provider. Use `reconcile` only for a uniquely matched remote job. |
+| `unknown` | Committed intent without a verified receipt. A caller could still be submitting. | Check with the submitting worker and provider. Use `find` to search, and `reconcile` only for a uniquely matched remote job. |
 | `accepted` | Verified remote job ID and immutable attempt metadata. | Call `poll` once per scheduled check. Apply a delay and deadline appropriate for the provider. |
 | `complete` | Terminal outcomes committed in one SQLite transaction. | Read `results` locally. Inspect unsuccessful rows before deciding on a new paid attempt. |
 
@@ -115,6 +115,68 @@ This can block progress even after a crash before any network call. The recipe
 has no timeout that forgets an intent or automatically resubmits it.
 Cancellation also leaves the remote side effect uncertain. A local worker thread may
 finish committing after its caller is cancelled.
+
+## Find a lost job
+
+`find` searches the provider's job listing for an `unknown` submission. It only reads. It never
+attaches, submits or releases anything, so a person or your own code still decides what to do.
+
+```python
+async def recover(jobs, job_id, provider):
+    lookup = await jobs.find(job_id, provider)
+    if lookup.remote_id is None:
+        return lookup  # Look again later or ask a person. Do not submit again.
+    await jobs.reconcile(job_id, lookup.remote_id, provider)
+```
+
+`remote_id` is set only when exactly one job carries this attempt ID and fingerprint and the search
+reached the end of the listing. `reconcile` then verifies that job again before saving its ID.
+
+| `Lookup` | Meaning | Next action |
+| --- | --- | --- |
+| One of `matches`, `complete` | The job was found | Reconcile it. |
+| Several `matches` | The same attempt was created more than once, for example by a retrying proxy | A person chooses which job to keep and cancels the other. Both may be billed. |
+| Only `possible` | Jobs look alike but cannot be identified yet | Look again once they end. Otherwise ask a person. |
+| Nothing | **Not proof that no job exists.** The listing may lag, or the worker may still be submitting | Look again later, then ask a person. |
+| `complete` is false | The search stopped after 10,000 jobs | Ask a person. |
+
+An unreadable listing raises an error instead of returning an empty `Lookup`.
+What identifies a job depends on the provider.
+
+| Provider | Identified by | Found while running | Requests |
+| --- | --- | --- | --- |
+| [OpenAI](openai-batch-jobs.md) | Attempt ID and fingerprint in the batch metadata | Yes | One per 100 batches in the project |
+| [Gemini](gemini-batch-jobs.md) | Attempt ID and fingerprint in the display name | Yes | One per 100 batches in the project |
+| [Claude](claude-batch-jobs.md) | Attempt ID in each request ID, visible only in the results | **No, only after the batch ends** | One per 1,000 recent batches, plus two for each ended batch of the same size |
+
+The journal saves the time of each intent. Claude lists the newest batches first, so its search stops
+at batches created 15 minutes before the intent. That allowance covers clocks that disagree. OpenAI and
+Gemini document no order, so those searches read the whole listing. Attempts saved by an older version
+of this recipe have no time and can still be searched.
+
+### What the crash experiment shows
+
+These results come from **simulated providers on localhost**, not hosted APIs. A real worker process
+is killed after the simulated provider accepts the job and before the ID is saved.
+
+| Situation | OpenAI | Gemini | Claude |
+| --- | --- | --- | --- |
+| Killed after acceptance, job running | Found 10 of 10 | Found 10 of 10 | 0 of 10, listed as `possible` |
+| Killed after acceptance, job ended | Found 10 of 10 | Found 10 of 10 | Found 10 of 10 |
+| Killed before the create | Nothing, 10 of 10 | Nothing, 10 of 10 | Nothing, 10 of 10 |
+| Two lost jobs with identical rows | Told apart | Told apart | Told apart once ended |
+| Same attempt created twice | Two matches | Two matches | Two matches |
+| 2,500 newer jobs in the account | Found, 26 requests | Found, 26 requests | Found, 5 requests |
+| 100 newer jobs of the same size | Found, 2 requests | Found, 2 requests | Found, 203 requests |
+| Listing does not show the job yet | Nothing, then found | Nothing, then found | Nothing, then found |
+
+"Killed before the create" and "listing does not show the job yet" give the same answer. That is why
+an empty search never releases a job. How long a hosted listing can lag has not been measured.
+Repeat the experiment offline with the packages from the [OpenAI exercise](openai-batch-jobs.md#run-the-offline-exercise).
+
+```bash
+uv run --no-sync python -m tests.provider_recipes.lost_batch_jobs --trials 10
+```
 
 ## Confirm a refused creation
 
@@ -205,8 +267,8 @@ successful row. Track delivery acknowledgements separately if needed.
 
 ## Bring a provider
 
-See the [OpenAI Batch](openai-batch-jobs.md) and [Claude Message Batches](claude-batch-jobs.md) transports
-for concrete integrations.
+See the [OpenAI Batch](openai-batch-jobs.md), [Claude Message Batches](claude-batch-jobs.md) and
+[Gemini Batch](gemini-batch-jobs.md) transports for concrete integrations.
 The application owns the client, credentials, deadlines and retry settings.
 Keep the client open through outstanding operations. A provider implements four methods.
 
@@ -216,6 +278,10 @@ Keep the client open through outstanding operations. A provider implements four 
 | `await submit(attempt)` | Create once with automatic create retries disabled. Store the attempt ID and fingerprint as provider metadata. Return a verified `Receipt`. |
 | `await inspect(remote_id, attempt)` | Verify the provider account, receipt metadata and real remote input. Do not create a job here. |
 | `await poll(receipt, attempt)` | Return `None` while pending or a tuple of `Outcome` objects when terminal. Validate provider-specific shape and ownership. Raise on transport errors. |
+
+Add `await find(attempt, since)` to support [lookups](#find-a-lost-job). Return a `Lookup`. Put a job in
+`matches` only if it carries both the attempt ID and the fingerprint. `since` is a Unix time or `None`.
+Raise if the listing cannot be read.
 
 Raise `SubmissionRejected("upload", status_code)` only from `submit` when the
 transport knows it never sent a job creation request. Use an HTTP error code
