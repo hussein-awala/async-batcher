@@ -18,6 +18,7 @@ smallest set of implementation files and public contracts relevant to the reques
 | Child creation/eviction, compatible keys, aggregate admission | `async_batcher/grouped.py` | `docs/grouped-batching.md`; grouped batcher/streams/pending-cap tests |
 | Deduplicating concurrent requests without caching completed results | `async_batcher/coalescing.py` | `docs/coalescing.md`; `test_coalescing.py` |
 | Payload-free events, immutable statistics, lifecycle/pressure gauges | `async_batcher/observability.py` and producers in `batcher.py` | `docs/observability.md`; observability/pressure tests |
+| Traffic replay, virtual clock, simulated service, report layout | `async_batcher/replay` (never imported by the core) | `docs/replay.md`; `tests/core/test_replay.py` |
 | Public imports and constructor option types | `async_batcher/__init__.py`, `async_batcher/_options.py`, `async_batcher/py.typed` | `docs/typing.md`, `tests/typing`, installed-wheel checking scripts |
 | Backend-specific request construction, response mapping, retry ownership | `async_batcher/aws`, `kafka`, `mongodb`, `pinecone`, `sqlalchemy`, `scylladb`, `ml` | Corresponding `docs/` guide, `tests/adapters/<suite>`, then service tests if applicable |
 | Application lifecycle or multi-stage workflow | `examples/recipes` | `docs/cookbook.md` and linked guide; matching core, HTTP, or provider recipe tests |

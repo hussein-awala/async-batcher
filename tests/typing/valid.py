@@ -17,6 +17,16 @@ from async_batcher import (
     GroupLimitError,
     MapOutcome,
 )
+from async_batcher.replay import (
+    Arrival,
+    Policy,
+    ReplayReport,
+    ServiceModel,
+    dynamic_batches,
+    generate_traffic,
+    replay,
+    simulate,
+)
 
 
 class AsyncDouble(AsyncBatcher[int, int]):
@@ -210,3 +220,23 @@ async def coalesced_requests() -> None:
 
 
 cancelled_reads = AsyncDouble(discard_cancelled=True)
+
+
+async def replay_call(batch: list[Arrival]) -> list[float]:
+    return [item.size for item in batch]
+
+
+replay_traffic = generate_traffic("burst", requests=8)
+assert_type(replay_traffic, list[Arrival])
+assert_type(simulate(replay_traffic, dynamic_batches(), service=ServiceModel(), workers=2), ReplayReport)
+plain_policy = Policy("plain", lambda call: AsyncBatcher.from_callable(call, max_batch_size=8))
+grouped_policy = Policy(
+    "grouped",
+    lambda call: GroupedBatcher(
+        lambda _: AsyncBatcher.from_callable(call), group_key=lambda item: item.tenant
+    ),
+)
+
+
+async def replay_requests() -> None:
+    assert_type(await replay(replay_traffic, plain_policy, replay_call), ReplayReport)
