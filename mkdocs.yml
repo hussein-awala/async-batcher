@@ -84,6 +84,8 @@ nav:
       - Kafka: kafka.md
       - Pinecone: pinecone.md
       - Keras and scikit-learn: machine-learning.md
+  - AI and retrieval:
+      - OpenAI embeddings: openai-embeddings.md
   - Recipes:
       - Cookbook and recovery choices: cookbook.md
       - FastAPI service: fastapi-recipe.md
