@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import math
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Set
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args
 
 from async_batcher.batcher import AsyncBatcher
 from async_batcher.coalescing import CoalescingBatcher
-from async_batcher.grouped import GroupedBatcher
+from async_batcher.grouped import GroupedBatcher, GroupLimitError
 from async_batcher.replay.service import ServiceModel
 from async_batcher.replay.traffic import Arrival, _check_count, _check_number
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Hashable, Iterable, Mapping
+    from collections.abc import AsyncIterator, Hashable, Iterable
 
 Call = Callable[[list[Arrival]], Awaitable[Any]]
 GroupBy = Literal["group", "tenant", "length"]
@@ -46,6 +46,18 @@ class Policy:
     settings: Mapping[str, Any] = field(default_factory=dict)
 
 
+def _check_results(results: Any, count: int) -> list[Any]:
+    """Apply AsyncBatcher's result rules, so that a faulty service fails alike everywhere."""
+    if results is None:
+        return [None] * count
+    if isinstance(results, (Mapping, Set, str, bytes, bytearray)):
+        raise TypeError("call must return an ordered result collection")
+    checked = list(results)
+    if len(checked) != count:
+        raise ValueError(f"Expected {count} results, but got {len(checked)}")
+    return checked
+
+
 class _SingleCalls:
     def __init__(self, call: Call, concurrency: int) -> None:
         self._call = call
@@ -53,9 +65,7 @@ class _SingleCalls:
 
     async def process(self, item: Arrival, /) -> Any:
         async with self._slots:
-            results = await self._call([item])
-        # Like AsyncBatcher, accept None and raise an exception returned for this item.
-        (result,) = (None,) if results is None else results
+            (result,) = _check_results(await self._call([item]), 1)
         if isinstance(result, (Exception, asyncio.CancelledError)):
             raise result
         return result
@@ -97,8 +107,7 @@ class _ReadyLists:
         if self._open.get(key) is batch:
             del self._open[key]
         async with self._slots:
-            results = await self._call(batch.items)
-        return [None] * len(batch.items) if results is None else results
+            return _check_results(await self._call(batch.items), len(batch.items))
 
     async def finish(self) -> None:
         """Wait for calls that their callers have left, including the calls' own cleanup."""
@@ -175,33 +184,54 @@ def group_key(item: Arrival, group_by: GroupBy) -> Hashable:
     return item.group, exponent - (mantissa == 0.5)
 
 
+_Child = tuple[AsyncBatcher[Arrival, Any], CoalescingBatcher["Hashable", Arrival, Any]]
+
+
 class _SharedDuplicates:
     """One coalescing wrapper per group. CoalescingBatcher cannot wrap a GroupedBatcher."""
 
     def __init__(
-        self, create: Callable[[], AsyncBatcher[Arrival, Any]], key: Callable[[Arrival], Hashable]
+        self,
+        create: Callable[[], AsyncBatcher[Arrival, Any]],
+        key: Callable[[Arrival], Hashable],
+        max_groups: int,
     ) -> None:
         self._create = create
         self._key = key
-        self._children: dict[
-            Hashable, tuple[AsyncBatcher[Arrival, Any], CoalescingBatcher[Hashable, Arrival, Any]]
-        ] = {}
+        self._max_groups = max_groups
+        # Ordered by last use, oldest first.
+        self._children: dict[Hashable, _Child] = {}
+        self._closing: set[asyncio.Task[None]] = set()
+
+    def _idle_key(self) -> Hashable:
+        for key, (_, sharing) in self._children.items():
+            if not sharing.in_flight_keys and not sharing.waiting_callers:
+                return key
+        raise GroupLimitError("All batch groups are busy; wait or increase max_groups")
 
     async def process(self, item: Arrival, /) -> Any:
         key = self._key(item)
-        if key not in self._children:
+        child = self._children.pop(key, None)
+        if child is None:
+            if len(self._children) >= self._max_groups:
+                # Like GroupedBatcher, reuse the slot of a group without work.
+                closing = asyncio.create_task(self._close(self._children.pop(self._idle_key())))
+                self._closing.add(closing)
+                closing.add_done_callback(self._closing.discard)
             batcher = self._create()
             limit = 1_000_000  # Traffic is already in memory, so its length is the real bound.
-            self._children[key] = (
-                batcher,
-                CoalescingBatcher(batcher, key=_duplicate_key, max_keys=limit, max_waiters=limit),
-            )
-        return await self._children[key][1].process(item)
+            child = batcher, CoalescingBatcher(batcher, key=_duplicate_key, max_keys=limit, max_waiters=limit)
+        self._children[key] = child
+        return await child[1].process(item)
+
+    @staticmethod
+    async def _close(child: _Child) -> None:
+        batcher, sharing = child
+        await sharing.aclose()
+        await batcher.stop()
 
     async def stop(self) -> None:
-        for batcher, sharing in self._children.values():
-            await sharing.aclose()
-            await batcher.stop()
+        await asyncio.gather(*self._closing, *(self._close(child) for child in self._children.values()))
 
 
 def _duplicate_key(item: Arrival) -> Hashable:
@@ -285,7 +315,7 @@ def dynamic_batches(
             call = _limit_calls(call, max_concurrent_calls)
         client: AsyncBatcher[Arrival, Any] | GroupedBatcher[Hashable, Arrival, Any] | _SharedDuplicates
         if share_duplicates:
-            client = _SharedDuplicates(lambda: create(call), key)
+            client = _SharedDuplicates(lambda: create(call), key, max_groups)
         elif group_by is None:
             client = create(call)
         else:

@@ -128,6 +128,26 @@ def test_duplicates_share_only_within_tenant_and_group():
     assert report.calls == 3
 
 
+def test_sharing_respects_the_group_limit():
+    policy = dynamic_batches(group_by="group", share_duplicates=True, max_groups=1)
+    traffic = [Arrival(at=at, group=name, key="k") for at, name in ((0, "a"), (0, "b"), (1, "b"), (2, "a"))]
+    report = simulate(traffic, policy)
+    # "b" is refused while "a" is busy. Later each group takes over the idle slot.
+    assert (report.succeeded, report.errors) == (3, {"GroupLimitError": 1})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "results, error", [([1], "ValueError"), ([1] * 3, "ValueError"), ("ab", "TypeError")]
+)
+@pytest.mark.parametrize("policy", [ready_lists(), dynamic_batches()])
+async def test_faulty_results_fail_the_whole_call(policy, results, error):
+    async def call(batch):
+        return results
+
+    assert (await replay([Arrival(at=0)] * 2, policy, call)).errors == {error: 2}
+
+
 def test_finished_results_are_not_reused():
     traffic = [Arrival(at=at, key="k") for at in (0, 1)]
     assert simulate(traffic, dynamic_batches(share_duplicates=True)).shared == 0
