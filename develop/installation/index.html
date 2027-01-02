@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Combine concurrent Python requests into bounded batches for database writes, messaging, and model inference.">
+        <meta name="description" content="Batch concurrent requests for embeddings, vector search, inference, databases and messaging in Python.">
       
       
         <meta name="author" content="hussein-awala">
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4">
+    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4"><code>b1d98c7f1a4e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
   
 
           </div>
@@ -341,7 +341,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../openai-embeddings/" class="md-tabs__link">
+        <a href="../ai-retrieval/" class="md-tabs__link">
           
   
   
@@ -1282,6 +1282,8 @@
       
         
       
+        
+      
     
     
     
@@ -1326,6 +1328,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-to-end local RAG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2276,7 +2306,7 @@ The repository's test and example dependency groups are contributor tools, not p
 To run them, obtain the source matching the docs, then use its locked environment:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/hussein-awala/async-batcher.git
 <span class="nb">cd</span><span class="w"> </span>async-batcher
-git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4
+git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>0d647e92bf2abb07195171f088b22d495270e8a7
 uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
 </code></pre></div>
 <p>Published documentation pins this checkout command to its exact source commit.
@@ -2290,9 +2320,13 @@ preview can use the source commit linked in its banner before the tag exists.</p
 <code>uv sync</code> replaces the selected environment; <code>uv run --no-sync</code> keeps it unchanged.
 Legacy Keras/gRPC applications have separate README instructions and environments.
 Core and adapter application code can use the PyPI package without these example files.</p>
+<p>The <a href="../ai-retrieval/">embedding and retrieval examples</a> for 0.4.0 require a source revision containing
+<code>examples/recipes/local_rag.py</code>. If you are using the development checkout, keep that checkout
+instead of switching to the older 0.3.1 tag. The optional <code>ai-test</code> and <code>ai-local</code> groups install
+clients and CPU tools for these examples only.</p>
 <h2 id="develop-or-test-the-library">Develop or test the library<a class="headerlink" href="#develop-or-test-the-library" title="Permanent link">&para;</a></h2>
 <p>Source builds, tests, typing checks, live service setup, and documentation previews
-are described in <a href="https://github.com/hussein-awala/async-batcher/blob/b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
+are described in <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
 <code>uv.lock</code>; they are separate from installing the library into an application.</p>
 
 

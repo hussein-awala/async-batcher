@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Combine concurrent Python requests into bounded batches for database writes, messaging, and model inference.">
+        <meta name="description" content="Batch concurrent requests for embeddings, vector search, inference, databases and messaging in Python.">
       
       
         <meta name="author" content="hussein-awala">
@@ -64,7 +64,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4">
+    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
   
 
   </head>
@@ -103,7 +103,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4"><code>b1d98c7f1a4e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
   
 
           </div>
@@ -339,7 +339,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="openai-embeddings/" class="md-tabs__link">
+        <a href="ai-retrieval/" class="md-tabs__link">
           
   
   
@@ -1264,6 +1264,8 @@
       
         
       
+        
+      
     
     
     
@@ -1308,6 +1310,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ai-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-to-end local RAG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2196,6 +2226,10 @@ messaging, and model inference. The core has no runtime dependencies and require
 <tr>
 <td>Use an existing database or messaging client</td>
 <td><a href="databases/">Database adapters</a>, <a href="dynamodb/">DynamoDB</a>, <a href="aws-streams/">AWS streams</a>, or <a href="kafka/">Kafka</a></td>
+</tr>
+<tr>
+<td>Batch queries and retrieve evidence for separate answers</td>
+<td><a href="ai-retrieval/">Local RAG walkthrough</a>, <a href="openai-embeddings/">OpenAI embeddings</a> and <a href="qdrant-retrieval/">Qdrant search</a></td>
 </tr>
 <tr>
 <td>Send embeddings to a vector store</td>

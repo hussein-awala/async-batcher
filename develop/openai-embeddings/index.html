@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Combine concurrent Python requests into bounded batches for database writes, messaging, and model inference.">
+        <meta name="description" content="Batch concurrent requests for embeddings, vector search, inference, databases and messaging in Python.">
       
       
         <meta name="author" content="hussein-awala">
@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://hussein.awala.fr/async-batcher/develop/openai-embeddings/">
       
       
-        <link rel="prev" href="../machine-learning/">
+        <link rel="prev" href="../ai-retrieval/">
       
       
         <link rel="next" href="../qdrant-retrieval/">
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4">
+    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4"><code>b1d98c7f1a4e</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
   
 
           </div>
@@ -341,7 +341,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="./" class="md-tabs__link">
+        <a href="../ai-retrieval/" class="md-tabs__link">
           
   
   
@@ -1188,6 +1188,8 @@
       
         
       
+        
+      
     
     
     
@@ -1235,6 +1237,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End-to-end local RAG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2202,7 +2232,7 @@
 
 
 <h1 id="batch-openai-embeddings">Batch OpenAI embeddings<a class="headerlink" href="#batch-openai-embeddings" title="Permanent link">&para;</a></h1>
-<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4/examples/recipes/openai_embeddings.py">the OpenAI embeddings recipe</a> when independent
+<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/examples/recipes/openai_embeddings.py">the OpenAI embeddings recipe</a> when independent
 requests need one vector each. A shared <code>AsyncBatcher</code> collects compatible token sequences,
 then <code>OpenAIEmbeddings.embed_many</code> makes one SDK call and restores input order using each
 response row's <code>index</code>. If your application already assembles batches, call <code>embed_many</code> directly.</p>
@@ -2288,7 +2318,7 @@ oversized submission fails before admission. A valid row that would exceed the r
 request budget starts the next batch.</p>
 <p><code>await embeddings.embed_many(inputs)</code> accepts one nonempty list of token tuples. It enforces
 the same limits, rejects an oversized batch as a whole and adds no queue or splitting. The
-caller owns scope isolation and concurrency here. For the <a href="https://github.com/hussein-awala/async-batcher/blob/b1d98c7f1a4e2d3baaa1adf671b9b73488efbcd4/examples/recipes/qdrant_retrieval.py">Qdrant recipe</a>,
+caller owns scope isolation and concurrency here. For the <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/examples/recipes/qdrant_retrieval.py">Qdrant recipe</a>,
 pass <code>embed_many=embeddings.embed_many</code>, <code>dimensions=embeddings.dimensions</code> and
 <code>max_batch_size=embeddings.max_rows</code>. Set <code>max_input_tokens=embeddings.max_input_tokens</code>
 and <code>max_batch_cost=embeddings.max_total_tokens</code> so an oversized query fails before it
