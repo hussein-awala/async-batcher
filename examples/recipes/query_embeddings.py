@@ -48,6 +48,8 @@ class AsyncEmbeddings:
     _batcher: GroupedBatcher[Role, TextInput, list[float]]
     _scope: str
     _window: int
+    # One document list at a time leaves half of the shared capacity for queries.
+    _documents: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False, compare=False)
 
     async def aembed_query(self, text: str) -> list[float]:
         return await self._batcher.process(TextInput(self._scope, "query", text))
@@ -57,8 +59,9 @@ class AsyncEmbeddings:
             raise ValueError("Provide a list of document texts")
         # Snapshot list positions before handing the input to the asynchronous feeder.
         rows = (TextInput(self._scope, "document", text) for text in tuple(texts))
-        async with aclosing(self._batcher.map(rows, max_pending=self._window)) as results:
-            return [vector async for vector in results]
+        async with self._documents:
+            async with aclosing(self._batcher.map(rows, max_pending=self._window)) as results:
+                return [vector async for vector in results]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -95,19 +98,18 @@ class TextEmbeddings:
         return size
 
     def _gemini_row(self, text: str, role: Role) -> dict:
-        row = {
-            "model": f"models/{self.model}",
-            "autoTruncate": False,
-            "outputDimensionality": self.dimensions,
-        }
+        config = {"autoTruncate": False, "outputDimensionality": self.dimensions}
         if self.model == "gemini-embedding-001":
-            row["taskType"] = "RETRIEVAL_QUERY" if role == "query" else "RETRIEVAL_DOCUMENT"
+            config["taskType"] = "RETRIEVAL_QUERY" if role == "query" else "RETRIEVAL_DOCUMENT"
         else:
             # Gemini Embedding 2 uses task instructions instead of taskType.
             prefix = "task: search result | query: " if role == "query" else "title: none | text: "
             text = prefix + text
-        row["content"] = {"parts": [{"text": text}]}
-        return row
+        return {
+            "model": f"models/{self.model}",
+            "embedContentConfig": config,
+            "content": {"parts": [{"text": text}]},
+        }
 
     async def _embed(self, texts: list[str], role: Role) -> list[list[float]]:
         if type(texts) is not list or not 1 <= len(texts) <= self.max_rows:
@@ -214,7 +216,7 @@ async def demo() -> None:
             return httpx2.Response(200, json={"embeddings": {"float": rows}})
         rows = []
         for item in payload["requests"]:
-            value = 1.0 if item["taskType"] == "RETRIEVAL_QUERY" else -1.0
+            value = 1.0 if item["embedContentConfig"]["taskType"] == "RETRIEVAL_QUERY" else -1.0
             rows.append({"values": [value] * 768})
         return httpx2.Response(200, json={"embeddings": rows})
 

@@ -59,7 +59,7 @@ keep them out of scope keys, URLs and logs.
 | --- | --- | --- |
 | `embed-v4.0` | Cohere v2 `input_type` is `search_query` or `search_document` | 256, 512, 1024, 1536 |
 | `embed-v5.0-fast`, `embed-v5.0-pro` | Same Cohere contract | 256, 512, 768, 1024, 1536, 2048 |
-| `gemini-embedding-001` | Gemini `taskType` is `RETRIEVAL_QUERY` or `RETRIEVAL_DOCUMENT` | 768, 1536, 3072 |
+| `gemini-embedding-001` | Gemini `embedContentConfig.taskType` is `RETRIEVAL_QUERY` or `RETRIEVAL_DOCUMENT` | 768, 1536, 3072 |
 | `gemini-embedding-2` | Role-specific text prefixes, without the `taskType` field | 768, 1536, 3072 |
 
 [Cohere Embed](https://docs.cohere.com/reference/embed) receives one text list and returns
@@ -128,11 +128,12 @@ when the store routes both operations through the same method.
 The default `max_rows` is 32. The recipe caps both providers at 96 rows. Set smaller limits
 where needed. `max_input_bytes` defaults to 8192 and `max_total_bytes` to 65,536. Both count
 raw UTF-8 text before any task prefix, JSON escaping or headers. Check token limits upstream.
-The recipe requests `truncate="NONE"` or `autoTruncate=false`. A provider rejection can fail
+The recipe requests `truncate="NONE"` or `embedContentConfig.autoTruncate=false`. A provider rejection can fail
 every row in the same dispatch.
 
 Each role allows one active provider call and a queue of twice `max_rows`. Each document
-map keeps at most twice `max_rows` inputs pending. The [group manager](grouped-batching.md)
+map keeps at most twice `max_rows` inputs pending, and a bridge runs one document list at a time.
+Other lists wait, which leaves room for live queries. The [group manager](grouped-batching.md)
 bounds total ownership across both roles at four times `max_rows`. A full aggregate limit
 raises `QueueFullException` even for a map waiting on its child queue. Separate bridges
 multiply these limits. Use a [shared quota policy](provider-policy.md) where necessary.

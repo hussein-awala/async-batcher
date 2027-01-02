@@ -59,17 +59,23 @@ async def test_same_text_has_independent_query_and_document_contracts(model, dim
             assert request.url.path == f"/v1beta/models/{model}:batchEmbedContents"
             first = body["requests"][0]
             if model == "gemini-embedding-001":
-                query = first["taskType"] == "RETRIEVAL_QUERY"
+                query = first["embedContentConfig"]["taskType"] == "RETRIEVAL_QUERY"
             else:
                 query = first["content"]["parts"][0]["text"].startswith("task:")
             items = []
             for text in ("same", "other"):
-                item = {"model": f"models/{model}", "outputDimensionality": dimensions, "autoTruncate": False}
+                config = {"outputDimensionality": dimensions, "autoTruncate": False}
                 if model == "gemini-embedding-001":
-                    item["taskType"] = "RETRIEVAL_QUERY" if query else "RETRIEVAL_DOCUMENT"
+                    config["taskType"] = "RETRIEVAL_QUERY" if query else "RETRIEVAL_DOCUMENT"
                 else:
                     text = f"task: search result | query: {text}" if query else f"title: none | text: {text}"
-                items.append({**item, "content": {"parts": [{"text": text}]}})
+                items.append(
+                    {
+                        "model": f"models/{model}",
+                        "embedContentConfig": config,
+                        "content": {"parts": [{"text": text}]},
+                    }
+                )
             assert body == {"requests": items}
         else:
             assert request.url.path == "/v2/embed"
@@ -272,6 +278,31 @@ async def test_cancelled_lookup_keeps_capacity_until_real_work_finishes():
         assert grouped.pending_items == 0
         assert sorted(calls) == [["four"], ["one"], ["three"], ["two"]]
         assert not client.is_closed
+
+
+@pytest.mark.asyncio
+async def test_concurrent_document_lists_leave_capacity_for_queries():
+    release = asyncio.Event()
+    started = asyncio.Event()
+
+    async def respond(request):
+        body = json.loads(request.content)
+        if body["input_type"] == "search_document":
+            started.set()
+            await asyncio.wait_for(release.wait(), timeout=5)
+        vectors = [vector(1)] * len(body["texts"])
+        return httpx2.Response(200, json={"embeddings": {"float": vectors}})
+
+    async with client_for(respond) as client, encoder(client, max_rows=2).bridge(scope="a") as bridge:
+        async with asyncio.TaskGroup() as tasks:
+            lists = [tasks.create_task(bridge.aembed_documents(["x"] * 20)) for _ in range(3)]
+            try:
+                await asyncio.wait_for(started.wait(), timeout=5)
+                await wait_until(lambda: bridge._batcher.pending_items == 4)
+                assert await asyncio.wait_for(bridge.aembed_query("live"), timeout=5) == vector(1)
+            finally:
+                release.set()
+        assert [len(task.result()) for task in lists] == [20] * 3
 
 
 @pytest.mark.asyncio
