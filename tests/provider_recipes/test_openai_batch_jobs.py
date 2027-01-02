@@ -8,7 +8,7 @@ from email.parser import BytesParser
 
 import pytest
 import pytest_asyncio
-from examples.recipes.durable_jobs import DurableJobs, JobIdentity, Row
+from examples.recipes.durable_jobs import DurableJobs, JobIdentity, NotSubmitted, Row
 
 httpx2 = pytest.importorskip("httpx2")
 openai = pytest.importorskip("openai")
@@ -38,6 +38,7 @@ class API:
         self.creates = []
         self.batch = {}
         self.lose_reply = False
+        self.reject = {}
         self.posts = []
 
     async def handle(self, request):
@@ -46,6 +47,8 @@ class API:
         if request.method == "POST":
             self.posts.append(path)
             assert request.headers["x-stainless-retry-count"] == "0"
+            if path in self.reject:
+                return httpx2.Response(self.reject[path], json={"error": {"message": "sensitive details"}})
             if path == "/v1/files":
                 header = f"Content-Type: {request.headers['content-type']}\r\n\r\n".encode()
                 message = BytesParser(policy=policy.default).parsebytes(header + await request.aread())
@@ -147,6 +150,42 @@ async def test_restart_reverse_rows_partial_expiry_and_selected_retry(setup):
         "missing",
     ]
     assert len(api.creates) == 2
+
+
+@pytest.mark.parametrize(
+    "path, code", [("/v1/files", 401), ("/v1/files", 503), ("/v1/batches", 400), ("/v1/batches", 429)]
+)
+@pytest.mark.asyncio
+async def test_definite_rejection_releases_the_job_and_names_the_status(setup, path, code):
+    api, provider, jobs = setup
+    api.reject = {path: code}
+    with pytest.raises(NotSubmitted, match=f"HTTP {code}") as caught:
+        await jobs.submit("job", IDENTITY, ROWS, provider)
+    assert caught.value.__context__ is None and "sensitive" not in str(caught.value)
+    with pytest.raises(KeyError):
+        await jobs.status("job")
+    assert not api.creates
+    api.reject = {}
+    receipt = await jobs.submit("job", IDENTITY, ROWS, provider)
+    assert (await jobs.status("job")).state == "accepted"
+    # A rejected retry keeps the completed attempt and its results.
+    api.batch.update(status="failed")
+    assert await jobs.poll("job", provider)
+    api.reject = {path: code}
+    with pytest.raises(NotSubmitted):
+        await jobs.retry("job", ["a"], provider, after=receipt.attempt_id)
+    assert (await jobs.status("job")).number == 1
+    assert len(await jobs.results("job")) == len(ROWS)
+
+
+@pytest.mark.parametrize("code", [408, 409, 500, 503])
+@pytest.mark.asyncio
+async def test_ambiguous_create_status_keeps_the_intent(setup, code):
+    api, provider, jobs = setup
+    api.reject = {"/v1/batches": code}
+    with pytest.raises(BatchJobError):
+        await jobs.submit("job", IDENTITY, ROWS, provider)
+    assert (await jobs.status("job")).state == "unknown"
 
 
 @pytest.mark.asyncio

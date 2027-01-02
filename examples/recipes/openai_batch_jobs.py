@@ -9,7 +9,7 @@ from functools import wraps
 from io import BytesIO
 from typing import TYPE_CHECKING
 
-from examples.recipes.durable_jobs import Outcome, Receipt
+from examples.recipes.durable_jobs import NotSubmitted, Outcome, Receipt
 
 if TYPE_CHECKING:
     from examples.recipes.durable_jobs import Attempt
@@ -21,6 +21,8 @@ _INPUT_BYTES = 5 * 1024**2
 _RESULT_BYTES = 16 * 1024**2
 _PENDING = {"validating", "in_progress", "finalizing", "cancelling"}
 _TERMINAL = {"completed", "failed", "expired", "cancelled"}
+# Statuses that refuse a create. Timeouts, conflicts and server errors stay ambiguous.
+_REJECTED = {400, 401, 403, 404, 413, 422, 429}
 
 
 class BatchJobError(RuntimeError):
@@ -35,6 +37,8 @@ def _operation(message: str):
             try:
                 async with asyncio.timeout(180):
                     return await function(*args, **kwargs)
+            except NotSubmitted:
+                raise
             except Exception:
                 pass
             raise BatchJobError(message) from None
@@ -42,6 +46,13 @@ def _operation(message: str):
         return run
 
     return protect
+
+
+def _not_submitted(step: str, error: Exception) -> NotSubmitted:
+    # Keep the status only. The SDK error can contain request or response data.
+    code = getattr(error, "status_code", None)
+    detail = f" (HTTP {code})" if type(code) is int else ""
+    return NotSubmitted(f"OpenAI {step} failed{detail}. No batch was created.")
 
 
 def _unique_fields(pairs):
@@ -163,15 +174,29 @@ class OpenAIBatchJobs:
 
     @_operation("OpenAI batch submission unconfirmed. Reconcile before taking action.")
     async def submit(self, attempt: Attempt) -> Receipt:
-        """Upload once and issue one create. Any lost acknowledgement requires reconciliation."""
-        data = await asyncio.to_thread(_input_file, attempt, self._project)
-        uploaded = await self._client.files.create(file=("requests.jsonl", data), purpose="batch")
-        batch = await self._client.batches.create(
-            input_file_id=uploaded.id,
-            endpoint=_ENDPOINT,
-            completion_window="24h",
-            metadata=self._metadata(attempt, uploaded.id),
-        )
+        """Upload once and issue one create. A lost create acknowledgement requires reconciliation."""
+        failure = batch = None
+        try:
+            data = await asyncio.to_thread(_input_file, attempt, self._project)
+            uploaded = await self._client.files.create(file=("requests.jsonl", data), purpose="batch")
+            metadata = self._metadata(attempt, uploaded.id)
+        except Exception as error:
+            failure = _not_submitted("input upload", error)
+        if failure is not None:
+            raise failure  # Outside the handler, so the SDK error is not attached as context.
+        try:
+            batch = await self._client.batches.create(
+                input_file_id=uploaded.id,
+                endpoint=_ENDPOINT,
+                completion_window="24h",
+                metadata=metadata,
+            )
+        except Exception as error:
+            if getattr(error, "status_code", None) not in _REJECTED:
+                raise
+            failure = _not_submitted("batch creation", error)
+        if failure is not None:
+            raise failure
         return self._verify(batch, attempt, batch.id, uploaded.id)
 
     async def _read(self, file_id: str, limit: int) -> bytes:

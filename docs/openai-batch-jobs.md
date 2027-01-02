@@ -86,6 +86,10 @@ for refusals and validate your expected answer before consuming it. The recipe p
 
 ## Recover and reconcile
 
+- **Rejected.** `NotSubmitted` means the upload failed or OpenAI refused the create request with
+  a 400, 401, 403, 404, 413, 422 or 429. No batch exists and the message includes the HTTP status
+  when there is one. The journal removes the intent, so fix the cause and submit the same job ID
+  again. A failed upload can leave an unused file.
 - **Unknown.** An intent exists without a confirmed receipt. A timeout, cancellation or process
   failure may have happened before or after the paid request. Use `status` and find the unique
   matching batch in the same project by its `attempt_id` and `fingerprint` metadata. Verify the

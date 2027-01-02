@@ -88,6 +88,10 @@ actual submitted input with the stored attempt. A fingerprint alone does not est
 authenticity. The client checks the returned ID, attempt ID and fingerprint and prevents
 a remote ID from being attached to two jobs in the same provider scope.
 
+A provider can raise `NotSubmitted` from `submit` when it is certain that no remote job exists,
+such as after a refused credential. The journal then removes that intent and the same job ID can
+be submitted again. Every other error keeps the intent.
+
 If the provider cannot verify an unambiguous match, **keep the intent unresolved**.
 This can block progress even after a crash before any network call. The recipe
 deliberately has no timeout that forgets an intent or automatically resubmits it.
@@ -154,7 +158,7 @@ Keep the client open through outstanding operations. A provider implements four 
 | Method | Contract |
 | --- | --- |
 | `validate(attempt)` | Synchronously check scope, payload and provider limits on a worker thread. Keep it pure and fast. A local rejection rolls back before the intent commits. |
-| `await submit(attempt)` | Create once with automatic create retries disabled. Store the attempt ID and fingerprint as provider metadata. Return a verified `Receipt`. |
+| `await submit(attempt)` | Create once with automatic create retries disabled. Store the attempt ID and fingerprint as provider metadata. Return a verified `Receipt`. Raise `NotSubmitted` only when no remote job can exist. |
 | `await inspect(remote_id, attempt)` | Verify the provider account, receipt metadata and real remote input. Do not create a job here. |
 | `await poll(receipt, attempt)` | Return `None` while pending or a tuple of `Outcome` objects when terminal. Validate provider-specific shape and ownership. Raise on transport errors. |
 

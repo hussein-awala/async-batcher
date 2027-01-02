@@ -59,6 +59,10 @@ class JobStatus:
     number: int
 
 
+class NotSubmitted(RuntimeError):
+    """The provider guarantees that this attempt created no remote job. Never raise it when unsure."""
+
+
 class Provider(Protocol):
     def validate(self, attempt: Attempt) -> None: ...
 
@@ -275,10 +279,21 @@ class DurableJobs:
             if updated.rowcount != 1:
                 raise RuntimeError("Conflicting terminal results")
 
+    def _discard(self, attempt):
+        with self._transaction() as db:
+            db.execute(
+                "DELETE FROM job_attempts WHERE attempt_id=? AND remote_id IS NULL", (attempt.attempt_id,)
+            )
+
     async def _send(self, attempt, provider):
         # The intent is already committed with no receipt. Even cancellation or a crash
         # leaves an unknown submission, so no recovery path needs to call create again.
-        receipt = await provider.submit(attempt)
+        # Only an explicit NotSubmitted releases the intent.
+        try:
+            receipt = await provider.submit(attempt)
+        except NotSubmitted:
+            await asyncio.to_thread(self._discard, attempt)
+            raise
         return await asyncio.to_thread(self._attach, attempt, receipt)
 
     async def submit(
