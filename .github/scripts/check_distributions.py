@@ -44,7 +44,7 @@ PUBLIC_IMPORTS = {
     "openai": dict.fromkeys(("openai", "openai.embeddings"), ("EmbeddingInput", "OpenAIEmbeddings")),
     "qdrant": dict.fromkeys(
         ("qdrant", "qdrant.retrieval"),
-        ("Search", "TextSearch", "Hit", "retrieval_groups", "text_retrieval_groups"),
+        ("Search", "TextSearch", "Hit", "Hybrid", "retrieval_groups", "text_retrieval_groups"),
     ),
     "pinecone": dict.fromkeys(
         ("pinecone", "pinecone.vectors"),

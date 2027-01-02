@@ -12,7 +12,14 @@ from tests.core_helpers import wait_until
 
 pytest.importorskip("qdrant_client")
 
-from async_batcher.qdrant import Hit, Search, TextSearch, retrieval_groups, text_retrieval_groups  # noqa: E402
+from async_batcher.qdrant import (  # noqa: E402
+    Hit,
+    Hybrid,
+    Search,
+    TextSearch,
+    retrieval_groups,
+    text_retrieval_groups,
+)
 from qdrant_client import AsyncQdrantClient, QdrantClient  # noqa: E402
 from qdrant_client.http import models  # noqa: E402
 
@@ -451,3 +458,234 @@ async def test_queue_and_aggregate_caps_while_encoder_is_busy(client):
         finally:
             release.set()
         assert await asyncio.gather(first, second, third) == [(Hit(0, 1.0),)] * 3
+
+
+async def encode_terms(inputs):
+    """Use the token counts as term weights. Tokens the corpus lacks give an empty vector."""
+    return [
+        models.SparseVector(
+            indices=[t for t in (1, 2) if t in tokens],
+            values=[float(tokens.count(t)) for t in (1, 2) if t in tokens],
+        )
+        for tokens in inputs
+    ]
+
+
+def condition(key, value):
+    return models.FieldCondition(key=key, match=models.MatchValue(value=value))
+
+
+@pytest.mark.asyncio
+async def test_default_request_and_hit_are_unchanged():
+    client = AsyncMock()
+    client.query_batch_points.return_value = [models.QueryResponse(points=[])]
+    async with groups(client) as grouped:
+        await grouped.process(ROW)
+    (request,) = client.query_batch_points.await_args.kwargs["requests"]
+    assert request.model_dump(exclude_none=True, mode="json") == {
+        "query": [1.0, 0.0],
+        "filter": {
+            "must": [
+                {"key": "scope", "match": {"value": "north"}},
+                {"key": "catalog", "match": {"value": "current"}},
+            ]
+        },
+        "limit": 1,
+        "with_payload": ["scope", "catalog"],
+        "with_vector": False,
+    }
+    assert repr(Hit(1, 0.5)) == "Hit(id=1, score=0.5)"
+    assert Hit(1, 0.5).payload is None
+
+
+@pytest_asyncio.fixture
+async def named():
+    """Nested tenant fields, one dense and one sparse named vector, and no default vector."""
+    db = AsyncQdrantClient(":memory:")
+    try:
+        await db.create_collection(
+            collection_name="manuals",
+            vectors_config={"body": models.VectorParams(size=2, distance=models.Distance.DOT)},
+            sparse_vectors_config={"terms": models.SparseVectorParams()},
+        )
+        rows = [
+            # id, tenant, dense, sparse, title
+            (1, "north", [1.0, 0.0], {2: 0.1}, "A"),
+            (2, "north", [0.6, 0.0], {1: 0.5}, "B"),
+            (3, "north", [0.1, 0.0], {1: 0.9}, None),
+            # A better match on both vectors that belongs to another tenant.
+            (4, "south", [9.0, 0.0], {1: 9.0}, "secret"),
+        ]
+        await db.upsert(
+            collection_name="manuals",
+            points=[
+                models.PointStruct(
+                    id=identifier,
+                    vector={
+                        "body": dense,
+                        "terms": models.SparseVector(indices=list(sparse), values=list(sparse.values())),
+                    },
+                    payload={
+                        "metadata": {"tenant": tenant, **({"title": title} if title else {})},
+                        "source": "current",
+                        "body": "private",
+                    },
+                )
+                for identifier, tenant, dense, sparse, title in rows
+            ],
+        )
+        yield db
+    finally:
+        await db.close()
+
+
+NAMED = {"using": "body", "scope_field": "metadata.tenant", "catalog_field": "source"}
+
+
+@pytest.mark.asyncio
+async def test_named_vector_nested_scope_threshold_and_selected_payload(named):
+    row = replace(ROW, limit=5)
+    async with groups(
+        named, score_threshold=0.5, payload_fields=["metadata.title", "source", "absent"], **NAMED
+    ) as grouped:
+        hits = await grouped.process(row)
+    # The client works in float32.
+    assert [(hit.id, hit.payload) for hit in hits] == [
+        (1, {"metadata.title": "A", "source": "current"}),
+        (2, {"metadata.title": "B", "source": "current"}),
+    ]
+    assert "metadata.title" not in repr(hits)
+    assert len({*hits, *hits}) == 2
+    async with groups(named, payload_fields=("metadata.title",), **NAMED) as grouped:
+        assert [hit.payload for hit in await grouped.process(row)] == [
+            {"metadata.title": "A"},
+            {"metadata.title": "B"},
+            {},
+        ]
+
+
+@pytest.mark.asyncio
+async def test_hybrid_fuses_both_rankings_and_filters_every_query(named, monkeypatch):
+    order = []
+
+    async def dense(inputs):
+        order.append("dense")
+        return await encode(inputs)
+
+    async def sparse(inputs):
+        order.append("sparse")
+        terms = await encode_terms(inputs)
+        inputs.clear()
+        return terms
+
+    search = AsyncMock(wraps=named.query_batch_points)
+    monkeypatch.setattr(named, "query_batch_points", search)
+    hybrid = Hybrid(embed_sparse_many=sparse, using="terms", candidates=2)
+    async with groups(named, dense, hybrid=hybrid, max_batch_size=3, **NAMED) as grouped:
+        fused, other, unknown = await asyncio.gather(
+            grouped.process(replace(ROW, limit=3)),
+            grouped.process(replace(ROW, tokens=(2,), limit=1)),
+            grouped.process(replace(ROW, tokens=(9,), limit=1)),
+        )
+    assert order == ["sparse", "dense"]
+    # Point 2 is second in both lists. Points 1 and 3 each lead one and trail the other.
+    assert {hit.id for hit in fused} == {1, 2, 3}
+    assert len(other) == len(unknown) == 1
+    must = [condition("metadata.tenant", "north"), condition("source", "current")]
+    requests = search.await_args.kwargs["requests"]
+    assert [request.limit for request in requests] == [3, 1, 1]
+    for request, candidates in zip(requests, (3, 2, 2), strict=True):
+        assert request.query == models.FusionQuery(fusion=models.Fusion.RRF)
+        assert request.score_threshold is None
+        assert request.filter.must == must
+        assert [query.using for query in request.prefetch] == ["body", "terms"]
+        for query in request.prefetch:
+            assert query.filter.must == must
+            assert query.limit == candidates
+    assert requests[2].prefetch[1].query.indices == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad",
+    [
+        None,
+        [],
+        [[1.0]],
+        [models.SparseVector(indices=[1], values=[])],
+        [models.SparseVector(indices=[1, 1], values=[1.0, 1.0])],
+        [models.SparseVector(indices=[-1], values=[1.0])],
+        [models.SparseVector(indices=[2**32], values=[1.0])],
+        [models.SparseVector(indices=[1], values=[float("nan")])],
+    ],
+)
+async def test_invalid_sparse_response_fails_before_the_dense_encoder(bad):
+    client, encoder = AsyncMock(), AsyncMock()
+    hybrid = Hybrid(embed_sparse_many=AsyncMock(return_value=bad), using="terms")
+    async with groups(client, encoder, hybrid=hybrid) as grouped:
+        with pytest.raises(ValueError):
+            await grouped.process(ROW)
+    encoder.assert_not_awaited()
+    client.query_batch_points.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"metadata": {"tenant": "south"}, "source": "current"},
+        {"metadata": {"tenant": "north"}, "source": "archive"},
+        {"metadata": {}, "source": "current"},
+        {"metadata": "north", "source": "current"},
+        {"metadata.tenant": "north", "source": "current"},
+        # The default names must not stand in for the configured ones.
+        {"scope": "north", "catalog": "current"},
+    ],
+)
+@pytest.mark.parametrize("hybrid", [None, Hybrid(embed_sparse_many=encode_terms, using="terms")])
+async def test_hit_outside_the_configured_scope_fields_is_rejected(payload, hybrid):
+    client = AsyncMock()
+    point = models.ScoredPoint(id=1, score=1.0, version=1, payload=payload)
+    client.query_batch_points.return_value = [models.QueryResponse(points=[point])]
+    async with groups(client, hybrid=hybrid, **NAMED) as grouped:
+        with pytest.raises(ValueError, match="outside the requested scope"):
+            await grouped.process(ROW)
+
+
+@pytest.mark.parametrize(
+    ("options", "error"),
+    [
+        ({"using": " "}, ValueError),
+        ({"scope_field": ""}, ValueError),
+        ({"scope_field": None}, ValueError),
+        ({"scope_field": "tenants[]"}, ValueError),
+        ({"catalog_field": "a..b"}, ValueError),
+        ({"catalog_field": "scope"}, ValueError),
+        ({"score_threshold": True}, ValueError),
+        ({"score_threshold": float("nan")}, ValueError),
+        ({"payload_fields": "title"}, TypeError),
+        ({"payload_fields": ['"quoted"']}, ValueError),
+        ({"hybrid": "terms"}, TypeError),
+        (
+            {"score_threshold": 0.5, "hybrid": Hybrid(embed_sparse_many=encode_terms, using="terms")},
+            ValueError,
+        ),
+    ],
+)
+def test_invalid_query_options(options, error):
+    with pytest.raises(error):
+        groups(AsyncMock(), **options)
+
+
+@pytest.mark.parametrize(
+    ("options", "error"),
+    [
+        ({"embed_sparse_many": None}, TypeError),
+        ({"using": ""}, ValueError),
+        ({"candidates": 0}, ValueError),
+        ({"fusion": "rrf"}, TypeError),
+    ],
+)
+def test_invalid_hybrid_options(options, error):
+    with pytest.raises(error):
+        Hybrid(**{"embed_sparse_many": encode_terms, "using": "terms", **options})

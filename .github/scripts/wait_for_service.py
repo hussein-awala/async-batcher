@@ -39,6 +39,14 @@ async def probe(service: str) -> None:
             await client.admin.command("ping")
         finally:
             await client.close()
+    elif service == "qdrant":
+        from qdrant_client import AsyncQdrantClient
+
+        client = AsyncQdrantClient(url="http://127.0.0.1:6333", timeout=5)
+        try:
+            await client.get_collections()
+        finally:
+            await client.close()
     elif service == "scylladb":
         from cassandra.cluster import Cluster
 
