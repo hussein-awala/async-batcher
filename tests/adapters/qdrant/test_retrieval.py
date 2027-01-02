@@ -723,3 +723,9 @@ async def test_two_managers_share_capacity_and_waiting_scopes_keep_filling(clien
 def test_capacity_replaces_concurrency():
     with pytest.raises(ValueError, match="concurrency"):
         groups(AsyncMock(), concurrency=2, capacity=Capacity().share())
+
+
+@pytest.mark.parametrize("create", [groups, text_groups])
+def test_a_whole_capacity_is_rejected_at_construction(create):
+    with pytest.raises(TypeError, match="CapacityShare"):
+        create(AsyncMock(), encode, capacity=Capacity())
