@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="065f887de3678e773fb0fcecbe26316a7fcf64e9">
+    <meta name="documentation-source" content="f725be8d346fa1ac0deabe9047f8b2ccba6e0aad">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/065f887de3678e773fb0fcecbe26316a7fcf64e9"><code>065f887de367</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad"><code>f725be8d346f</code></a>.
   
 
           </div>
@@ -1611,6 +1611,8 @@
       
         
       
+        
+      
     
     
     
@@ -1867,6 +1869,34 @@
     
   
     Durable embedding handoff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rag-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Incremental RAG index
   
 
     
@@ -2653,7 +2683,7 @@
 
 <h1 id="coordinate-independent-frontier-prompts">Coordinate independent frontier prompts<a class="headerlink" href="#coordinate-independent-frontier-prompts" title="Permanent link">&para;</a></h1>
 <p>Suppose three reviewers ask different questions about the same long, trusted policy.
-The <a href="https://github.com/hussein-awala/async-batcher/blob/065f887de3678e773fb0fcecbe26316a7fcf64e9/examples/recipes/frontier_prompts.py">prompt recipe</a> sends three separate generation
+The <a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/examples/recipes/frontier_prompts.py">prompt recipe</a> sends three separate generation
 requests. Each contains the policy and just one question. When explicitly enabled,
 <a href="../coalescing/">coalescing</a> lets overlapping callers share one extra provider request
 that prepares the exact policy prefix. The application never shares answers.</p>
@@ -2785,7 +2815,7 @@ waiter detaches it. A queued generation may be skipped, while an active request 
 complete and incur charges. Stop intake and join caller tasks before exiting the session.
 Cleanup waits for accepted work, including abandoned preparation.</p>
 <h2 id="measure-three-policies">Measure three policies<a class="headerlink" href="#measure-three-policies" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/065f887de3678e773fb0fcecbe26316a7fcf64e9/benchmarks/PROMPT_CACHE.md">prompt cache benchmark</a> runs these policies and a control without a
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/benchmarks/PROMPT_CACHE.md">prompt cache benchmark</a> runs these policies and a control without a
 shared prefix. It reports tokens, cost, time to first token and total time. It is simulated by default.</p>
 <p>Compare the same small workload with equally sized, distinct cold prefixes. Keep the model,
 output limit, offered load and authorization policy fixed. Randomize trial order.</p>
