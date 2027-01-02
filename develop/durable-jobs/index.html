@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="60e2c457f601826181d70c96c605c8251a1aa4cb">
+    <meta name="documentation-source" content="d2cad893489fccd465aaec5daf8e0b3323a4abd1">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/60e2c457f601826181d70c96c605c8251a1aa4cb"><code>60e2c457f601</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d2cad893489fccd465aaec5daf8e0b3323a4abd1"><code>d2cad893489f</code></a>.
   
 
           </div>
@@ -2119,6 +2119,8 @@
       
         
       
+        
+      
     
     
     
@@ -2207,6 +2209,34 @@
     
   
     Deadlines, capacity, and shutdown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replay your traffic
   
 
     
@@ -2643,7 +2673,7 @@
 
 <h1 id="recover-provider-jobs-after-a-lost-reply">Recover provider jobs after a lost reply<a class="headerlink" href="#recover-provider-jobs-after-a-lost-reply" title="Permanent link">&para;</a></h1>
 <p>A provider may accept and bill a job even when the caller never receives its ID.
-The <a href="https://github.com/hussein-awala/async-batcher/blob/60e2c457f601826181d70c96c605c8251a1aa4cb/examples/recipes/durable_jobs.py">durable jobs recipe</a> reserves a local job ID
+The <a href="https://github.com/hussein-awala/async-batcher/blob/d2cad893489fccd465aaec5daf8e0b3323a4abd1/examples/recipes/durable_jobs.py">durable jobs recipe</a> reserves a local job ID
 <strong>before</strong> making that call. A restart can check the existing job, recover its receipt
 and save out-of-order results without creating another job.</p>
 <p>This is a standard-library application recipe in the source checkout. It runs independently

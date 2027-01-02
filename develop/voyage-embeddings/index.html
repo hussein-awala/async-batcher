@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="60e2c457f601826181d70c96c605c8251a1aa4cb">
+    <meta name="documentation-source" content="d2cad893489fccd465aaec5daf8e0b3323a4abd1">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/60e2c457f601826181d70c96c605c8251a1aa4cb"><code>60e2c457f601</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d2cad893489fccd465aaec5daf8e0b3323a4abd1"><code>d2cad893489f</code></a>.
   
 
           </div>
@@ -2064,6 +2064,8 @@
       
         
       
+        
+      
     
     
     
@@ -2152,6 +2154,34 @@
     
   
     Deadlines, capacity, and shutdown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replay your traffic
   
 
     
@@ -2534,13 +2564,13 @@
 <h1 id="voyage-query-and-document-embeddings">Voyage query and document embeddings<a class="headerlink" href="#voyage-query-and-document-embeddings" title="Permanent link">&para;</a></h1>
 <p>Anthropic has no embedding model and its
 <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">embeddings guide</a> points to Voyage AI.
-This <a href="https://github.com/hussein-awala/async-batcher/blob/60e2c457f601826181d70c96c605c8251a1aa4cb/examples/recipes/voyage_embeddings.py">recipe</a> batches independently arriving texts and uses
+This <a href="https://github.com/hussein-awala/async-batcher/blob/d2cad893489fccd465aaec5daf8e0b3323a4abd1/examples/recipes/voyage_embeddings.py">recipe</a> batches independently arriving texts and uses
 a different model for each side of retrieval. Voyage documents the
 <a href="https://docs.voyageai.com/docs/embeddings">4 series</a> as mutually compatible, so you can index with
 <code>voyage-4-large</code> and embed live queries with the smaller <code>voyage-4-lite</code>.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
 <p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe. The demo
-and <a href="https://github.com/hussein-awala/async-batcher/blob/60e2c457f601826181d70c96c605c8251a1aa4cb/tests/provider_recipes/test_voyage_embeddings.py">tests</a> use synthetic vectors in memory.</p>
+and <a href="https://github.com/hussein-awala/async-batcher/blob/d2cad893489fccd465aaec5daf8e0b3323a4abd1/tests/provider_recipes/test_voyage_embeddings.py">tests</a> use synthetic vectors in memory.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.voyage_embeddings
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_voyage_embeddings.py<span class="w"> </span>-q
