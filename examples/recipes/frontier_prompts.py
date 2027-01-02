@@ -74,8 +74,11 @@ def _usage(body, openai: bool) -> Tokens | None:
 
 def _text(body: dict, openai: bool, prewarm: bool) -> str:
     """Reject incomplete, refused or malformed answers instead of returning partial text."""
+    truncated = False
     try:
         if openai:
+            if body["status"] == "incomplete" and body["incomplete_details"]["reason"] == "max_output_tokens":
+                truncated = True
             if body["status"] != "completed":
                 raise ValueError
             if prewarm:
@@ -96,6 +99,7 @@ def _text(body: dict, openai: bool, prewarm: bool) -> str:
                 if body["stop_reason"] != "max_tokens" or body["content"] != []:
                     raise ValueError
                 return ""
+            truncated = body["stop_reason"] == "max_tokens"
             if body["stop_reason"] != "end_turn":
                 raise ValueError
             blocks = [b for b in body["content"] if b["type"] not in ("thinking", "redacted_thinking")]
@@ -105,6 +109,8 @@ def _text(body: dict, openai: bool, prewarm: bool) -> str:
                 return text
     except (KeyError, TypeError, ValueError):
         pass
+    if truncated:
+        raise ValueError("No complete answer within max_output_tokens, which includes reasoning")
     raise ValueError("Expected a complete text answer or an empty prewarm response")
 
 
@@ -131,7 +137,7 @@ async def prompt_session(
     api_key: str,
     scope: str,
     observe: Callable[[Call], None],
-    max_output_tokens: int = 512,
+    max_output_tokens: int = 4096,
     timeout: float = 30,
 ):
     """Borrow a dedicated HTTP client. Use an opaque, authorized scope and an explicit-cache capable model."""
@@ -234,10 +240,9 @@ async def prompt_session(
                 state = "completed"
             except QueueFullException:
                 state = "busy"
-            except TimeoutError:
-                if not wait.expired():
-                    raise
-                state = "expired"
+            except Exception:
+                # Preparation is optional. `observe` already recorded a failed provider call.
+                state = "expired" if wait.expired() else "failed"
         if closed:
             raise RuntimeError("Prompt session closed")
         async with asyncio.timeout(timeout):

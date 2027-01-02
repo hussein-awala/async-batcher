@@ -86,7 +86,7 @@ slots, four in-flight keys and 16 waiting callers. Apply [shared quota limits](p
 across sessions and workers separately.
 
 `Answer.text` belongs to the caller. `Answer.seconds` includes preparation and queue time.
-The `preparation` field has four possible values.
+The `preparation` field has five possible values.
 
 | Value | Meaning |
 | --- | --- |
@@ -94,8 +94,16 @@ The `preparation` field has four possible values.
 | `completed` | The provider finished preparation. A cache hit remains uncertain. |
 | `busy` | Preparation capacity was full. Proceed directly. |
 | `expired` | The local wait expired. Proceed while the shared operation can still finish. |
+| `failed` | The preparation request failed or returned an invalid response. Proceed directly. |
 
-A provider error during preparation fails current waiters. The recipe never retries.
+A failed preparation never fails the question. Each current waiter sends its own regular
+request, and `observe` receives the failed preparation call. Provider errors during generation
+reach that caller. The recipe never retries.
+
+`max_output_tokens` defaults to 4,096 and includes reasoning. Claude and OpenAI reasoning models
+can spend much of it before any visible text. Hitting the limit raises `ValueError` after a
+billable call, so raise it for harder questions.
+
 A positive `prewarm_wait` is a caller wait limit in seconds. The session's `timeout`
 (default 30 seconds) separately bounds each HTTP attempt and the generation wait including
 queueing. Use an outer `asyncio.timeout` for one overall caller deadline. Cancelling a

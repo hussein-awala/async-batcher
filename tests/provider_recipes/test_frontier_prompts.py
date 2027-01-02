@@ -115,7 +115,7 @@ async def test_responses_prepares_developer_block_only_and_counts_writes_once():
         if prewarm:
             assert len(body["input"]) == 1 and "max_output_tokens" not in body
         else:
-            assert body["max_output_tokens"] == 512 and len(body["input"]) == 2
+            assert body["max_output_tokens"] == 4096 and len(body["input"]) == 2
             question = body["input"][1]["content"]
             output = [
                 {"type": "reasoning"},
@@ -222,7 +222,26 @@ async def test_full_warm_key_capacity_bypasses_and_generations_are_bounded():
 
 
 @pytest.mark.parametrize("code", [307, 400, 429, 503])
-async def test_provider_error_reaches_all_waiters_without_retry_redirect_or_prompt_log(code, caplog):
+async def test_failed_preparation_never_blocks_questions_or_logs_prompts(code, caplog):
+    calls, requests = [], []
+
+    async def handle(request):
+        requests.append(json.loads(request.content))
+        if not requests[-1]["max_tokens"]:
+            return httpx2.Response(code, json={"error": "private"})
+        return httpx2.Response(200, json=claude("ok"))
+
+    async with client(handle) as http, session(http, calls) as ask:
+        prompt = Prompt("a", "private", "private")
+        answers = await asyncio.gather(*(ask(prompt, prewarm_wait=5) for _ in range(3)))
+    assert [(a.text, a.preparation) for a in answers] == [("ok", "failed")] * 3
+    assert sorted(body["max_tokens"] for body in requests) == [0, 4096, 4096, 4096]
+    assert [c.success for c in calls if c.prewarm] == [False]
+    assert "private" not in caplog.text
+
+
+@pytest.mark.parametrize("code", [307, 400, 429, 503])
+async def test_generation_error_reaches_caller_without_retry_redirect_or_prompt_log(code, caplog):
     calls, requests = [], []
 
     async def handle(request):
@@ -233,10 +252,8 @@ async def test_provider_error_reaches_all_waiters_without_retry_redirect_or_prom
 
     async with client(handle) as http, session(http, calls) as ask:
         prompt = Prompt("a", "private", "private")
-        results = await asyncio.gather(
-            *(ask(prompt, prewarm_wait=5) for _ in range(2)), return_exceptions=True
-        )
-    assert all(isinstance(exc, RuntimeError) and str(code) in str(exc) for exc in results)
+        with pytest.raises(RuntimeError, match=str(code)):
+            await ask(prompt)
     assert len(requests) == len(calls) == 1 and not calls[0].success and calls[0].tokens is None
     assert "private" not in caplog.text and "fake-secret" not in caplog.text
 
@@ -270,6 +287,25 @@ async def test_incomplete_or_refused_generation_fails_but_known_usage_is_recorde
     assert calls[0].tokens == (Tokens(4, 100, 0, 3) if provider == "anthropic" else None)
 
 
+@pytest.mark.parametrize(
+    "provider, body",
+    [
+        ("anthropic", claude("x") | {"stop_reason": "max_tokens"}),
+        (
+            "openai",
+            {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}, "output": []},
+        ),
+    ],
+)
+async def test_truncated_answer_names_the_limit_to_raise(provider, body):
+    async def handle(request):
+        return httpx2.Response(200, json=body)
+
+    async with client(handle) as http, session(http, [], provider=provider) as ask:
+        with pytest.raises(ValueError, match="max_output_tokens"):
+            await ask(Prompt("a", "rules", "question"))
+
+
 async def test_transport_timeout_is_not_a_wait_expiry_and_missing_usage_is_unknown():
     calls = []
 
@@ -280,23 +316,23 @@ async def test_transport_timeout_is_not_a_wait_expiry_and_missing_usage_is_unkno
 
     async with client(handle) as http, session(http, calls) as ask:
         prompt = Prompt("a", "rules", "question")
-        with pytest.raises(TimeoutError):
-            await ask(prompt, prewarm_wait=5)
-        assert (await ask(prompt)).text == "ok"
+        answer = await ask(prompt, prewarm_wait=5)
+        assert (answer.text, answer.preparation) == ("ok", "failed")
     assert [(c.success, c.tokens) for c in calls] == [(False, None), (True, None)]
 
 
 @pytest.mark.parametrize("body", [b'{"status":"incomplete","status":"completed"}', b'{"value":NaN}'])
-async def test_ambiguous_prewarm_response_never_triggers_a_generation(body):
+async def test_ambiguous_prewarm_response_is_never_reported_as_completed(body):
     calls = []
 
     async def handle(request):
         return httpx2.Response(200, content=body)
 
     async with client(handle) as http, session(http, calls, provider="openai") as ask:
+        # The mock also answers the question with ambiguous JSON, so the caller sees that error.
         with pytest.raises(ValueError, match="JSON"):
             await ask(Prompt("a", "rules", "question"), prewarm_wait=5)
-    assert len(calls) == 1 and calls[0].prewarm and not calls[0].success
+    assert [(c.prewarm, c.success) for c in calls] == [(True, False), (False, False)]
 
 
 async def test_validation_precedes_dispatch():
