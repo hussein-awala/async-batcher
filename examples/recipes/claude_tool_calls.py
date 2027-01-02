@@ -49,7 +49,6 @@ def lookup_groups(
             concurrency=2,
             processor_context=Context(),
             log_exceptions=False,
-            discard_cancelled=True,
         )
 
     return GroupedBatcher(

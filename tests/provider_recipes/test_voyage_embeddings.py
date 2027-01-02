@@ -37,9 +37,13 @@ async def setup():
 async def test_roles_use_their_own_model_and_the_index_restores_order(setup):
     api, client = setup
     encoder = VoyageEmbeddings(client=client, dimensions=256)
-    async with encoder.batcher(scope="s", max_queue_time=0.05) as batcher:
+    async with (
+        encoder.batcher(scope="s", role="query", max_queue_time=0.05) as queries,
+        encoder.batcher(scope="s", role="document", max_queue_time=0.05) as documents,
+    ):
+        batchers = {"query": queries, "document": documents}
         rows = [("query", "a"), ("document", "bb"), ("query", "ccc"), ("document", "dddd")]
-        vectors = await asyncio.gather(*(batcher.process(VoyageInput("s", r, t)) for r, t in rows))
+        vectors = await asyncio.gather(*(batchers[r].process(VoyageInput("s", r, t)) for r, t in rows))
     assert [vector[0] for vector in vectors] == [1.0, 2.0, 3.0, 4.0]
     shared = {"output_dimension": 256, "truncation": False}
     assert sorted(api.requests, key=lambda body: body["input_type"]) == [
@@ -52,7 +56,7 @@ async def test_roles_use_their_own_model_and_the_index_restores_order(setup):
 async def test_byte_budget_splits_batches_and_rejects_oversized_text_alone(setup):
     api, client = setup
     encoder = VoyageEmbeddings(client=client, dimensions=256, max_input_bytes=100, max_total_bytes=300)
-    async with encoder.batcher(scope="s", max_queue_time=0.05) as batcher:
+    async with encoder.batcher(scope="s", role="document", max_queue_time=0.05) as batcher:
         results = await asyncio.gather(
             *(
                 batcher.process(VoyageInput("s", "document", text))
@@ -110,12 +114,50 @@ async def test_provider_errors_and_invalid_configuration(setup):
         with pytest.raises(ValueError):
             await encoder.embed(texts, role)
     with pytest.raises(ValueError):
-        encoder.batcher(scope="")
-    async with encoder.batcher(scope="s") as batcher:
-        for row in (VoyageInput("other", "query", "a"), VoyageInput("s", "other", "a"), "a"):
+        encoder.batcher(scope="", role="query")
+    with pytest.raises(ValueError):
+        encoder.batcher(scope="s", role="other")
+    async with encoder.batcher(scope="s", role="query") as batcher:
+        for row in (VoyageInput("other", "query", "a"), VoyageInput("s", "document", "a"), "a"):
             with pytest.raises(ValueError):
                 await batcher.process(row)
     assert len(api.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_queries_are_admitted_while_a_document_import_fills_its_queue():
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def respond(request):
+        body = json.loads(request.content)
+        if body["input_type"] == "document":
+            started.set()
+            await release.wait()
+        rows = [{"index": i, "embedding": [1.0] * 256} for i in range(len(body["input"]))]
+        return httpx2.Response(200, json={"data": rows})
+
+    async with httpx2.AsyncClient(
+        base_url="https://example.invalid", transport=httpx2.MockTransport(respond), trust_env=False
+    ) as client:
+        encoder = VoyageEmbeddings(client=client, dimensions=256, max_rows=2)
+        async with (
+            asyncio.timeout(5),
+            encoder.batcher(scope="s", role="document") as documents,
+            encoder.batcher(scope="s", role="query") as queries,
+        ):
+
+            async def load():
+                rows = (VoyageInput("s", "document", f"text {i}") for i in range(20))
+                return [vector async for vector in documents.map(rows, max_pending=20)]
+
+            loading = asyncio.create_task(load())
+            try:
+                await started.wait()
+                assert await queries.process(VoyageInput("s", "query", "urgent")) == [1.0] * 256
+                assert not loading.done()
+            finally:
+                release.set()
+            assert len(await loading) == 20
 
 
 @pytest.mark.asyncio

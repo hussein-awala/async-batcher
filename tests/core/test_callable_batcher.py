@@ -286,6 +286,55 @@ async def test_callable_does_not_attach_a_shield_to_a_pending_future_on_another_
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["thread", "future"])
+async def test_force_stop_leaves_a_late_failure_without_a_loop_report(source):
+    started = threading.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+    shared = loop.create_future()
+    waiting = asyncio.Event()
+    errors = []
+
+    def processor(items):
+        if source == "future":
+            loop.call_soon_threadsafe(waiting.set)
+            return shared
+        started.set()
+        release.wait(5)
+        raise ValueError("late failure")
+
+    previous = loop.get_exception_handler()
+    loop.set_exception_handler(lambda loop, context: errors.append(context))
+    try:
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            batcher = AsyncBatcher.from_callable(
+                processor, executor=executor, max_batch_size=1, log_exceptions=False
+            )
+            request = asyncio.create_task(batcher.process(1))
+            try:
+                async with asyncio.timeout(5):
+                    if source == "future":
+                        await waiting.wait()
+                        # The batcher observes the shared future once it starts waiting for it.
+                        await wait_until(lambda: bool(shared._callbacks))
+                    else:
+                        await wait_until(started.is_set)
+                    await batcher.stop(force=True)
+                    with pytest.raises(asyncio.CancelledError):
+                        await request
+            finally:
+                release.set()
+        if source == "future":
+            shared.set_exception(ValueError("late failure"))
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert errors == []
+    finally:
+        shared.cancel()
+        loop.set_exception_handler(previous)
+
+
+@pytest.mark.asyncio
 async def test_force_stop_detaches_from_a_future_borrowed_by_a_regular_function():
     attached = asyncio.Event()
 

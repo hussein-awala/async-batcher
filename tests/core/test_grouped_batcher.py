@@ -212,6 +212,58 @@ async def test_shutdown_timeout_then_force_joins_cleanup():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("waiter", ["stop", "eviction", "closing"])
+async def test_detached_cleanup_waiter_leaves_late_failure_without_a_loop_report(waiter):
+    stopping = asyncio.Event()
+    release = asyncio.Event()
+    errors = []
+
+    class FailingStop(AsyncBatcher):
+        failed = False
+
+        async def process_batch(self, batch):
+            return batch
+
+        async def stop(self, *args, **kwargs):
+            if not FailingStop.failed:
+                FailingStop.failed = True
+                stopping.set()
+                await release.wait()
+                raise ValueError("late cleanup failure")
+            await super().stop(*args, **kwargs)
+
+    grouped = GroupedBatcher(
+        lambda key: FailingStop(max_queue_time=0), group_key=str, max_groups=1, log_exceptions=False
+    )
+    loop = asyncio.get_running_loop()
+    previous = loop.get_exception_handler()
+    loop.set_exception_handler(lambda loop, context: errors.append(context))
+    try:
+        async with asyncio.timeout(5):
+            assert await grouped.process(1) == 1
+            detached = [asyncio.create_task(grouped.stop() if waiter == "stop" else grouped.process(2))]
+            await stopping.wait()
+            if waiter == "closing":
+                # A caller for the closing group joins the cleanup started by the eviction.
+                detached.append(asyncio.create_task(grouped.process(1)))
+                await asyncio.sleep(0)
+            for task in detached:
+                task.cancel()
+            for task in detached:
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            release.set()
+            for _ in range(5):
+                await asyncio.sleep(0)
+            assert errors == []
+            await grouped.stop()
+            assert grouped.group_count == 0
+    finally:
+        release.set()
+        loop.set_exception_handler(previous)
+
+
+@pytest.mark.asyncio
 async def test_cancelled_shutdown_waiter_preserves_drain():
     started = asyncio.Event()
     release = asyncio.Event()
