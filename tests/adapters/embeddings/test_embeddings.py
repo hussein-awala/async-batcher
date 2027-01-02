@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from async_batcher import AsyncBatcher, QueueFullException
+
 from tests.core_helpers import wait_until
 
 httpx2 = pytest.importorskip("httpx2")
