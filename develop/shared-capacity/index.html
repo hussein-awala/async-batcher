@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="45f11bf9c6a16660d7499687cfa65b16e6ef0580">
+    <meta name="documentation-source" content="f5395e11dfc988dcf5edca495db71dee77b3b130">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/45f11bf9c6a16660d7499687cfa65b16e6ef0580"><code>45f11bf9c6a1</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f5395e11dfc988dcf5edca495db71dee77b3b130"><code>f5395e11dfc9</code></a>.
   
 
           </div>
@@ -2734,6 +2734,9 @@ holds those limits once, and each workload gets a share of it.</p>
 
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
+<p>The <a href="../openai-embeddings/">OpenAI embedding</a> and <a href="../qdrant-retrieval/">Qdrant retrieval</a> adapters accept
+the same <code>capacity</code> argument. <a href="../query-embeddings/">Embedding sessions</a> for Voyage, Cohere and Gemini take
+<code>query_capacity</code> and <code>document_capacity</code>.</p>
 <p>Use it when several batchers, groups or tenants in one process use the same limited backend. One
 batcher with a concurrency limit does not need it.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>

@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="45f11bf9c6a16660d7499687cfa65b16e6ef0580">
+    <meta name="documentation-source" content="f5395e11dfc988dcf5edca495db71dee77b3b130">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/45f11bf9c6a16660d7499687cfa65b16e6ef0580"><code>45f11bf9c6a1</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f5395e11dfc988dcf5edca495db71dee77b3b130"><code>f5395e11dfc9</code></a>.
   
 
           </div>
@@ -2674,7 +2674,7 @@
 
 
 <h1 id="batch-openai-embeddings">Batch OpenAI embeddings<a class="headerlink" href="#batch-openai-embeddings" title="Permanent link">&para;</a></h1>
-<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
+<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/f5395e11dfc988dcf5edca495db71dee77b3b130/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
 need one vector each.
 A shared <code>AsyncBatcher</code> collects compatible token sequences,
 then <code>OpenAIEmbeddings.embed_many</code> makes one SDK call and restores input order using each
@@ -2689,8 +2689,8 @@ Run this in your application's virtual environment from the checkout root.</p>
 The extra installs the OpenAI SDK. Import <code>EmbeddingInput</code> and <code>OpenAIEmbeddings</code> from
 <code>async_batcher.openai</code>. Importing the core <code>async_batcher</code> package alone requires no provider SDK.</p>
 <h2 id="try-it-without-credentials">Try it without credentials<a class="headerlink" href="#try-it-without-credentials" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/examples/recipes/openai_embeddings.py">offline demo</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/f5395e11dfc988dcf5edca495db71dee77b3b130/examples/recipes/openai_embeddings.py">offline demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/f5395e11dfc988dcf5edca495db71dee77b3b130/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
 Run these commands from its root.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>openai<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.openai_embeddings
@@ -2785,7 +2785,9 @@ checks. Treat tokens, vectors and provider exceptions as sensitive when logging.
 5 ms collection window only controls batch formation. A full queue raises <code>QueueFullException</code>
 immediately. Map that to your service's overload response, or bound producers and opt into
 <code>process(row, wait_for_space=True, enqueue_timeout=0.05)</code>. That timeout covers admission only.
-Token budgets apply per request. Set shared rate and quota limits separately.</p>
+Token budgets apply per request. To respect an account's rate limits across batchers, pass
+<code>embeddings.batcher(scope=..., capacity=provider.share())</code> with a <a href="../shared-capacity/">shared capacity</a>.
+Its units are input tokens.</p>
 <p>Cancelled callers can be skipped before dispatch. An in-flight operation may finish and be
 billed after cancellation. The batcher drains accepted work on context exit while the borrowed
 client stays open. Use <code>AsyncOpenAI</code> because the adapter rejects the synchronous <code>OpenAI</code>
