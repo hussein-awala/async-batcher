@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa">
+    <meta name="documentation-source" content="9475d0ca36b2c83cf6f4691f1d228f3ec9158783">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa"><code>a6bb2af2bdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9475d0ca36b2c83cf6f4691f1d228f3ec9158783"><code>9475d0ca36b2</code></a>.
   
 
           </div>
@@ -2512,13 +2512,13 @@
 <h1 id="voyage-query-and-document-embeddings">Voyage query and document embeddings<a class="headerlink" href="#voyage-query-and-document-embeddings" title="Permanent link">&para;</a></h1>
 <p>Anthropic has no embedding model and its
 <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">embeddings guide</a> points to Voyage AI.
-This <a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/examples/recipes/voyage_embeddings.py">recipe</a> batches independently arriving texts and uses
+This <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/examples/recipes/voyage_embeddings.py">recipe</a> batches independently arriving texts and uses
 a different model for each side of retrieval. Voyage documents the
 <a href="https://docs.voyageai.com/docs/embeddings">4 series</a> as mutually compatible, so you can index with
 <code>voyage-4-large</code> and embed live queries with the smaller <code>voyage-4-lite</code>.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
 <p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe. The demo
-and <a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/tests/provider_recipes/test_voyage_embeddings.py">tests</a> use synthetic vectors in memory.</p>
+and <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/tests/provider_recipes/test_voyage_embeddings.py">tests</a> use synthetic vectors in memory.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.voyage_embeddings
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_voyage_embeddings.py<span class="w"> </span>-q
@@ -2542,13 +2542,18 @@ Use the host that matches your key: <code>https://ai.mongodb.com</code> for keys
         <span class="n">timeout</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
     <span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
         <span class="n">encoder</span> <span class="o">=</span> <span class="n">VoyageEmbeddings</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">)</span>
-        <span class="k">async</span> <span class="k">with</span> <span class="n">encoder</span><span class="o">.</span><span class="n">batcher</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">"manuals-v1"</span><span class="p">)</span> <span class="k">as</span> <span class="n">batcher</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="p">(</span>
+            <span class="n">encoder</span><span class="o">.</span><span class="n">batcher</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">"manuals-v1"</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"document"</span><span class="p">)</span> <span class="k">as</span> <span class="n">documents</span><span class="p">,</span>
+            <span class="n">encoder</span><span class="o">.</span><span class="n">batcher</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">"manuals-v1"</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"query"</span><span class="p">)</span> <span class="k">as</span> <span class="n">queries</span><span class="p">,</span>
+        <span class="p">):</span>
             <span class="k">return</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
-                <span class="n">batcher</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">VoyageInput</span><span class="p">(</span><span class="s2">"manuals-v1"</span><span class="p">,</span> <span class="s2">"document"</span><span class="p">,</span> <span class="s2">"Hold the rear button to reset."</span><span class="p">)),</span>
-                <span class="n">batcher</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">VoyageInput</span><span class="p">(</span><span class="s2">"manuals-v1"</span><span class="p">,</span> <span class="s2">"query"</span><span class="p">,</span> <span class="s2">"How do I reset it?"</span><span class="p">)),</span>
+                <span class="n">documents</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">VoyageInput</span><span class="p">(</span><span class="s2">"manuals-v1"</span><span class="p">,</span> <span class="s2">"document"</span><span class="p">,</span> <span class="s2">"Hold the rear button to reset."</span><span class="p">)),</span>
+                <span class="n">queries</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">VoyageInput</span><span class="p">(</span><span class="s2">"manuals-v1"</span><span class="p">,</span> <span class="s2">"query"</span><span class="p">,</span> <span class="s2">"How do I reset it?"</span><span class="p">)),</span>
             <span class="p">)</span>
 </code></pre></div>
-<p>Create one batcher per worker and authorized scope and share it across callers. For a list that is
+<p>Create one batcher per worker, authorized scope and role, and share it across callers. Each role has
+its own queue and request slot, so a large document import leaves query admission open. Both still
+share your provider quota. For a list that is
 already assembled, call <code>await encoder.embed(texts, "document")</code>.</p>
 <h2 id="contracts">Contracts<a class="headerlink" href="#contracts" title="Permanent link">&para;</a></h2>
 <ul>

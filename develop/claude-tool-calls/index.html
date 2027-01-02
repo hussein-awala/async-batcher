@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa">
+    <meta name="documentation-source" content="9475d0ca36b2c83cf6f4691f1d228f3ec9158783">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa"><code>a6bb2af2bdac</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9475d0ca36b2c83cf6f4691f1d228f3ec9158783"><code>9475d0ca36b2</code></a>.
   
 
           </div>
@@ -2534,12 +2534,12 @@
 <h1 id="batch-the-lookups-behind-claudes-tool-calls">Batch the lookups behind Claude's tool calls<a class="headerlink" href="#batch-the-lookups-behind-claudes-tool-calls" title="Permanent link">&para;</a></h1>
 <p>Claude can ask for several tools in one reply, and a busy service runs many conversations at
 once. Without batching, each call becomes its own database query or HTTP request. This
-<a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/examples/recipes/claude_tool_calls.py">recipe</a> starts all calls of a reply together and lets
+<a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/examples/recipes/claude_tool_calls.py">recipe</a> starts all calls of a reply together and lets
 <code>AsyncBatcher</code> combine them, including calls from other conversations of the same tenant.
 Every conversation still sends its own Messages requests. Prompts are never merged.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
 <p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe. The
-demo and <a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/tests/provider_recipes/test_claude_tool_calls.py">tests</a> run the real Anthropic SDK
+demo and <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/tests/provider_recipes/test_claude_tool_calls.py">tests</a> run the real Anthropic SDK
 against an in-memory transport with synthetic replies.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.claude_tool_calls
@@ -2581,8 +2581,9 @@ client and the lookup groups once per worker, and keep both open until every con
 <li><strong>The tenant comes from your session.</strong> <code>lookup_tool</code> binds the authenticated tenant. A tool
   argument is model output, and a prompt injection can influence it, so it only supplies the key.
   Each tenant has its own group and its own backend call. Your bulk read must still enforce access.</li>
-<li><strong>Batch reads only.</strong> <code>discard_cancelled=True</code> drops queued reads whose caller left. A tool that
-  writes needs its own approval, idempotency and failure policy.</li>
+<li><strong>Batch reads only.</strong> A read that was already submitted still runs after its caller leaves, because
+  <a href="../grouped-batching/#cancellation-and-shutdown">the group owns accepted work</a>. A tool that writes
+  needs its own approval, idempotency and failure policy.</li>
 <li><strong>One call fails alone.</strong> A missing key or invalid argument returns <code>is_error</code> for that call, and
   the others keep their results. Claude sees a fixed message for unexpected exceptions, so log the
   detail in your handler. A failed bulk read fails every call in that read.</li>
