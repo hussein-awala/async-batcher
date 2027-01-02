@@ -92,10 +92,25 @@ async def local_reranker(
         async def score_pairs(pairs: list[tuple[str, str]]) -> list[float]:
             return await loop.run_in_executor(pool, model.score, pairs)
 
-        async with pair_batcher(
-            score_pairs, scope=scope, max_pairs=max_pairs, max_queue_time=max_queue_time
-        ) as batcher:
+        batcher = pair_batcher(score_pairs, scope=scope, max_pairs=max_pairs, max_queue_time=max_queue_time)
+        try:
             yield batcher
+        finally:
+            await _drain(batcher)
+
+
+async def _drain(batcher: AsyncBatcher[RerankRequest, tuple[RankedDocument, ...]]) -> None:
+    """Finish accepted requests before the thread pool closes, even if cancelled meanwhile."""
+    closing = asyncio.create_task(batcher.stop())
+    cancelled = False
+    while not closing.done():
+        try:
+            await asyncio.shield(closing)
+        except asyncio.CancelledError:
+            cancelled = True
+    closing.result()
+    if cancelled:
+        raise asyncio.CancelledError
 
 
 async def main() -> None:
