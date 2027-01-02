@@ -29,7 +29,7 @@
     
     
       
-        <title>Query and document embeddings - Async Batcher</title>
+        <title>Voyage, Cohere and Gemini embeddings - Async Batcher</title>
       
     
     
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d2cad893489fccd465aaec5daf8e0b3323a4abd1">
+    <meta name="documentation-source" content="4e5935c65f3d921f56233f60b5945105c8297eeb">
   
 
   </head>
@@ -88,7 +88,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#query-and-document-embeddings" class="md-skip">
+        <a href="#voyage-cohere-and-gemini-embeddings" class="md-skip">
           Skip to content
         </a>
       
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d2cad893489fccd465aaec5daf8e0b3323a4abd1"><code>d2cad893489f</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4e5935c65f3d921f56233f60b5945105c8297eeb"><code>4e5935c65f3d</code></a>.
   
 
           </div>
@@ -145,7 +145,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Query and document embeddings
+              Voyage, Cohere and Gemini embeddings
             
           </span>
         </div>
@@ -1327,7 +1327,7 @@
   <span class="md-ellipsis">
     
   
-    Query and document embeddings
+    Voyage, Cohere and Gemini embeddings
   
 
     
@@ -1345,7 +1345,7 @@
   <span class="md-ellipsis">
     
   
-    Query and document embeddings
+    Voyage, Cohere and Gemini embeddings
   
 
     
@@ -1371,60 +1371,65 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#embed-queries-and-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Embed queries and documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-a-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose a provider
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capacity-and-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capacity and failures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connect-to-search-or-langchain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect to search or LangChain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-without-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
         Run without credentials
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#use-one-bridge-per-authorized-scope" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Use one bridge per authorized scope
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#choose-a-calling-pattern" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Choose a calling pattern
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Choose a calling pattern">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#langchain-style-async-callers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        LangChain-style async callers
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#capacity-and-failure-boundaries" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Capacity and failure boundaries
       
     </span>
   </a>
@@ -2515,60 +2520,65 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#embed-queries-and-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Embed queries and documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-a-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose a provider
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#capacity-and-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capacity and failures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connect-to-search-or-langchain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connect to search or LangChain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-without-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
         Run without credentials
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#use-one-bridge-per-authorized-scope" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Use one bridge per authorized scope
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#choose-a-calling-pattern" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Choose a calling pattern
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Choose a calling pattern">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#langchain-style-async-callers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        LangChain-style async callers
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#capacity-and-failure-boundaries" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Capacity and failure boundaries
       
     </span>
   </a>
@@ -2595,137 +2605,159 @@
   
 
 
-<h1 id="query-and-document-embeddings">Query and document embeddings<a class="headerlink" href="#query-and-document-embeddings" title="Permanent link">&para;</a></h1>
-<p>A search query can require a different embedding instruction than an indexed document, even
-when the text is identical. The <a href="https://github.com/hussein-awala/async-batcher/blob/d2cad893489fccd465aaec5daf8e0b3323a4abd1/examples/recipes/query_embeddings.py">text recipe</a> collects
-independently arriving queries into a single provider request. The async bridge reserves
-separate capacity for queries and documents. Each role uses its own instruction with the
-same model and dimension. Each caller gets its own vector.</p>
-<h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
-<p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe.
-The wheel excludes the examples. The demo and <a href="https://github.com/hussein-awala/async-batcher/blob/d2cad893489fccd465aaec5daf8e0b3323a4abd1/tests/provider_recipes/test_query_embeddings.py">tests</a>
-use HTTPX2 in-memory transports and synthetic vectors. They exercise request serialization,
-order, role isolation and failure handling without contacting a hosted model.</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
-uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.query_embeddings
-uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_query_embeddings.py<span class="w"> </span>-q
+<h1 id="voyage-cohere-and-gemini-embeddings">Voyage, Cohere and Gemini embeddings<a class="headerlink" href="#voyage-cohere-and-gemini-embeddings" title="Permanent link">&para;</a></h1>
+<p><code>async_batcher.embeddings</code> turns texts from independent callers into bulk requests to a hosted embedding
+API. Queries and documents use the right instruction for each side of retrieval and have separate queues,
+so a large import leaves room for live searches. It needs one optional dependency, HTTPX2, and no
+provider SDK. For OpenAI, use <a href="../openai-embeddings/"><code>async_batcher.openai</code></a>, which takes token IDs.</p>
+<p>This package is part of the unreleased 0.4.0. Install it from a
+<a href="../installation/#try-the-040-adapters-from-source">source checkout</a>:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'.[embeddings]'</span>
 </code></pre></div>
-<h2 id="use-one-bridge-per-authorized-scope">Use one bridge per authorized scope<a class="headerlink" href="#use-one-bridge-per-authorized-scope" title="Permanent link">&para;</a></h2>
-<p><strong>A live client sends text to a provider and can incur charges.</strong> The application owns the
-HTTPX2 client, host, credentials, timeouts and retry policy. Keep it open until the bridge has
-drained. In a server, create the bridge once per worker and authorized scope, then share it
-across callers. Stop intake and finish all producers before leaving its context.</p>
+<h2 id="embed-queries-and-documents">Embed queries and documents<a class="headerlink" href="#embed-queries-and-documents" title="Permanent link">&para;</a></h2>
+<p><strong>A live client sends text to the provider and can incur charges.</strong> Your application owns the HTTPX2
+client: its base URL, credentials, timeouts and retry policy.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">httpx2</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">examples.recipes.query_embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">CohereEmbeddings</span>
 
 
-<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">retrieve_vectors</span><span class="p">():</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
     <span class="k">async</span> <span class="k">with</span> <span class="n">httpx2</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span>
         <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://api.cohere.com"</span><span class="p">,</span>
         <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'COHERE_API_KEY'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">},</span>
         <span class="n">timeout</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
     <span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
-        <span class="n">encoder</span> <span class="o">=</span> <span class="n">TextEmbeddings</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"embed-v4.0"</span><span class="p">,</span> <span class="n">dimensions</span><span class="o">=</span><span class="mi">1024</span><span class="p">)</span>
-        <span class="k">async</span> <span class="k">with</span> <span class="n">encoder</span><span class="o">.</span><span class="n">bridge</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">"manuals-v1"</span><span class="p">)</span> <span class="k">as</span> <span class="n">bridge</span><span class="p">:</span>
+        <span class="n">encoder</span> <span class="o">=</span> <span class="n">CohereEmbeddings</span><span class="p">(</span><span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"embed-v4.0"</span><span class="p">,</span> <span class="n">dimensions</span><span class="o">=</span><span class="mi">1024</span><span class="p">)</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="n">encoder</span><span class="o">.</span><span class="n">session</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
             <span class="k">return</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
-                <span class="n">bridge</span><span class="o">.</span><span class="n">aembed_query</span><span class="p">(</span><span class="s2">"How do I reset the timer?"</span><span class="p">),</span>
-                <span class="n">bridge</span><span class="o">.</span><span class="n">aembed_query</span><span class="p">(</span><span class="s2">"Where is the battery?"</span><span class="p">),</span>
-                <span class="n">bridge</span><span class="o">.</span><span class="n">aembed_documents</span><span class="p">([</span><span class="s2">"Reset the timer with the rear button."</span><span class="p">]),</span>
+                <span class="n">session</span><span class="o">.</span><span class="n">embed_query</span><span class="p">(</span><span class="s2">"How do I reset the timer?"</span><span class="p">),</span>
+                <span class="n">session</span><span class="o">.</span><span class="n">embed_query</span><span class="p">(</span><span class="s2">"Where is the battery?"</span><span class="p">),</span>
+                <span class="n">session</span><span class="o">.</span><span class="n">embed_documents</span><span class="p">([</span><span class="s2">"Reset the timer with the rear button."</span><span class="p">]),</span>
             <span class="p">)</span>
 </code></pre></div>
-<p>For the Gemini API, use a separate client with
-<code>base_url="https://generativelanguage.googleapis.com"</code> and
-<code>headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}</code>.
-Use the correct host and account for the configured model. Pass credentials in headers and
-keep them out of scope keys, URLs and logs.</p>
+<p>The two queries share one request and the document uses another. Each caller receives its own vector.</p>
+<p>In a server, open one session per worker and share it between callers. Texts in a session can travel in
+the same provider request, so open a separate session for each tenant or scope that must not mix. Close
+the session after its callers finish, and the client after the session.</p>
+<p>If you already hold a list that fits in one request, call <code>await encoder.embed_queries(texts)</code> or
+<code>await encoder.embed_documents(texts)</code> without a session.</p>
+<h2 id="choose-a-provider">Choose a provider<a class="headerlink" href="#choose-a-provider" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Model</th>
-<th>Query and document contracts</th>
-<th>Dimensions accepted by the recipe</th>
+<th>Class</th>
+<th>Base URL</th>
+<th>Credential header</th>
+<th>Query and document contract</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>embed-v4.0</code></td>
-<td>Cohere v2 <code>input_type</code> is <code>search_query</code> or <code>search_document</code></td>
-<td>256, 512, 1024, 1536</td>
+<td><code>VoyageEmbeddings</code></td>
+<td>See the <a href="../voyage-embeddings/">Voyage guide</a></td>
+<td><code>Authorization: Bearer …</code></td>
+<td><code>input_type</code>, and optionally a different model per side</td>
 </tr>
 <tr>
-<td><code>embed-v5.0-fast</code>, <code>embed-v5.0-pro</code></td>
-<td>Same Cohere contract</td>
-<td>256, 512, 768, 1024, 1536, 2048</td>
+<td><code>CohereEmbeddings</code></td>
+<td><code>https://api.cohere.com</code></td>
+<td><code>Authorization: Bearer …</code></td>
+<td><code>input_type</code> is <code>search_query</code> or <code>search_document</code></td>
 </tr>
 <tr>
-<td><code>gemini-embedding-001</code></td>
-<td>Gemini <code>taskType</code> is <code>RETRIEVAL_QUERY</code> or <code>RETRIEVAL_DOCUMENT</code></td>
-<td>768, 1536, 3072</td>
-</tr>
-<tr>
-<td><code>gemini-embedding-2</code></td>
-<td>Role-specific text prefixes, without the <code>taskType</code> field</td>
-<td>768, 1536, 3072</td>
+<td><code>GeminiEmbeddings</code></td>
+<td><code>https://generativelanguage.googleapis.com</code></td>
+<td><code>x-goog-api-key</code></td>
+<td><code>taskType</code> for <code>gemini-embedding-001</code>, a text prefix for <code>gemini-embedding-2</code></td>
 </tr>
 </tbody>
 </table>
-<p><a href="https://docs.cohere.com/reference/embed">Cohere Embed</a> receives one text list and returns
-float vectors. Check <a href="https://docs.cohere.com/docs/cohere-embed">Cohere model dimensions</a>.
-The <a href="https://ai.google.dev/api/embeddings">Gemini API</a> receives one content object per input
-in the synchronous <code>batchEmbedContents</code> operation. One object with multiple parts can yield
-a single combined vector.</p>
-<p>Each entry in <code>requests</code> contains <code>model</code>, <code>content</code> and <code>embedContentConfig</code>. The
-<a href="https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta">Google v1beta REST discovery schema</a>
-defines <code>autoTruncate</code> inside <code>EmbedContentConfig</code>. The recipe also puts <code>outputDimensionality</code>
-and, for <code>gemini-embedding-001</code>, <code>taskType</code> there. Google deprecates the top-level forms of
-these last two fields. For <code>gemini-embedding-2</code> the recipe formats each query as
-<code>task: search result | query: …</code> and each untitled document as <code>title: none | text: …</code>.
-Follow <a href="https://ai.google.dev/gemini-api/docs/embeddings">Google's task and normalization guide</a>.
-The recipe returns raw provider values. In particular, normalize reduced-dimension
-<code>gemini-embedding-001</code> vectors on both sides when the index expects unit vectors. Keep the
-model, preprocessing, normalization and distance metric compatible with your index.</p>
-<h2 id="choose-a-calling-pattern">Choose a calling pattern<a class="headerlink" href="#choose-a-calling-pattern" title="Permanent link">&para;</a></h2>
+<p>The model and dimension are always explicit, because an index only works with the ones that built it.
+Check the provider's current list: <a href="https://docs.cohere.com/docs/cohere-embed">Cohere</a>,
+<a href="https://ai.google.dev/gemini-api/docs/embeddings">Gemini</a> or
+<a href="https://docs.voyageai.com/docs/embeddings">Voyage</a>. The package rejects only choices that would give
+wrong vectors without an error: an unknown Gemini model, whose way of marking queries it cannot know, and
+two Voyage models that are not documented as compatible. The provider reports other mistakes.</p>
+<p>Cohere models must accept <code>output_dimension</code>, which starts with Embed 4. Google recommends 768, 1536 or
+3072 dimensions. Vectors are returned as the provider sent them. Normalize <code>gemini-embedding-001</code> vectors
+below 3072 dimensions yourself if the index expects unit vectors.</p>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_rows</code></td>
+<td>64</td>
+<td>Texts in one request. Up to 1,000 for Voyage and 96 for Cohere and Gemini</td>
+</tr>
+<tr>
+<td><code>max_input_bytes</code></td>
+<td>By model</td>
+<td>UTF-8 bytes in one text</td>
+</tr>
+<tr>
+<td><code>max_total_bytes</code></td>
+<td>120,000</td>
+<td>UTF-8 bytes in one request, plus 64 per text for the task instruction</td>
+</tr>
+</tbody>
+</table>
+<p>Bytes need no tokenizer. A token covers at least one byte, so the default <code>max_input_bytes</code> keeps a text
+inside the model's token limit: 30,000 for Voyage 4, 100,000 for Cohere, 2,000 for <code>gemini-embedding-001</code>
+and 8,000 for <code>gemini-embedding-2</code>. This is conservative. English text often has about four bytes per
+token, so raise the setting if you count tokens yourself. The defaults do not know about older Voyage
+models with smaller limits.</p>
+<p>Truncation is always off. A text over your limit fails locally and alone. A text over the provider's limit
+fails every text in the same request.</p>
+<h2 id="capacity-and-failures">Capacity and failures<a class="headerlink" href="#capacity-and-failures" title="Permanent link">&para;</a></h2>
 <ul>
-<li>For an already assembled request, call <code>await encoder.embed_queries(texts)</code> or
-  <code>await encoder.embed_documents(texts)</code>. Each method sends one nonempty list after validating
-  all input limits. The caller owns authorization, splitting and concurrency. The
-  <a href="../qdrant-retrieval/">Qdrant token recipe</a> expects token tuples. For a text-based
-  search manager, use <code>embed_queries</code> as its bulk query callback.</li>
-<li>For independent requests, <code>bridge.aembed_query(text)</code> uses a 5 ms query collection window
-  by default. <code>bridge.aembed_documents(texts)</code> snapshots the list, streams it through
-  <a href="../bulk-processing/">ordered map</a> with no document collection delay and returns a list in
-  input order. An empty document list returns an empty result. Large inputs and the final
-  result still occupy application memory.</li>
-<li>For explicit scope and role checks, use
-  <code>async with encoder.batcher(scope="manuals-v1", only_role="query") as queries</code>
-  and submit <code>await queries.process(TextInput(authorized_scope, "query", text))</code>.
-  Import <code>TextInput</code> from the same module. Create a second manager with
-  <code>only_role="document"</code> for indexing. Validate access first. The scope comparison only
-  catches routing mistakes.</li>
+<li>Each side of a session runs two requests at a time and queues up to <code>2 * max_rows</code> texts.</li>
+<li>A full query queue raises <code>QueueFullException</code>, so the application can shed load. <code>embed_documents</code>
+  waits for space instead, and several large lists can run together.</li>
+<li><code>max_queue_time</code> is the collection window for queries, 5 ms by default. Documents have no window,
+  because a list arrives together.</li>
+<li><code>session.stats()</code> returns <a href="../observability/">counters</a> for each side.</li>
+<li><code>embed_documents</code> checks the whole list before its first request. If a later request fails, it raises
+  that error, and earlier requests may already have been charged.</li>
+<li>Cancelling a caller drops its queued text. A request already sent continues and can still be charged.</li>
+<li>A response with a missing, repeated, misshapen or non-finite vector fails the whole request. Voyage
+  results are matched by <code>index</code>. Cohere and Gemini return vectors by position, so a provider that
+  reordered them without reordering Cohere's echoed texts could not be detected.</li>
+<li>HTTP errors reach every caller in the request and are not retried. Add a
+  <a href="../provider-policy/">provider policy</a> for quotas and <code>Retry-After</code>. Separate sessions, workers and
+  providers each have their own limits.</li>
+<li>Batch failures are logged without exception details. Redact HTTP tracing and your own logs separately.</li>
 </ul>
-<h3 id="langchain-style-async-callers">LangChain-style async callers<a class="headerlink" href="#langchain-style-async-callers" title="Permanent link">&para;</a></h3>
-<p>The bridge implements the two async method shapes of the
-<a href="https://reference.langchain.com/python/langchain-core/embeddings/embeddings/Embeddings">LangChain Embeddings interface</a>.
-It has no LangChain dependency. For applications requiring a nominal subclass, the following
-optional wiring assumes the integration uses <strong>only async methods</strong>. The repository tests
-exercise the bridge directly. Check the actual store's call path in your application, since
-some stores call synchronous methods even from an async workflow.</p>
+<h2 id="connect-to-search-or-langchain">Connect to search or LangChain<a class="headerlink" href="#connect-to-search-or-langchain" title="Permanent link">&para;</a></h2>
+<p><code>encoder.embed_queries</code> matches the text callback of the <a href="../qdrant-retrieval/">Qdrant adapter</a>, which does
+its own batching. Use the encoder there, not a session. The
+<a href="../voyage-embeddings/#search-qdrant-with-voyage-queries">Voyage guide</a> shows the call. For Gemini, also set
+the adapter's <code>max_input_bytes</code> to the encoder's limit, which is lower than the adapter's default.</p>
+<p>A session has the two operations of the
+<a href="https://reference.langchain.com/python/langchain-core/embeddings/embeddings/Embeddings">LangChain <code>Embeddings</code> interface</a>
+under async names:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">Embeddings</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">AsyncOnlyEmbeddings</span><span class="p">(</span><span class="n">Embeddings</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bridge</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">bridge</span> <span class="o">=</span> <span class="n">bridge</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">session</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">aembed_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
-        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">bridge</span><span class="o">.</span><span class="n">aembed_query</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">embed_query</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">aembed_documents</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">texts</span><span class="p">):</span>
-        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">bridge</span><span class="o">.</span><span class="n">aembed_documents</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">embed_documents</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">embed_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Use aembed_query"</span><span class="p">)</span>
@@ -2733,55 +2765,16 @@ some stores call synchronous methods even from an async workflow.</p>
     <span class="k">def</span><span class="w"> </span><span class="nf">embed_documents</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">texts</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Use aembed_documents"</span><span class="p">)</span>
 </code></pre></div>
-<p>Construct <code>AsyncOnlyEmbeddings(bridge)</code> inside the bridge context. With LangChain Core
-1.9.8, the async <code>InMemoryVectorStore</code> methods <code>aadd_texts</code> and <code>asimilarity_search</code>
-exercise both paths. Verify that your store calls <code>aembed_query</code> for searches and
-<code>aembed_documents</code> for indexing. A wrapper cannot infer the intended role
-when the store routes both operations through the same method.</p>
-<h2 id="capacity-and-failure-boundaries">Capacity and failure boundaries<a class="headerlink" href="#capacity-and-failure-boundaries" title="Permanent link">&para;</a></h2>
-<p>The default <code>max_rows</code> is 32. The recipe caps both providers at 96 rows. Set smaller limits
-where needed. <code>max_input_bytes</code> defaults to 8192 and <code>max_total_bytes</code> to 65,536. Both count
-raw UTF-8 text before any task prefix, JSON escaping or headers. Check token limits upstream.
-The recipe requests <code>truncate="NONE"</code> or <code>autoTruncate=false</code>. A provider rejection can fail
-every row in the same dispatch.</p>
-<p>The bridge uses two <a href="../grouped-batching/">group managers</a>. Each owns up to twice <code>max_rows</code>
-submissions, including admission waits, queued items and active work. Each role allows one
-active provider call. One document map keeps up to <code>max_rows</code> inputs pending. At the defaults,
-two large document maps can fill all 64 document reservations while 64 query reservations
-remain available. A full role raises <code>QueueFullException</code> even for a map waiting on the child
-queue. Cancelling an admitted caller leaves its reservation held until the owned work settles.</p>
-<p>If three large lists arrive together, the third can hit the document limit. To wait for
-space, share a semaphore between the producers using the same bridge. Acquire it for the
-entire list. This keeps up to two maps active and leaves query capacity available.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-
-
-<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">index_three</span><span class="p">(</span><span class="n">bridge</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">,</span> <span class="n">third</span><span class="p">):</span>
-    <span class="n">slots</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Semaphore</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">texts</span><span class="p">):</span>
-        <span class="k">async</span> <span class="k">with</span> <span class="n">slots</span><span class="p">:</span>
-            <span class="k">return</span> <span class="k">await</span> <span class="n">bridge</span><span class="o">.</span><span class="n">aembed_documents</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
-
-    <span class="k">async</span> <span class="k">with</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TaskGroup</span><span class="p">()</span> <span class="k">as</span> <span class="n">group</span><span class="p">:</span>
-        <span class="n">jobs</span> <span class="o">=</span> <span class="p">[</span><span class="n">group</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">encode</span><span class="p">(</span><span class="n">texts</span><span class="p">))</span> <span class="k">for</span> <span class="n">texts</span> <span class="ow">in</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">,</span> <span class="n">third</span><span class="p">)]</span>
-    <span class="k">return</span> <span class="p">[</span><span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">()</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">]</span>
+<p>Some vector stores call the synchronous methods, or use one method for both roles, even from async code.
+Check yours first.</p>
+<h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/4e5935c65f3d921f56233f60b5945105c8297eeb/examples/recipes/query_embeddings.py">example</a> and the
+<a href="https://github.com/hussein-awala/async-batcher/blob/4e5935c65f3d921f56233f60b5945105c8297eeb/tests/adapters/embeddings/test_embeddings.py">tests</a> use synthetic vectors in memory. They check request
+formats, order, role separation and failures. They do not show that a hosted model accepts your account.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>embeddings<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.query_embeddings
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/adapters/embeddings<span class="w"> </span>-q
 </code></pre></div>
-<p>In a service, put the semaphore on the worker that owns the bridge. Bound waiting
-producers too. After cancellation or a partial failure, earlier accepted rows may
-still occupy slots or have incurred charges. Avoid blindly resubmitting the whole list.</p>
-<p>The lower-level <code>encoder.batcher(scope=...)</code> without <code>only_role</code> deliberately shares a single
-limit of four times <code>max_rows</code> across roles. A large import can consume every reservation in
-that configuration. Use the bridge or two dedicated managers for interactive traffic alongside
-imports. Admission isolation does not reserve HTTP connections or provider quota. Separate
-bridges multiply the local limits. Use a <a href="../provider-policy/">shared quota policy</a> where needed.</p>
-<p>Both endpoints use positional results. The recipe verifies the row count, dimensions,
-finite numeric coordinates and any Cohere text echo before returning a single vector.
-Reordered vectors without identifying metadata are undetectable. Compare matched queries
-and documents with single-call controls when onboarding a provider. The recipe adds no retries.
-A failed document map may already have incurred charges for earlier calls. Cancelling a
-grouped caller can leave accepted work running. Batchers omit exception details from their
-own logs. Apply redaction to HTTP tracing and application exceptions independently.</p>
 
 
 

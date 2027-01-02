@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d2cad893489fccd465aaec5daf8e0b3323a4abd1">
+    <meta name="documentation-source" content="4e5935c65f3d921f56233f60b5945105c8297eeb">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d2cad893489fccd465aaec5daf8e0b3323a4abd1"><code>d2cad893489f</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4e5935c65f3d921f56233f60b5945105c8297eeb"><code>4e5935c65f3d</code></a>.
   
 
           </div>
@@ -1420,7 +1420,7 @@
   <span class="md-ellipsis">
     
   
-    Query and document embeddings
+    Voyage, Cohere and Gemini embeddings
   
 
     
@@ -2644,6 +2644,10 @@ uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-bat
 <td><a href="../openai-embeddings/">OpenAI embeddings</a> with an application-owned async client</td>
 </tr>
 <tr>
+<td><code>embeddings</code> (0.4.0)</td>
+<td><a href="../query-embeddings/">Voyage, Cohere and Gemini embeddings</a> with an application-owned HTTPX2 client</td>
+</tr>
+<tr>
 <td><code>qdrant</code> (0.4.0)</td>
 <td><a href="../qdrant-retrieval/">Filtered Qdrant search</a> with your own query encoder and async client</td>
 </tr>
@@ -2657,7 +2661,7 @@ uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-bat
 </tr>
 </tbody>
 </table>
-<p>The <code>openai</code> and <code>qdrant</code> extras are not in the 0.3.x releases. Until 0.4.0 is published,
+<p>The <code>openai</code>, <code>embeddings</code> and <code>qdrant</code> extras are not in the 0.3.x releases. Until 0.4.0 is published,
 <a href="#try-the-040-adapters-from-source">install them from source</a>.</p>
 <p>Combine extras when needed, for example <code>'async-batcher[aws,kafka]==0.3.2'</code>.
 Each guide specifies resource ownership, response mapping, and failure behavior.
@@ -2668,7 +2672,7 @@ The repository's test and example dependency groups are contributor tools, not p
 To run them, obtain the source matching the docs, then use its locked environment:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/hussein-awala/async-batcher.git
 <span class="nb">cd</span><span class="w"> </span>async-batcher
-git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>d2cad893489fccd465aaec5daf8e0b3323a4abd1
+git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>4e5935c65f3d921f56233f60b5945105c8297eeb
 uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
 </code></pre></div>
 <p>Published documentation pins this checkout command to its exact source commit.
@@ -2693,7 +2697,7 @@ for <a href="../qdrant-retrieval/">filtered search</a> with your own query encod
 <code>ai-local</code> development groups supply clients and CPU tools for the examples.</p>
 <h2 id="develop-or-test-the-library">Develop or test the library<a class="headerlink" href="#develop-or-test-the-library" title="Permanent link">&para;</a></h2>
 <p>Source builds, tests, typing checks, live service setup, and documentation previews
-are described in <a href="https://github.com/hussein-awala/async-batcher/blob/d2cad893489fccd465aaec5daf8e0b3323a4abd1/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
+are described in <a href="https://github.com/hussein-awala/async-batcher/blob/4e5935c65f3d921f56233f60b5945105c8297eeb/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
 <code>uv.lock</code>; they are separate from installing the library into an application.</p>
 
 
