@@ -42,6 +42,11 @@ class _SyncCallableBatcher(AsyncBatcher[T, S]):
         future = loop.run_in_executor(
             self.executor, copy_context().run, _run_sync_batch, self._processor, batch
         )
+        lease = self._leases.get(asyncio.current_task())
+        if lease is not None:
+            # A forced stop detaches from this future, but its thread still runs.
+            lease.hold()
+            future.add_done_callback(lease.release)
         try:
             results = await wait_detached(future)
         except asyncio.CancelledError:

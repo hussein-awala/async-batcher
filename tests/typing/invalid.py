@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from async_batcher import AsyncBatcher, BatchEvent, CoalescingBatcher, GroupedBatcher
+from async_batcher import AsyncBatcher, BatchEvent, Capacity, CoalescingBatcher, GroupedBatcher
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -39,6 +39,7 @@ Double(on_batch=wrong_hook)  # error: arg-type
 Double(item_cost=wrong_cost)  # error: arg-type
 Double(on_batch=async_hook)  # error: arg-type
 AsyncBatcher.from_callable(render, typo=True)  # error: call-overload, call-overload
+AsyncBatcher.from_callable(render, capacity=Capacity())  # error: call-overload
 AsyncBatcher.from_callable(render, max_batch_cost="five")  # error: call-overload
 AsyncBatcher.from_callable(render, on_batch=wrong_hook)  # error: arg-type
 AsyncBatcher.from_callable(render, item_cost=wrong_cost)  # error: misc

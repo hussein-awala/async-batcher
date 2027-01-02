@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from contextvars import Context
     from numbers import Real
 
+    from async_batcher.capacity import CapacityShare
     from async_batcher.observability import BatchEvent
 
 T = TypeVar("T")
@@ -34,6 +35,7 @@ class CoreOptions(LegacyOptions, Generic[T], total=False):
     processor_context: Context | None
     log_exceptions: bool
     discard_cancelled: bool
+    capacity: CapacityShare | None
 
 
 class BatcherOptions(CoreOptions[T], total=False):

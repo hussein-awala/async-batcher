@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Generic, Self, TypeVar, Unpack, overload
 from weakref import ref
 
 from async_batcher._tasks import discard_callback_result, is_async_callback
+from async_batcher.capacity import CapacityShare, _CapacityLease
 from async_batcher.exceptions import QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
 from async_batcher.observability import BatcherStats, BatchEvent, DispatchReason, _BatchTiming
@@ -105,6 +106,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         processor_context: Optional service context, copied at construction and for
             every dispatcher and worker. None preserves the initiating caller context.
             Internal processor ancestry is always retained for shutdown safety.
+        capacity: Optional share of provider limits used by several batchers. A
+            ready batch waits for its turn and keeps accepting items meanwhile.
         discard_cancelled: Skip cancelled requests before dispatch. False preserves
             accepted-write behavior. Does not interrupt already dispatched work.
         log_exceptions: Include exception messages and tracebacks in failure logs.
@@ -130,6 +133,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         processor_context: Context | None = None,
         log_exceptions: bool = True,
         discard_cancelled: bool = False,
+        capacity: CapacityShare | None = None,
         **kwargs: Unpack[LegacyOptions],
     ) -> None:
         super().__init__()
@@ -184,6 +188,12 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         if not isinstance(discard_cancelled, bool):
             raise TypeError("discard_cancelled must be a boolean")
         self._discard_cancelled = discard_cancelled
+        if capacity is not None:
+            if not isinstance(capacity, CapacityShare):
+                raise TypeError("capacity must be a CapacityShare from Capacity.share() or None")
+            if capacity._needs_units and item_cost is None:
+                raise ValueError("a capacity with units_per_minute requires item_cost")
+        self._capacity = capacity
         if processor_context is not None and not isinstance(processor_context, Context):
             raise TypeError("processor_context must be a contextvars.Context or None")
         self._processor_context = processor_context.copy() if processor_context is not None else None
@@ -202,6 +212,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         self._shutdown_generation = 0
         self._current_task: asyncio.Task | None = None
         self._running_batches: dict[int, asyncio.Task] = {}
+        self._leases: dict[asyncio.Task, _CapacityLease] = {}
         self._processing_tasks: set[asyncio.Task] = set()
         self._pending_futures: set[asyncio.Future] = set()
         self._pending_since: dict[asyncio.Future, float] = {}
@@ -392,6 +403,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             self._loop = loop
         elif self._loop is not loop:
             raise RuntimeError("Batcher must be used from the same event loop")
+        if self._capacity is not None:
+            self._capacity._capacity._bind()
         return loop
 
     def map(
@@ -549,10 +562,17 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         self._queue_changed.set()
         return await future
 
-    async def _fill_batch_from_queue(self) -> tuple[list[QueueItem], DispatchReason]:
-        batch = []
-        batch_cost = 0
-        reason: DispatchReason = "size"  # The loop only ends by itself on a full batch.
+    async def _fill_batch_from_queue(
+        self, batch: list[QueueItem], reason: DispatchReason = "size", *, wait: bool = True
+    ) -> DispatchReason:
+        """Extend a batch in place and say why collection ended.
+
+        Without wait, take only queued items and keep the given reason unless a
+        limit is reached. That tops up a batch that had to wait for capacity.
+        """
+        batch_cost = sum(item.cost for item in batch)
+        if self.max_batch_cost is not None and batch_cost >= self.max_batch_cost:
+            return reason
         loop = asyncio.get_running_loop()
         deadline = None
         while self.max_batch_size < 0 or len(batch) < self.max_batch_size:
@@ -571,6 +591,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 else:
                     item = self._queue.get_nowait()
             except asyncio.QueueEmpty:
+                if not wait:
+                    break
                 if self._stop.is_set():
                     reason = "drain"
                     break
@@ -635,8 +657,14 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     break
                 if deadline is None:
                     deadline = item.enqueued_at + self.max_queue_time
-        # Keep the filter's item references local to this collection.
+        else:
+            reason = "size"
+        self._drop_cancelled(batch)
+        return reason
+
+    def _drop_cancelled(self, batch: list[QueueItem]) -> None:
         if self._discard_cancelled:
+            # Keep the filter's item references local to this collection.
             retained = []
             for item in batch:
                 if item.future.cancelled():
@@ -644,14 +672,39 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                     self._work_changed.set()
                 else:
                     retained.append(item)
-            batch = retained
-        return batch, reason
+            batch[:] = retained
 
-    async def _batch_run(self, batch: list[QueueItem], timing: _BatchTiming):
+    async def _wait_for_capacity(
+        self, batch: list[QueueItem], reason: DispatchReason
+    ) -> tuple[_CapacityLease | None, DispatchReason]:
+        """Wait for a turn, then refresh the batch with what arrived meanwhile."""
+        share = self._capacity
+        cost = sum(item.cost for item in batch)
+        await share._acquire(cost)
+        lease = _CapacityLease(share, asyncio.get_running_loop())
+        try:
+            self._drop_cancelled(batch)
+            # This never suspends without wait, so nothing can change before dispatch.
+            reason = await self._fill_batch_from_queue(batch, reason, wait=False)
+        except BaseException:
+            lease.release()
+            raise
+        if not batch:
+            share._capacity._refund(share, 1, cost)
+            lease.release()
+            return None, reason
+        share._capacity._adjust(share, sum(item.cost for item in batch) - cost)
+        return lease, reason
+
+    async def _batch_run(
+        self, batch: list[QueueItem], timing: _BatchTiming, lease: _CapacityLease | None = None
+    ):
         if self._force_stopped:
             return
         task = asyncio.current_task()
         self._processing_tasks.add(task)
+        if lease is not None:
+            self._leases[task] = lease
         # A long-lived dispatcher can serve several parent processors in one
         # batch. Keep their weak references without inheriting caller context.
         parents = {parent for item in batch for parent in item.ancestors if parent() is not None}
@@ -665,9 +718,10 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                 results = _check_final_result(await self.process_batch(batch=batch_items))
             else:
                 context = copy_context()
-                results = await loop.run_in_executor(
-                    self.executor, context.run, _run_sync_method, self.process_batch, batch_items
-                )
+                call = (context.run, _run_sync_method, self.process_batch, batch_items)
+                if lease is not None:
+                    call = (lease.run_in_thread, *call)
+                results = await loop.run_in_executor(self.executor, *call)
             if results is None:
                 results = [None] * len(batch)
             elif inspect.iscoroutine(results):
@@ -723,17 +777,27 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             timing.finished_at = loop.time()
             _processing_ancestors.reset(context_token)
             self._processing_tasks.discard(task)
+            self._leases.pop(task, None)
             self.logger.debug(
                 "Processed batch of %s elements in %s seconds.", len(batch), loop.time() - started_at
             )
 
-    def _batch_done(self, task_id: int, batch: list[QueueItem], timing: _BatchTiming, task: asyncio.Task):
+    def _batch_done(
+        self,
+        task_id: int,
+        batch: list[QueueItem],
+        timing: _BatchTiming,
+        lease: _CapacityLease | None,
+        task: asyncio.Task,
+    ):
         # A done callback also runs when a task is cancelled before its first step.
         self._running_batches.pop(task_id, None)
         self._in_flight_items -= len(batch)
         self._batches_completed += 1
         if self._concurrency_semaphore is not None:
             self._concurrency_semaphore.release()
+        if lease is not None:
+            lease.release()
         error = None if task.cancelled() else task.exception()
         for q_item in batch:
             if not q_item.future.done():
@@ -818,18 +882,22 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         try:
             while not self._should_stop():
                 semaphore_acquired = False
+                lease = None
                 try:
                     if self._concurrency_semaphore is not None:
                         await self._concurrency_semaphore.acquire()
                         semaphore_acquired = True
-                    batch, reason = await self._fill_batch_from_queue()
+                    batch: list[AsyncBatcher.QueueItem] = []
+                    reason = await self._fill_batch_from_queue(batch)
+                    if batch and self._capacity is not None and not self._force_stopped:
+                        lease, reason = await self._wait_for_capacity(batch, reason)
                     if self._force_stopped:
                         break
                     if batch:
                         self._batches_dispatched += 1
                         self._in_flight_items += len(batch)
                         timing = _BatchTiming(self._batches_dispatched, reason)
-                        worker = self._batch_run(batch, timing)
+                        worker = self._batch_run(batch, timing, lease)
                         try:
                             task = asyncio.create_task(worker, **self._task_options())
                         except BaseException:
@@ -838,14 +906,17 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
                             self._in_flight_items -= len(batch)
                             raise
                         self._running_batches[task_id] = task
-                        task.add_done_callback(partial(self._batch_done, task_id, batch, timing))
-                        # The completion callback now owns this semaphore permit.
+                        task.add_done_callback(partial(self._batch_done, task_id, batch, timing, lease))
+                        # The completion callback now owns both permits.
                         semaphore_acquired = False
+                        lease = None
                         task_id += 1
                         # The running-task registry and callback own these until
                         # cleanup. Do not retain a completed batch while idle.
                         del batch, worker, task
                 finally:
+                    if lease is not None:
+                        lease.release()
                     if semaphore_acquired:
                         self._concurrency_semaphore.release()
             # Enforce forced shutdown even when the dispatcher exits normally.

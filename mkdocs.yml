@@ -106,6 +106,7 @@ nav:
       - OpenAI Batch jobs: openai-batch-jobs.md
       - Claude Message Batches jobs: claude-batch-jobs.md
       - Acknowledged message consumer: acknowledged-consumer.md
+      - Shared provider limits: shared-capacity.md
       - Provider quotas and retries: provider-policy.md
       - OpenAI text moderation: openai-moderation.md
   - Operations:
