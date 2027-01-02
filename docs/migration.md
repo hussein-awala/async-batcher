@@ -9,6 +9,16 @@ python -m pip install --upgrade 'async-batcher==0.3.2'
 python -m pip install --upgrade 'async-batcher[aws]==0.3.2'
 ```
 
+## Prepare for 0.4.0
+
+Version 0.4.0 is in development. Existing 0.3.2 applications need no code or configuration changes
+so far, and the core still has no runtime dependencies. The changes are additions:
+
+- The `openai` extra adds [OpenAI embeddings](openai-embeddings.md).
+- The `qdrant` extra adds [filtered vector search](qdrant-retrieval.md).
+- [AI recipes](index.md#choose-an-ai-guide) cover other providers. They are source examples to copy,
+  outside the package, so their interfaces can change between releases.
+
 ## From 0.3.1
 
 No application or configuration changes are required. If you monitor the event loop's

@@ -35,6 +35,7 @@ or interactive service before adding composition options.
 | Database writes | Respect the adapter's transaction boundaries. Use stable record IDs and define replay behavior; concurrency can reorder commits. |
 | Model inference | [Collate variable-length inputs](variable-length-inference.md), group compatible model/input shapes, and reserve memory for padding and outputs. A token count is an estimate, not a GPU memory measurement. |
 | Embedding pipeline | Bound both stages and keep IDs attached to vectors. Validate model dimensions and the destination namespace before writing. See the [Cohere-to-Pinecone recipe](cohere-pinecone.md). |
+| AI search, tools and provider jobs | Authorize the tenant first and never batch across access rights. [Choose an AI guide](index.md#choose-an-ai-guide) by task. |
 
 Keep `max_pending` large enough for the intended batch if latency allows. Smaller windows still
 work, but normally dispatch partial batches at the collection deadline. Queue and pending limits

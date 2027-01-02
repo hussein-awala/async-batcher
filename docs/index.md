@@ -16,8 +16,32 @@ messaging, and model inference. The core has no runtime dependencies and require
 | Separate tenants, model revisions, or destinations | [Compatible request groups](grouped-batching.md) |
 | Limit bytes, tokens, or estimated work | [Cost budgets](cost-aware-batching.md) and [variable-length inference](variable-length-inference.md) |
 
+For AI work, [choose a guide by task](#choose-an-ai-guide).
+
 Batching needs a useful bulk operation. It does not add durable delivery or exactly-once writes.
 The [workload guide](workloads.md) explains when batching helps and how to choose limits.
+
+## Choose an AI guide
+
+The OpenAI and Qdrant adapters are optional extras. Everything else here is a recipe to copy from a
+[source checkout](installation.md#run-the-repository-recipes). Most need the 0.4.0 development version.
+The Cohere to Pinecone, durable handoff and variable-length inference recipes also work with 0.3.2.
+
+| You want to… | Guide | What is batched |
+| --- | --- | --- |
+| Embed text for search | [OpenAI](openai-embeddings.md), [Cohere or Gemini](query-embeddings.md), [Voyage](voyage-embeddings.md) | Inputs from separate callers share one provider request |
+| Search vectors with filters | [Qdrant](qdrant-retrieval.md) | Concurrent queries, each with its own filters and limit |
+| Index documents | [Cohere to Pinecone](cohere-pinecone.md), [durable handoff](durable-embeddings.md) | Embeddings and vector writes |
+| Rerank results | [Reranking](reranking.md) | Query and document pairs on a local scorer. Cohere gets one request per query |
+| Answer questions from your documents | [Local RAG](ai-retrieval.md) | Retrieval only. Each answer is generated separately |
+| Run Claude tool calls | [Claude tool calls](claude-tool-calls.md) | The database or API lookups behind the tools |
+| Ask several questions about one long prompt | [Frontier prompts](frontier-prompts.md) | Cache preparation is shared. Each question is its own request |
+| Run a large job at the provider's batch price | [OpenAI Batch](openai-batch-jobs.md), [Claude Message Batches](claude-batch-jobs.md) | The provider processes the whole job later. A local journal tracks it |
+| Use your own model server | [vLLM batch chat](vllm-batch-chat.md), [variable-length inference](variable-length-inference.md) | Independent conversations or model inputs |
+| Moderate text | [OpenAI moderation](openai-moderation.md) | Texts from separate callers |
+
+Live chat APIs take one conversation per request, so Async Batcher never merges prompts from different
+users. If identical requests overlap, [coalescing](coalescing.md) can share one call between them.
 
 ## Install
 

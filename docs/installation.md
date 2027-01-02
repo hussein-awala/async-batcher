@@ -45,8 +45,13 @@ uv add 'async-batcher[aws]==0.3.2'
 | `mongodb` | [MongoDB writes](databases.md#mongodb) using an application-owned asynchronous client |
 | `kafka` | [Kafka producer batches](kafka.md); configure the broker and caller-owned producer |
 | `pinecone` | [Pinecone vector operations](pinecone.md); configure the compatible index and namespace |
+| `openai` (0.4.0) | [OpenAI embeddings](openai-embeddings.md) with an application-owned async client |
+| `qdrant` (0.4.0) | [Filtered Qdrant search](qdrant-retrieval.md) with your own query encoder and async client |
 | `keras` | [Keras inference](machine-learning.md#keras); install a compatible backend separately |
 | `sklearn` | [scikit-learn inference](machine-learning.md#scikit-learn) with a fitted estimator |
+
+The `openai` and `qdrant` extras are not in the 0.3.x releases. Until 0.4.0 is published,
+[install them from source](#try-the-040-adapters-from-source).
 
 Combine extras when needed, for example `'async-batcher[aws,kafka]==0.3.2'`.
 Each guide specifies resource ownership, response mapping, and failure behavior.
