@@ -1,5 +1,7 @@
 # Choose batching for your workload
 
+If you are not sure that batching fits, start with [Should you batch?](when-to-batch.md)
+
 Start with [package installation](installation.md). The core has no runtime
 dependencies; install an adapter extra only when you use that backend.
 

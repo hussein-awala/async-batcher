@@ -181,37 +181,10 @@ then let the metrics client expose the recorded values. Use a small fixed set of
 payload values or batch IDs. Recreating instruments repeatedly in one registry can cause duplicate
 registration errors; define them once for the application or use separate registries.
 
-## Optional OpenTelemetry recipe
+## OpenTelemetry
 
-Configure an application-owned SDK `MeterProvider` and exporter before obtaining the meter;
-the API alone does not export data. The [official Python instrumentation guide](https://opentelemetry.io/docs/languages/python/instrumentation/#metrics)
-and [metrics API](https://opentelemetry-python.readthedocs.io/en/latest/api/metrics.html)
-describe provider setup and instruments. No OpenTelemetry package is required by this library.
-
-```python
-from opentelemetry import metrics
-
-from async_batcher import BatchEvent
-
-meter = metrics.get_meter("example.batcher")
-processing = meter.create_histogram("batcher.processing", unit="s")
-completed = meter.create_counter("batcher.dispatched.items", unit="1")
-
-
-def otel_batch(event: BatchEvent) -> None:
-    if event.processing_seconds is not None:
-        processing.record(event.processing_seconds)
-    for outcome in ("succeeded", "failed", "cancelled"):
-        completed.add(getattr(event, outcome), {"outcome": outcome})
-
-
-# Construct once: Doubler(on_batch=otel_batch).
-```
-
-Keep export work off the hook's critical path through your SDK's configured reader/exporter.
-If collecting batcher gauges through an SDK callback running on another thread, first copy a
-snapshot on the owning loop and let that callback read the immutable copy. The same outcome
-scope and cancellation limitations apply to both recipes.
+From 0.4.0, the `opentelemetry` extra exports these statistics and events as metrics, with a
+ready-made Grafana dashboard. See [OpenTelemetry metrics](opentelemetry.md).
 
 ## Exception details in logs
 
