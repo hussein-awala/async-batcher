@@ -41,6 +41,10 @@ async def main():
 asyncio.run(main())
 ```
 
+The [OpenAI embedding](openai-embeddings.md) and [Qdrant retrieval](qdrant-retrieval.md) adapters accept
+the same `capacity` argument. [Embedding sessions](query-embeddings.md) for Voyage, Cohere and Gemini take
+`query_capacity` and `document_capacity`.
+
 Use it when several batchers, groups or tenants in one process use the same limited backend. One
 batcher with a concurrency limit does not need it.
 

@@ -279,6 +279,12 @@ The table describes token searches. Text searches replace the two token budgets 
 | `max_groups` | 8 | Scope groups including idle or closing children |
 | `max_pending_items` | 256 | Owned requests across groups, including admission waits |
 | `concurrency` | 2 | Concurrent batches across groups, from encoding through search |
+| `capacity` | None | A [shared capacity](shared-capacity.md) share that replaces `concurrency` |
+
+Pass `capacity=provider.share(...)` when imports or other batchers call the same encoder provider. The
+share's `max_concurrent` then bounds this manager, and setting `concurrency` as well raises
+`ValueError`. Its units are input tokens, or UTF-8 bytes for text searches, so do not mix a text manager
+with token-counting batchers under one `units_per_minute`. A slot covers encoding and the Qdrant search.
 
 Each child runs one batch at a time. Identical token tuples share a vector only in the same
 dispatch. There is no cache across scopes or batches. A full queue or exhausted aggregate

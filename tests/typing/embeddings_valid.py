@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, assert_type
 
+from async_batcher import Capacity
 from async_batcher.embeddings import (
     CohereEmbeddings,
     EmbeddingSession,
@@ -29,7 +30,12 @@ def encoders(client: httpx2.AsyncClient) -> list[TextEmbeddings]:
 async def embed(encoder: TextEmbeddings) -> None:
     assert_type(await encoder.embed_queries(["text"]), list[list[float]])
     assert_type(await encoder.embed_documents(["text"]), list[list[float]])
-    async with encoder.session(max_queue_time=0.01) as session:
+    provider = Capacity(max_concurrent=4)
+    async with encoder.session(
+        max_queue_time=0.01,
+        query_capacity=provider.share(),
+        document_capacity=provider.share(priority=1, max_concurrent=3),
+    ) as session:
         assert_type(session, EmbeddingSession)
         assert_type(await session.embed_query("text"), list[float])
         assert_type(await session.embed_documents(["text"]), list[list[float]])

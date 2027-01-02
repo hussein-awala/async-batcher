@@ -101,8 +101,11 @@ fails every text in the same request.
   results are matched by `index`. Cohere and Gemini return vectors by position, so a provider that
   reordered them without reordering Cohere's echoed texts could not be detected.
 - HTTP errors reach every caller in the request and are not retried. Add a
-  [provider policy](provider-policy.md) for quotas and `Retry-After`. Separate sessions, workers and
-  providers each have their own limits.
+  [provider policy](provider-policy.md) for quotas and `Retry-After`.
+- Separate sessions have separate limits. To share one provider limit in a process, pass
+  `query_capacity` and `document_capacity` to `session()`, and give documents a lower priority or their
+  own rate so that an import leaves room for searches. Units are UTF-8 bytes, not provider tokens. See
+  [shared capacity](shared-capacity.md). Separate workers still have separate limits.
 - Batch failures are logged without exception details. Redact HTTP tracing and your own logs separately.
 
 ## Connect to search or LangChain
