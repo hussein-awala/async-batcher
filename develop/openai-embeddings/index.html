@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://hussein.awala.fr/async-batcher/develop/openai-embeddings/">
       
       
-        <link rel="prev" href="../ai-retrieval/">
+        <link rel="prev" href="../reranking/">
       
       
         <link rel="next" href="../qdrant-retrieval/">
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="3915dd983f85deea3433ac08cd12075c0ea6cbf9">
+    <meta name="documentation-source" content="ed86488fe768e9cddc375f067511c34ffb94ca2b">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/3915dd983f85deea3433ac08cd12075c0ea6cbf9"><code>3915dd983f85</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ed86488fe768e9cddc375f067511c34ffb94ca2b"><code>ed86488fe768</code></a>.
   
 
           </div>
@@ -1192,6 +1192,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1283,6 +1287,62 @@
     
   
     End-to-end local RAG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../query-embeddings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query and document embeddings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reranking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reranking results
   
 
     
@@ -2374,7 +2434,7 @@
 
 
 <h1 id="batch-openai-embeddings">Batch OpenAI embeddings<a class="headerlink" href="#batch-openai-embeddings" title="Permanent link">&para;</a></h1>
-<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/3915dd983f85deea3433ac08cd12075c0ea6cbf9/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
+<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/ed86488fe768e9cddc375f067511c34ffb94ca2b/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
 need one vector each.
 A shared <code>AsyncBatcher</code> collects compatible token sequences,
 then <code>OpenAIEmbeddings.embed_many</code> makes one SDK call and restores input order using each
@@ -2389,8 +2449,8 @@ Run this in your application's virtual environment from the checkout root.</p>
 The extra installs the OpenAI SDK. Import <code>EmbeddingInput</code> and <code>OpenAIEmbeddings</code> from
 <code>async_batcher.openai</code>. Importing the core <code>async_batcher</code> package alone requires no provider SDK.</p>
 <h2 id="try-it-without-credentials">Try it without credentials<a class="headerlink" href="#try-it-without-credentials" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/3915dd983f85deea3433ac08cd12075c0ea6cbf9/examples/recipes/openai_embeddings.py">offline demo</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/3915dd983f85deea3433ac08cd12075c0ea6cbf9/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ed86488fe768e9cddc375f067511c34ffb94ca2b/examples/recipes/openai_embeddings.py">offline demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/ed86488fe768e9cddc375f067511c34ffb94ca2b/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
 Run these commands from its root.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>openai<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.openai_embeddings
