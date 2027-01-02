@@ -93,6 +93,7 @@ nav:
       - Cookbook and recovery choices: cookbook.md
       - FastAPI service: fastapi-recipe.md
       - Variable-length inference: variable-length-inference.md
+      - Native vLLM batch chat: vllm-batch-chat.md
       - Cohere to Pinecone: cohere-pinecone.md
       - Resumable imports: resumable-import.md
       - Rejected-record imports: rejected-import.md
