@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="3e6c878f2a9d14eb86ec22e0772322491e36d68f">
+    <meta name="documentation-source" content="a9975f87fe64c92deaf4109b202c86ed98cc04bf">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/3e6c878f2a9d14eb86ec22e0772322491e36d68f"><code>3e6c878f2a9d</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a9975f87fe64c92deaf4109b202c86ed98cc04bf"><code>a9975f87fe64</code></a>.
   
 
           </div>
@@ -1477,6 +1477,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1705,6 +1709,62 @@
     
   
     Durable embedding handoff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../durable-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recoverable batch jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../openai-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenAI Batch jobs
   
 
     
@@ -2267,7 +2327,7 @@ dependencies; install an adapter extra only when you use that backend.</p>
 <h2 id="check-the-backend-contract-first">Check the backend contract first<a class="headerlink" href="#check-the-backend-contract-first" title="Permanent link">&para;</a></h2>
 <p>Batching helps when a bulk call amortizes network, transaction, or model overhead. A function that
 simply performs the same independent calls in sequence may add latency without reducing that work.
-Measure your own end-to-end latency and throughput; the included <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/BENCHMARK.md">benchmarks</a> do
+Measure your own end-to-end latency and throughput; the included <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/BENCHMARK.md">benchmarks</a> do
 not predict a particular database or model's performance.</p>
 <p>Before choosing limits, identify:</p>
 <ul>
@@ -2277,7 +2337,7 @@ not predict a particular database or model's performance.</p>
 <li>Which effects can already have happened when a request fails or its caller is cancelled.</li>
 <li>Who owns the client, model, executor, and any durable replay/checkpoint state.</li>
 </ul>
-<p>Use a built-in <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/README.md#optional-adapters">adapter</a> when its operation and failure contract fit.
+<p>Use a built-in <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/README.md#optional-adapters">adapter</a> when its operation and failure contract fit.
 Otherwise, wrap a bulk function with <a href="../functions/"><code>from_callable</code></a>, return one result per item,
 and use <a href="../bulk-processing/"><code>map</code></a> for bounded producers. A batcher does not make a backend
 transactional, enforce a request-rate limit, or persist queued work across a process crash.</p>

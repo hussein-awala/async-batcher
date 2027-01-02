@@ -53,6 +53,10 @@
          <lastmod>2027-01-02</lastmod>
     </url>
     <url>
+         <loc>https://hussein.awala.fr/async-batcher/develop/durable-jobs/</loc>
+         <lastmod>2027-01-02</lastmod>
+    </url>
+    <url>
          <loc>https://hussein.awala.fr/async-batcher/develop/dynamodb/</loc>
          <lastmod>2027-01-02</lastmod>
     </url>
@@ -90,6 +94,10 @@
     </url>
     <url>
          <loc>https://hussein.awala.fr/async-batcher/develop/observability/</loc>
+         <lastmod>2027-01-02</lastmod>
+    </url>
+    <url>
+         <loc>https://hussein.awala.fr/async-batcher/develop/openai-batch-jobs/</loc>
          <lastmod>2027-01-02</lastmod>
     </url>
     <url>

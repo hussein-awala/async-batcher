@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://hussein.awala.fr/async-batcher/develop/acknowledged-consumer/">
       
       
-        <link rel="prev" href="../durable-embeddings/">
+        <link rel="prev" href="../openai-batch-jobs/">
       
       
         <link rel="next" href="../provider-policy/">
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="3e6c878f2a9d14eb86ec22e0772322491e36d68f">
+    <meta name="documentation-source" content="a9975f87fe64c92deaf4109b202c86ed98cc04bf">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/3e6c878f2a9d14eb86ec22e0772322491e36d68f"><code>3e6c878f2a9d</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a9975f87fe64c92deaf4109b202c86ed98cc04bf"><code>a9975f87fe64</code></a>.
   
 
           </div>
@@ -1383,6 +1383,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1614,6 +1618,62 @@
     
   
     Durable embedding handoff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../durable-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recoverable batch jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../openai-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenAI Batch jobs
   
 
     
@@ -2262,7 +2322,7 @@
 
 
 <h1 id="acknowledge-after-a-durable-database-effect">Acknowledge after a durable database effect<a class="headerlink" href="#acknowledge-after-a-durable-database-effect" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/examples/recipes/acknowledged_consumer.py">consumer recipe</a> demonstrates a broker-neutral
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/examples/recipes/acknowledged_consumer.py">consumer recipe</a> demonstrates a broker-neutral
 contract: persist the chosen effect and its deduplication receipt in one SQLite transaction,
 then acknowledge that particular delivery. It uses only the standard library and the core
 batcher. It does not make a distributed exactly-once guarantee.</p>

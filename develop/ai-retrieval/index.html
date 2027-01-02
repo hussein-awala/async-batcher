@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="3e6c878f2a9d14eb86ec22e0772322491e36d68f">
+    <meta name="documentation-source" content="a9975f87fe64c92deaf4109b202c86ed98cc04bf">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/3e6c878f2a9d14eb86ec22e0772322491e36d68f"><code>3e6c878f2a9d</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a9975f87fe64c92deaf4109b202c86ed98cc04bf"><code>a9975f87fe64</code></a>.
   
 
           </div>
@@ -1494,6 +1494,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1722,6 +1726,62 @@
     
   
     Durable embedding handoff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../durable-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recoverable batch jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../openai-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenAI Batch jobs
   
 
     
@@ -2297,7 +2357,7 @@
 
 <h1 id="batch-retrieval-for-independent-answers">Batch retrieval for independent answers<a class="headerlink" href="#batch-retrieval-for-independent-answers" title="Permanent link">&para;</a></h1>
 <p>Four callers ask "How many days is the refund period?" Each has a different combination of
-authorized scope and catalog. The <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/examples/recipes/local_rag.py">local RAG example</a> indexes
+authorized scope and catalog. The <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/examples/recipes/local_rag.py">local RAG example</a> indexes
 eight short passages, retrieves one source per question and generates four answers. You can try
 the individual components without downloading models first.</p>
 <p>These recipes are planned for <strong>Async Batcher 0.4.0</strong>. Use the development checkout containing
@@ -2316,7 +2376,7 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
   mock transport that reverses its synthetic vectors. The recipe restores input order.</li>
 <li><a href="../qdrant-retrieval/">Filtered Qdrant search</a> compares batched searches with individual
   lookups using an in-memory collection and a deterministic encoder.</li>
-<li>The <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/tests/provider_recipes/test_ai_retrieval.py">composition tests</a> pass SDK responses
+<li>The <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/tests/provider_recipes/test_ai_retrieval.py">composition tests</a> pass SDK responses
   to Qdrant. Duplicate indices must fail before search. The tests also check the source each
   caller passes to an independent answer function. Ordinary CI downloads no model weights.</li>
 </ul>
@@ -2408,8 +2468,8 @@ server with Ctrl+C. Use the default in-memory mode for a run without network acc
 </tr>
 </tbody>
 </table>
-<p>The CPU example uses fixed input sizes, two scopes and four tasks. The <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/examples/recipes/minilm.py">encoder</a>
-rejects rows over 256 tokens including special tokens. The <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/examples/recipes/flan_t5.py">generator</a>
+<p>The CPU example uses fixed input sizes, two scopes and four tasks. The <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/examples/recipes/minilm.py">encoder</a>
+rejects rows over 256 tokens including special tokens. The <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/examples/recipes/flan_t5.py">generator</a>
 limits prompts to 512 tokens and stops after 32 decoding steps. Synchronous model work runs in
 threads. Cancelling a caller cannot interrupt inference already running. A long-lived service
 should own its <a href="../operations/">worker capacity and shutdown sequence</a>. The example uses
@@ -2441,7 +2501,7 @@ index when switching embedding spaces.</p>
 See <a href="../qdrant-retrieval/#borrow-a-client-and-an-encoder">Qdrant service wiring</a> for per-caller
 submission and <a href="../provider-policy/">provider policy</a> for rate limits. An already assembled list
 can go straight to a compatible backend. Compare with bounded concurrent calls and a native
-list using the <a href="https://github.com/hussein-awala/async-batcher/blob/3e6c878f2a9d14eb86ec22e0772322491e36d68f/benchmarks/EMBEDDINGS.md">embedding benchmark</a> before tuning a collection window.</p>
+list using the <a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/benchmarks/EMBEDDINGS.md">embedding benchmark</a> before tuning a collection window.</p>
 
 
 
