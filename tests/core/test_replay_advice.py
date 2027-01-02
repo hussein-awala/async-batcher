@@ -120,6 +120,27 @@ def test_call_limit_covers_every_group():
     assert simulate(traffic, limited).max_concurrent_calls == 2
 
 
+@pytest.mark.parametrize("share_duplicates", [False, True])
+@pytest.mark.parametrize("group_by", [None, "group"])
+def test_call_limit_applies_to_every_kind_of_client(group_by, share_duplicates):
+    policy = dynamic_batches(
+        max_batch_size=1,
+        concurrency=4,
+        max_concurrent_calls=1,
+        group_by=group_by,
+        share_duplicates=share_duplicates,
+    )
+    assert simulate([Arrival(at=0)] * 4, policy).max_concurrent_calls == 1
+
+
+@pytest.mark.parametrize("share_duplicates", [False, True])
+def test_a_batch_waiting_for_the_call_limit_keeps_growing(share_duplicates):
+    traffic = [Arrival(at=0, group="a"), Arrival(at=0.1, group="b"), Arrival(at=0.5, group="b")]
+    policy = dynamic_batches(group_by="group", max_concurrent_calls=1, share_duplicates=share_duplicates)
+    report = simulate(traffic, policy, service=ServiceModel(fixed=1, per_item=0))
+    assert (report.calls, report.max_concurrent_calls, report.succeeded) == (2, 1, 3)
+
+
 def test_duplicates_share_only_within_tenant_and_group():
     same = Arrival(at=0, tenant="a", group="g", key="k")
     traffic = [same, same, replace(same, tenant="b"), replace(same, group="h"), Arrival(at=0), Arrival(at=0)]
