@@ -1,0 +1,276 @@
+{
+  "mode": "local",
+  "started_at": "2027-01-02T16:25:23.998293+00:00",
+  "environment": {
+    "commit": "0b191d2e84065e8f7209f075540867bb7a621a00",
+    "working_tree_dirty": false,
+    "python": "3.11.18 (main, Oct 26 2026, 15:28:55) [GCC 13.3.0]",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "logical_cpu_count": 4,
+    "packages": {
+      "PyYAML": "6.0.5",
+      "Pygments": "2.21.1",
+      "annotated-doc": "0.0.7",
+      "annotated-types": "0.8.0",
+      "anthropic": "2.25.0",
+      "anyio": "4.16.0",
+      "async-batcher": "0.0.1",
+      "certifi": "2026.11.20",
+      "click": "8.5.1",
+      "coverage": "7.18.1",
+      "docstring_parser": "0.18.0",
+      "fastapi": "0.170.4",
+      "filelock": "4.7.0",
+      "flatbuffers": "26.12.11",
+      "fsspec": "2026.9.0",
+      "grpcio": "1.86.1",
+      "h11": "0.16.0",
+      "h2": "4.4.1",
+      "hf-xet": "1.8.2",
+      "hpack": "4.2.0",
+      "httpcore": "1.0.9",
+      "httpcore2": "2.18.4",
+      "httpx": "0.29.0",
+      "httpx2": "2.18.4",
+      "huggingface_hub": "2.9.0",
+      "hyperframe": "6.2.0",
+      "idna": "3.22",
+      "iniconfig": "2.3.1",
+      "jiter": "0.21.0",
+      "numpy": "2.4.6",
+      "onnxruntime": "1.32.0",
+      "openai": "3.77.0",
+      "opentelemetry-api": "1.46.2",
+      "packaging": "26.4",
+      "pluggy": "1.7.0",
+      "portalocker": "4.5.0",
+      "protobuf": "7.37.1",
+      "pydantic": "2.14.4",
+      "pydantic_core": "2.50.5",
+      "pytest": "9.2.0",
+      "pytest-asyncio": "1.5.0",
+      "qdrant-client": "1.21.0",
+      "sniffio": "1.3.1",
+      "starlette": "1.11.2",
+      "tokenizers": "0.23.3",
+      "tqdm": "4.70.2",
+      "truststore": "0.10.5",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0",
+      "urllib3": "2.8.1",
+      "uvicorn": "0.58.0"
+    }
+  },
+  "trials": [
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.6673254469997119
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.7080255500000021
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 0.9948814630001834
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.532526018000226
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.725291875000039
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.7403510350000033
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.9962795849996837
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 0.9999266220002028
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.7487752760002877
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.905045624000195
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 0.9856136510002216
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.5911063920002562
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.710325505000128
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.690154918999724
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.6291284650001217
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 1.0806369940000877
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.7425874059999842
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.7764738760001819
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 0.9699854639998193
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.5637403420000737
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.689828235999812
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.7426783460000479
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.7665861620002943
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 1.1557458259999294
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.6985181280001598
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.739333717000136
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 1.148998051000035
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.6731206100002964
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.7002904999999373
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.722366922999754
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.7205868040000496
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 0.9690676509999321
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.6405845509998471
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.7261658370002806
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 1.1307811240003502
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.5211827290004294
+    },
+    {
+      "workload": "similar lengths",
+      "case": "one query per call",
+      "seconds": 0.6681644770001185
+    },
+    {
+      "workload": "similar lengths",
+      "case": "queries together",
+      "seconds": 0.5909708859999228
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "one query per call",
+      "seconds": 1.4313116480002464
+    },
+    {
+      "workload": "mixed lengths",
+      "case": "queries together",
+      "seconds": 0.8915333439999813
+    }
+  ],
+  "model": {
+    "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "sha256": {
+      "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "model.onnx": "5d3e70fd0c9ff14b9b5169a51e957b7a9c74897afd0a35ce4bd318150c1d4d4a"
+    },
+    "rows_per_run": 8
+  }
+}
