@@ -69,10 +69,12 @@ async def main(action):
             if await jobs.poll(key, provider):
                 for outcome in await jobs.results(key):
                     print(outcome.row_id, outcome.status)
+        elif action == "find":
+            print(await jobs.find(key, provider))
         elif action == "reconcile":
             await jobs.reconcile(key, os.environ["VERIFIED_BATCH_ID"], provider)
         elif action != "status":
-            raise ValueError("Choose submit, status, poll or reconcile")
+            raise ValueError("Choose submit, status, poll, find or reconcile")
         print(await jobs.status(key))
 
 
@@ -96,9 +98,10 @@ for refusals and validate your expected answer before consuming it. The recipe p
 - **Unknown.** An intent exists without a confirmed receipt. A timeout, cancellation or process
   failure may have happened before or after the paid request. Once creation may have begun, even
   HTTP 401 or a malformed acknowledgement preserves this intent. A `BatchJobError` on submission
-  includes the operation and HTTP status when available. Use `status` and find the unique
-  matching batch in the same project by its `attempt_id` and `fingerprint` metadata. Verify the
-  candidate, set `VERIFIED_BATCH_ID` and run `reconcile`. If no unique match exists, investigate
+  includes the operation and HTTP status when available. Use
+  [`find`](durable-jobs.md#find-a-lost-job) to search the project's batches for the matching
+  `attempt_id` and `fingerprint` metadata. It works while the batch is still running. Set
+  `VERIFIED_BATCH_ID` to its `remote_id` and run `reconcile`. If no unique match exists, investigate
   manually. Creating a replacement may charge twice.
 - **Independently confirmed refusal.** If the provider confirms that the specific
   attempt created no batch and `status.refusal_status` is set, an operator can

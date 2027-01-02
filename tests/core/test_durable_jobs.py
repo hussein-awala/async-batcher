@@ -11,10 +11,12 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from examples.recipes import durable_jobs
 from examples.recipes.durable_jobs import (
     DemoProvider,
     DurableJobs,
     JobIdentity,
+    Lookup,
     Outcome,
     Receipt,
     Row,
@@ -657,3 +659,63 @@ async def test_preflight_must_be_synchronous_and_insert_must_commit_before_creat
     with pytest.raises(sqlite3.IntegrityError, match="intent"):
         await jobs.submit("run", IDENTITY, ROWS, provider)
     assert not provider.attempts
+
+
+async def test_lookup_reports_without_changing_the_journal(tmp_path, monkeypatch):
+    monkeypatch.setattr(durable_jobs.time, "time", lambda: 10_000.0)
+    seen = []
+
+    class Lost(Provider):
+        answer = Lookup()
+
+        async def submit(self, attempt):
+            await super().submit(attempt)
+            raise TimeoutError
+
+        async def find(self, attempt, since):
+            seen.append((attempt, since))
+            return self.answer
+
+    path = tmp_path / "jobs.sqlite"
+    jobs, provider = DurableJobs(path), Lost()
+    with pytest.raises(TimeoutError):
+        await jobs.submit("run", IDENTITY, ROWS, provider)
+    for lookup, remote_id in (
+        (Lookup(("remote-1",)), "remote-1"),
+        (Lookup(("remote-1",), ("other",)), "remote-1"),
+        (Lookup(("remote-1",), complete=False), None),
+        (Lookup(("remote-1", "remote-2")), None),
+        (Lookup(possible=("remote-1",)), None),
+        (Lookup(), None),
+    ):
+        provider.answer = lookup
+        assert await jobs.find("run", provider) == lookup
+        assert lookup.remote_id == remote_id
+        assert (await jobs.status("run")).state == "unknown"
+    # The search starts before the intent, because provider clocks differ and can truncate seconds.
+    assert seen[0] == (provider.attempts["remote-1"], 10_000.0 - 900)
+    for invalid in (None, Lookup(["remote-1"]), Lookup(("a", "a")), Lookup(("a",), ("a",)), Lookup(("",))):
+        provider.answer = invalid
+        with pytest.raises(ValueError):
+            await jobs.find("run", provider)
+    # Journals written before lookups existed have no intent time.
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE job_intents")
+    provider.answer = Lookup()
+    await jobs.find("run", provider)
+    assert seen[-1][1] is None
+    await jobs.reconcile("run", "remote-1", provider)
+    with pytest.raises(RuntimeError, match="already has"):
+        await jobs.find("run", provider)
+
+
+async def test_a_released_reservation_leaves_no_intent_time(tmp_path):
+    class Rejected(Provider):
+        async def submit(self, attempt):
+            raise SubmissionRejected("upload", 401)
+
+    path = tmp_path / "jobs.sqlite"
+    with pytest.raises(SubmissionRejected):
+        await DurableJobs(path).submit("run", IDENTITY, ROWS, Rejected())
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT count(*) FROM job_intents").fetchone() == (0,)
