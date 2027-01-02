@@ -97,6 +97,8 @@ nav:
       - Resumable imports: resumable-import.md
       - Rejected-record imports: rejected-import.md
       - Durable embedding handoff: durable-embeddings.md
+      - Recoverable batch jobs: durable-jobs.md
+      - OpenAI Batch jobs: openai-batch-jobs.md
       - Acknowledged message consumer: acknowledged-consumer.md
       - Provider quotas and retries: provider-policy.md
   - Operations:
