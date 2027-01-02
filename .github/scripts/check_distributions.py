@@ -51,6 +51,7 @@ PUBLIC_IMPORTS = {
             "VoyageEmbeddings",
         )
     },
+    "langchain": dict.fromkeys(("langchain", "langchain.embeddings"), ("BatchedEmbeddings",)),
     "qdrant": dict.fromkeys(
         ("qdrant", "qdrant.retrieval"),
         ("Search", "TextSearch", "Hit", "Hybrid", "retrieval_groups", "text_retrieval_groups"),

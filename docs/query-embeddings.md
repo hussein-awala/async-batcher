@@ -112,33 +112,29 @@ its own batching. Use the encoder there, not a session. The
 [Voyage guide](voyage-embeddings.md#search-qdrant-with-voyage-queries) shows the call. For Gemini, also set
 the adapter's `max_input_bytes` to the encoder's limit, which is lower than the adapter's default.
 
-A session has the two operations of the
-[LangChain `Embeddings` interface](https://reference.langchain.com/python/langchain-core/embeddings/embeddings/Embeddings)
-under async names:
+For LangChain, install both parts with the `langchain` extra and wrap an open session:
 
-```python
-from langchain_core.embeddings import Embeddings
-
-
-class AsyncOnlyEmbeddings(Embeddings):
-    def __init__(self, session):
-        self.session = session
-
-    async def aembed_query(self, text):
-        return await self.session.embed_query(text)
-
-    async def aembed_documents(self, texts):
-        return await self.session.embed_documents(texts)
-
-    def embed_query(self, text):
-        raise NotImplementedError("Use aembed_query")
-
-    def embed_documents(self, texts):
-        raise NotImplementedError("Use aembed_documents")
+```bash
+python -m pip install '.[langchain]' numpy  # InMemoryVectorStore needs NumPy
 ```
 
-Some vector stores call the synchronous methods, or use one method for both roles, even from async code.
-Check yours first.
+```python
+from async_batcher.langchain import BatchedEmbeddings
+from langchain_core.vectorstores import InMemoryVectorStore
+
+
+async def search(encoder, texts, question):
+    async with encoder.session() as session:
+        store = InMemoryVectorStore(BatchedEmbeddings(session))
+        await store.aadd_texts(texts)
+        return await store.asimilarity_search(question)
+```
+
+`BatchedEmbeddings` is async only. Use the store's async methods (`aadd_texts`, `asimilarity_search`) while
+the session is open. The synchronous methods raise `NotImplementedError`, because a session belongs to one
+event loop. Some stores have async methods that call the synchronous embedding methods in a thread, and
+those stores fail with the same error. Check that yours calls `aembed_documents` to index and `aembed_query`
+to search. The adapter cannot tell the roles apart if a store uses one method for both.
 
 ## Run without credentials
 
