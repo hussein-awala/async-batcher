@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="27ae5841226428d06cfb06d8bec169f39c5abe06">
+    <meta name="documentation-source" content="713cc91e13eb90992527aa39d9fec334e8228fe1">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/27ae5841226428d06cfb06d8bec169f39c5abe06"><code>27ae58412264</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/713cc91e13eb90992527aa39d9fec334e8228fe1"><code>713cc91e13eb</code></a>.
   
 
           </div>
@@ -1510,6 +1510,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#match-an-existing-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Match an existing collection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#combine-dense-and-sparse-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Combine dense and sparse search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-against-a-real-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test against a real server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limits-and-failure-handling" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2545,6 +2578,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#match-an-existing-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Match an existing collection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#combine-dense-and-sparse-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Combine dense and sparse search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-against-a-real-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test against a real server
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limits-and-failure-handling" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2577,7 +2643,7 @@
 
 <h1 id="filtered-qdrant-retrieval">Filtered Qdrant retrieval<a class="headerlink" href="#filtered-qdrant-retrieval" title="Permanent link">&para;</a></h1>
 <p>Two callers can ask the same question about different catalogs. Within one trusted scope, the
-<a href="https://github.com/hussein-awala/async-batcher/blob/27ae5841226428d06cfb06d8bec169f39c5abe06/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
+<a href="https://github.com/hussein-awala/async-batcher/blob/713cc91e13eb90992527aa39d9fec334e8228fe1/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
 when they share a batch. It sends a separate Qdrant query for each caller, with that caller's
 scope, catalog and result limit. Each receives a ranked tuple of <code>Hit(id, score)</code> values.</p>
 <h2 id="install-the-optional-adapter">Install the optional adapter<a class="headerlink" href="#install-the-optional-adapter" title="Permanent link">&para;</a></h2>
@@ -2617,8 +2683,8 @@ Choose a manager from <code>async_batcher.qdrant</code> according to the encoder
 has no dependency on Qdrant. Supply your own async query encoder and an <code>AsyncQdrantClient</code>.
 The adapter rejects a synchronous <code>QdrantClient</code> before sending work to the encoder.</p>
 <h2 id="run-the-offline-example">Run the offline example<a class="headerlink" href="#run-the-offline-example" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/27ae5841226428d06cfb06d8bec169f39c5abe06/examples/recipes/qdrant_retrieval.py">demo</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/27ae5841226428d06cfb06d8bec169f39c5abe06/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/713cc91e13eb90992527aa39d9fec334e8228fe1/examples/recipes/qdrant_retrieval.py">demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/713cc91e13eb90992527aa39d9fec334e8228fe1/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
 Run them from the repository root.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>qdrant<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.qdrant_retrieval
@@ -2684,9 +2750,10 @@ each request after authorizing both catalogs and preparing a tuple of token IDs.
 </code></pre></div>
 <p>Derive <code>scope</code> from trusted application state and check catalog access before submission.
 Group keys and payload checks cannot grant access. Store both fields as strings on every
-point. Use the collection's default dense vector and a query encoder compatible with the
-indexed documents, tokenizer, dimension and distance metric. Bound the requested top-k in
-your application. The adapter checks that <code>limit</code> is a positive integer.</p>
+point. Use a query encoder compatible with the indexed documents, tokenizer, dimension and
+distance metric. Searches use the collection's default dense vector unless you
+<a href="#match-an-existing-collection">name another</a>. Bound the requested top-k in your application.
+The adapter checks that <code>limit</code> is a positive integer.</p>
 <p>The async callable receives a list of nonempty tuples of nonnegative integer token IDs and
 returns one finite vector of length <code>dimensions</code> per input, in order. Calling the bulk
 function directly keeps one collection window per scope. For OpenAI, install the separate
@@ -2726,6 +2793,117 @@ dimensions and preprocessing policy for the lifetime of the collection.</p>
 raw UTF-8 bytes before deduplication. Budget separately for provider prefixes, JSON framing
 and tokenizer limits. Only exact string matches share an embedding within one scope and
 dispatch. The adapter does not normalize or strip text before encoding.</p>
+<h2 id="match-an-existing-collection">Match an existing collection<a class="headerlink" href="#match-an-existing-collection" title="Permanent link">&para;</a></h2>
+<p>Both managers accept the same optional settings for collections with a different layout.
+They apply to every search in the manager. Leaving them out keeps the behavior described above.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>using</code></td>
+<td>The unnamed vector</td>
+<td>Searches a <a href="https://qdrant.tech/documentation/concepts/vectors/#named-vectors">named dense vector</a></td>
+</tr>
+<tr>
+<td><code>scope_field</code>, <code>catalog_field</code></td>
+<td><code>"scope"</code>, <code>"catalog"</code></td>
+<td>Payload fields that hold the two filter values</td>
+</tr>
+<tr>
+<td><code>score_threshold</code></td>
+<td>None</td>
+<td>Asks Qdrant to drop weaker matches, so a caller can get fewer hits or an empty tuple</td>
+</tr>
+<tr>
+<td><code>payload_fields</code></td>
+<td><code>()</code></td>
+<td>Fields to return in <code>Hit.payload</code></td>
+</tr>
+<tr>
+<td><code>hybrid</code></td>
+<td>None</td>
+<td>Adds a <a href="#combine-dense-and-sparse-search">sparse search</a> and fuses both rankings</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.qdrant</span><span class="w"> </span><span class="kn">import</span> <span class="n">text_retrieval_groups</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_searches</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">encoder</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">text_retrieval_groups</span><span class="p">(</span>
+        <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span>
+        <span class="n">collection</span><span class="o">=</span><span class="s2">"articles"</span><span class="p">,</span>
+        <span class="n">embed_many</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">embed_queries</span><span class="p">,</span>
+        <span class="n">dimensions</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">dimensions</span><span class="p">,</span>
+        <span class="n">using</span><span class="o">=</span><span class="s2">"body"</span><span class="p">,</span>
+        <span class="n">scope_field</span><span class="o">=</span><span class="s2">"metadata.tenant"</span><span class="p">,</span>
+        <span class="n">catalog_field</span><span class="o">=</span><span class="s2">"metadata.source"</span><span class="p">,</span>
+        <span class="n">score_threshold</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
+        <span class="n">payload_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"metadata.title"</span><span class="p">,</span> <span class="s2">"page_content"</span><span class="p">],</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>Names are plain or dotted. A dot reads a nested object, so <code>metadata.tenant</code> matches
+<code>{"metadata": {"tenant": "north"}}</code>. Array and quoted paths are rejected. The adapter always
+filters on both fields and fails a search if any returned point has another value in either one.
+Create the keyword indexes on the names you configure.</p>
+<p><code>Hit.payload</code> maps each requested name to its value, such as <code>{"metadata.title": "Returns"}</code>. It
+omits names that the point lacks, and it is <code>None</code> when nothing was requested. The payload stays
+out of <code>repr(hit)</code>, but it can hold private text, so avoid logging it.</p>
+<p>Choose the threshold from your own relevance measurements. Its scale depends on the model and
+the distance metric, and with a Euclidean or Manhattan metric lower scores are better.</p>
+<h2 id="combine-dense-and-sparse-search">Combine dense and sparse search<a class="headerlink" href="#combine-dense-and-sparse-search" title="Permanent link">&para;</a></h2>
+<p>Dense vectors can miss exact terms such as product codes. <a href="https://qdrant.tech/documentation/concepts/hybrid-queries/">Hybrid search</a>
+runs a second search over a sparse vector and lets Qdrant fuse both rankings. Give the manager a
+second bulk encoder and the name of the sparse vector.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.qdrant</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hybrid</span><span class="p">,</span> <span class="n">text_retrieval_groups</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_hybrid_searches</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">encoder</span><span class="p">,</span> <span class="n">sparse_encoder</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">text_retrieval_groups</span><span class="p">(</span>
+        <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span>
+        <span class="n">collection</span><span class="o">=</span><span class="s2">"articles"</span><span class="p">,</span>
+        <span class="n">embed_many</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">embed_queries</span><span class="p">,</span>
+        <span class="n">dimensions</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">dimensions</span><span class="p">,</span>
+        <span class="n">using</span><span class="o">=</span><span class="s2">"body"</span><span class="p">,</span>
+        <span class="n">hybrid</span><span class="o">=</span><span class="n">Hybrid</span><span class="p">(</span>
+            <span class="n">embed_sparse_many</span><span class="o">=</span><span class="n">sparse_encoder</span><span class="o">.</span><span class="n">embed_queries</span><span class="p">,</span>
+            <span class="n">using</span><span class="o">=</span><span class="s2">"terms"</span><span class="p">,</span>
+            <span class="n">candidates</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p><code>embed_sparse_many</code> is async. It receives the same distinct inputs as the dense encoder and returns
+one <code>qdrant_client.models.SparseVector</code> per input, in order. Return an empty vector for a query
+without known terms. The dense ranking then decides alone. The sparse encoder runs first, so its
+failure stops the batch before a paid dense call.</p>
+<p>Each batch still makes one Qdrant call. Every search in it holds a dense and a sparse sub-query, each
+proposing the larger of <code>candidates</code> and the caller's <code>limit</code>. The scope and catalog filter is
+on both sub-queries and on the fused query, so tenant isolation does not depend on how the server
+passes filters down. The repeated conditions count towards a server's filter limits.</p>
+<p>Fusion defaults to reciprocal rank fusion. Pass <code>fusion=models.Fusion.DBSF</code> for distribution-based
+scores. Fused scores are not similarities, so <code>score_threshold</code> cannot be combined with <code>hybrid</code>.
+Hybrid search is not always better. Compare both on your own questions before paying for a second index.</p>
+<h2 id="test-against-a-real-server">Test against a real server<a class="headerlink" href="#test-against-a-real-server" title="Permanent link">&para;</a></h2>
+<p>The in-memory client ignores payload indexes and strict mode, and its fused scores can differ from a
+server's. CI therefore also runs the <a href="https://github.com/hussein-awala/async-batcher/blob/713cc91e13eb90992527aa39d9fec334e8228fe1/tests/integration/qdrant/test_qdrant.py">integration suite</a>
+against Qdrant 1.21.0 over HTTP and gRPC. Its collections refuse filters on unindexed fields and
+searches without a tenant condition. These are functional checks with synthetic vectors, not
+speed or relevance measurements.</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker-compose/qdrant.yml<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>.github/scripts/wait_for_service.py<span class="w"> </span>qdrant
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/integration/qdrant
+docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker-compose/qdrant.yml<span class="w"> </span>down<span class="w"> </span>--volumes
+</code></pre></div>
+<p>To get the same protection in your collection, set <code>unindexed_filtering_retrieve=False</code> and
+<code>require_tenant_filter=True</code> in its
+<a href="https://qdrant.tech/documentation/guides/administration/#strict-mode">strict mode settings</a>, and create
+the scope index with <code>is_tenant=True</code>.</p>
 <h2 id="limits-and-failure-handling">Limits and failure handling<a class="headerlink" href="#limits-and-failure-handling" title="Permanent link">&para;</a></h2>
 <p>The table describes token searches. Text searches replace the two token budgets with
 <code>max_input_bytes</code> and <code>max_batch_bytes</code>. All other limits and failure rules apply to both.</p>
@@ -2789,11 +2967,14 @@ and <a href="../cost-aware-batching/">cost limits</a> for how a batch splits.</p
 Qdrant response count also fails the whole dispatch. The adapter requests
 <code>on_error="fail_query"</code> and reports a returned query error only to that caller. A remote
 server needs <a href="https://qdrant.tech/documentation/search/search/#handle-errors-per-query">Qdrant 1.21.0 or later</a>
-for this option. Authorization failures and timeouts still affect the whole batch.</p>
+for this option. Authorization failures, timeouts and strict mode errors still affect the whole
+batch. For example, one <code>limit</code> above the server's <code>max_query_limit</code> fails every search sent with
+it, so cap <code>limit</code> before submission. The hybrid <code>candidates</code> count towards the same maximum.</p>
 <p>The adapter pairs responses with requests by position. It checks each ranking's length,
-point IDs, finite scores and both payload fields before returning any hits. These checks
+point IDs, finite scores and both filter fields before returning any hits. These checks
 cannot detect swapped responses with identical filters and limits. A missing match gives
-an empty tuple. The adapter preserves Qdrant's ordering and returns no payloads or vectors.</p>
+an empty tuple. The adapter preserves Qdrant's ordering. It never returns vectors, and returns only
+the payload fields you request.</p>
 <p>Cancellation stops the caller's wait. A submitted child request can still run and retain its
 capacity. Stop intake, let the manager drain on context exit, then close the borrowed clients
 and encoder resources. Set backend deadlines separately from the collection window. The
