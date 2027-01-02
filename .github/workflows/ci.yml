@@ -188,7 +188,7 @@ jobs:
           uv run --no-sync python -m coverage run --parallel-mode -m pytest "tests/adapters/$TEST_SUITE" -ra
 
       - name: Check installed adapter type contracts
-        if: ${{ contains(fromJSON('["aws","kafka","openai","qdrant"]'), matrix.suite) }}
+        if: ${{ contains(fromJSON('["aws","kafka","openai","embeddings","qdrant"]'), matrix.suite) }}
         env:
           TEST_SUITE: ${{ matrix.suite }}
         run: uv run --no-sync python .github/scripts/check_public_typing.py --adapter "$TEST_SUITE"

@@ -89,7 +89,7 @@ class PublicTypingValidationTests(unittest.TestCase):
         self.assertEqual(diagnostics(result, self.fixture), Counter())
 
     def test_sdk_exports_preserve_lock_hashes_and_select_only_required_groups(self):
-        for adapter in ("aws", "kafka", "openai", "qdrant"):
+        for adapter in ("aws", "kafka", "openai", "embeddings", "qdrant"):
             with self.subTest(adapter=adapter):
                 command = dependency_export("uv", self.fixture.parent, self.fixture, adapter)
                 self.assertIn("--locked", command)
@@ -103,7 +103,7 @@ class PublicTypingValidationTests(unittest.TestCase):
             dependency_export("uv", self.fixture.parent, self.fixture, "unknown")
 
     def test_kafka_analyzes_unmarked_sdk_instead_of_ignoring_imports(self):
-        for adapter in (None, "aws", "kafka", "openai", "qdrant"):
+        for adapter in (None, "aws", "kafka", "openai", "embeddings", "qdrant"):
             with self.subTest(adapter=adapter):
                 config = checker_config(adapter)
                 self.assertIn("strict = True", config)

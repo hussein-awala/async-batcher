@@ -80,9 +80,10 @@ syncs `.venv` to the specified locked groups and extra, removing packages outsid
 | MongoDB | `uv sync --locked --no-default-groups --group test --extra mongodb` | `uv run --no-sync python -m pytest tests/adapters/mongodb` |
 | Pinecone | `uv sync --locked --no-default-groups --group test --extra pinecone` | `uv run --no-sync python -m pytest tests/adapters/pinecone` |
 | OpenAI | `uv sync --locked --no-default-groups --group test --extra openai` | `uv run --no-sync python -m pytest tests/adapters/openai` |
+| Hosted embeddings | `uv sync --locked --no-default-groups --group test --extra embeddings` | `uv run --no-sync python -m pytest tests/adapters/embeddings` |
 | Qdrant | `uv sync --locked --no-default-groups --group test --extra qdrant` | `uv run --no-sync python -m pytest tests/adapters/qdrant` |
 
-OpenAI adapter tests use an in-memory SDK transport. Qdrant runs in local mode with a supplied
+OpenAI and hosted embedding tests use in-memory transports. Qdrant runs in local mode with a supplied
 encoder. Each adapter has its own [installed typing check](docs/typing.md). The provider
 recipe suite also tests their composition.
 

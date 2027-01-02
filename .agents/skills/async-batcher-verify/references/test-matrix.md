@@ -9,7 +9,7 @@ this reference and the current checkout differ. The current endpoints are Python
 | --- | --- | --- |
 | Core admission, dispatch, lifecycle, cost, cancellation, context, stats | Focused regression, full `tests/core`; both interpreter endpoints for interpreter-sensitive changes | Core checks on Windows and both macOS architectures; affected adapters/recipes for shared contracts |
 | Map, grouped batching, coalescing | Matching stream/ownership regressions and full core suite; cover early exit, source/item failure, cancellation and bounded work as applicable | Core matrix and installed public typing when signatures change |
-| Public constructors, annotations, exports, `py.typed` | Core typing gate and installed AWS, Kafka, OpenAI and Qdrant consumers when shared options or those adapters change | Corresponding installed SDK gates and distribution probes |
+| Public constructors, annotations, exports, `py.typed` | Core typing gate and installed AWS, Kafka, OpenAI, embeddings and Qdrant consumers when shared options or those adapters change | Corresponding installed SDK gates and distribution probes |
 | Adapter request/response/retry behavior | Install its extra, preflight imports, run its adapter directory; run relevant core tests if options/lifecycle changed | Local-service integration suite when one exists and backend behavior is affected |
 | Standard-library recipes | Matching `tests/core/test_*recipe*` or specific consumer/stream tests, plus affected core tests | Core platform checks, especially file/SQLite/process behavior |
 | FastAPI/HTTP recipes | `tests/examples` plus the relevant core recipe tests | HTTP jobs at both interpreter endpoints |
@@ -45,7 +45,7 @@ uv run --no-sync python .github/scripts/check_public_typing.py --adapter kafka
 uv run --no-sync python .github/scripts/check_distributions.py --adapter kafka
 ```
 
-Use `aws`, `openai` or `qdrant` in the same commands for those adapters.
+Use `aws`, `openai`, `embeddings` or `qdrant` in the same commands for those adapters.
 The installed typing helper exports locked SDK dependencies
 and runs positive, negative, and missing-marker controls in isolation. An ordinary mypy run on the
 checkout does not replace it. Other adapters use the import/distribution probe but have no separate

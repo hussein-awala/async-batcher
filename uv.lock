@@ -438,6 +438,9 @@ aws = [
     { name = "idna" },
     { name = "urllib3" },
 ]
+embeddings = [
+    { name = "httpx2" },
+]
 kafka = [
     { name = "aiokafka" },
 ]
@@ -527,6 +530,7 @@ requires-dist = [
     { name = "aioboto3", marker = "extra == 'aws'", specifier = ">=15.5,<16" },
     { name = "aiohttp", marker = "extra == 'aws'", specifier = ">=3.14.4,<4" },
     { name = "aiokafka", marker = "extra == 'kafka'", specifier = ">=0.15.0,<1" },
+    { name = "httpx2", marker = "extra == 'embeddings'", specifier = ">=2.16,<3" },
     { name = "idna", marker = "extra == 'aws'", specifier = ">=3.15,<4" },
     { name = "keras", marker = "extra == 'keras'", specifier = ">=3.15.1,<4" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=3.77,<4" },
@@ -539,7 +543,7 @@ requires-dist = [
     { name = "sqlalchemy", extras = ["asyncio"], marker = "extra == 'sqlalchemy'", specifier = ">=2.0.10,<3" },
     { name = "urllib3", marker = "extra == 'aws'", specifier = ">=2.8.0,<3" },
 ]
-provides-extras = ["aws", "kafka", "scylla", "keras", "sklearn", "sqlalchemy", "pinecone", "openai", "qdrant", "mongodb"]
+provides-extras = ["aws", "kafka", "scylla", "keras", "sklearn", "sqlalchemy", "pinecone", "openai", "embeddings", "qdrant", "mongodb"]
 
 [package.metadata.requires-dev]
 adapter-test = [

@@ -15,6 +15,7 @@ MODULES = {
     "sklearn": ("sklearn",),
     "pinecone": ("pinecone",),
     "openai": ("openai", "httpx2"),
+    "embeddings": ("httpx2",),
     "qdrant": ("qdrant_client",),
 }
 

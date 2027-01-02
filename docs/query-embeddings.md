@@ -1,30 +1,21 @@
-# Query and document embeddings
+# Voyage, Cohere and Gemini embeddings
 
-A search query can require a different embedding instruction than an indexed document, even
-when the text is identical. The [text recipe](../examples/recipes/query_embeddings.py) collects
-independently arriving queries into a single provider request. The async bridge reserves
-separate capacity for queries and documents. Each role uses its own instruction with the
-same model and dimension. Each caller gets its own vector.
+`async_batcher.embeddings` turns texts from independent callers into bulk requests to a hosted embedding
+API. Queries and documents use the right instruction for each side of retrieval and have separate queues,
+so a large import leaves room for live searches. It needs one optional dependency, HTTPX2, and no
+provider SDK. For OpenAI, use [`async_batcher.openai`](openai-embeddings.md), which takes token IDs.
 
-## Run without credentials
-
-Use a [source checkout](installation.md#run-the-repository-recipes) containing this recipe.
-The wheel excludes the examples. The demo and [tests](../tests/provider_recipes/test_query_embeddings.py)
-use HTTPX2 in-memory transports and synthetic vectors. They exercise request serialization,
-order, role isolation and failure handling without contacting a hosted model.
+This package is part of the unreleased 0.4.0. Install it from a
+[source checkout](installation.md#try-the-040-adapters-from-source):
 
 ```bash
-uv sync --locked --no-default-groups --group test --group ai-test --python 3.11
-uv run --no-sync python -m examples.recipes.query_embeddings
-uv run --no-sync python -m pytest tests/provider_recipes/test_query_embeddings.py -q
+python -m pip install '.[embeddings]'
 ```
 
-## Use one bridge per authorized scope
+## Embed queries and documents
 
-**A live client sends text to a provider and can incur charges.** The application owns the
-HTTPX2 client, host, credentials, timeouts and retry policy. Keep it open until the bridge has
-drained. In a server, create the bridge once per worker and authorized scope, then share it
-across callers. Stop intake and finish all producers before leaving its context.
+**A live client sends text to the provider and can incur charges.** Your application owns the HTTPX2
+client: its base URL, credentials, timeouts and retry policy.
 
 ```python
 import asyncio
@@ -32,95 +23,112 @@ import os
 
 import httpx2
 
-from examples.recipes.query_embeddings import TextEmbeddings
+from async_batcher.embeddings import CohereEmbeddings
 
 
-async def retrieve_vectors():
+async def main():
     async with httpx2.AsyncClient(
         base_url="https://api.cohere.com",
         headers={"Authorization": f"Bearer {os.environ['COHERE_API_KEY']}"},
         timeout=15,
     ) as client:
-        encoder = TextEmbeddings(client=client, model="embed-v4.0", dimensions=1024)
-        async with encoder.bridge(scope="manuals-v1") as bridge:
+        encoder = CohereEmbeddings(client=client, model="embed-v4.0", dimensions=1024)
+        async with encoder.session() as session:
             return await asyncio.gather(
-                bridge.aembed_query("How do I reset the timer?"),
-                bridge.aembed_query("Where is the battery?"),
-                bridge.aembed_documents(["Reset the timer with the rear button."]),
+                session.embed_query("How do I reset the timer?"),
+                session.embed_query("Where is the battery?"),
+                session.embed_documents(["Reset the timer with the rear button."]),
             )
 ```
 
-For the Gemini API, use a separate client with
-`base_url="https://generativelanguage.googleapis.com"` and
-`headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}`.
-Use the correct host and account for the configured model. Pass credentials in headers and
-keep them out of scope keys, URLs and logs.
+The two queries share one request and the document uses another. Each caller receives its own vector.
 
-| Model | Query and document contracts | Dimensions accepted by the recipe |
+In a server, open one session per worker and share it between callers. Texts in a session can travel in
+the same provider request, so open a separate session for each tenant or scope that must not mix. Close
+the session after its callers finish, and the client after the session.
+
+If you already hold a list that fits in one request, call `await encoder.embed_queries(texts)` or
+`await encoder.embed_documents(texts)` without a session.
+
+## Choose a provider
+
+| Class | Base URL | Credential header | Query and document contract |
+| --- | --- | --- | --- |
+| `VoyageEmbeddings` | See the [Voyage guide](voyage-embeddings.md) | `Authorization: Bearer …` | `input_type`, and optionally a different model per side |
+| `CohereEmbeddings` | `https://api.cohere.com` | `Authorization: Bearer …` | `input_type` is `search_query` or `search_document` |
+| `GeminiEmbeddings` | `https://generativelanguage.googleapis.com` | `x-goog-api-key` | `taskType` for `gemini-embedding-001`, a text prefix for `gemini-embedding-2` |
+
+The model and dimension are always explicit, because an index only works with the ones that built it.
+Check the provider's current list: [Cohere](https://docs.cohere.com/docs/cohere-embed),
+[Gemini](https://ai.google.dev/gemini-api/docs/embeddings) or
+[Voyage](https://docs.voyageai.com/docs/embeddings). The package rejects only choices that would give
+wrong vectors without an error: an unknown Gemini model, whose way of marking queries it cannot know, and
+two Voyage models that are not documented as compatible. The provider reports other mistakes.
+
+Cohere models must accept `output_dimension`, which starts with Embed 4. Google recommends 768, 1536 or
+3072 dimensions. Vectors are returned as the provider sent them. Normalize `gemini-embedding-001` vectors
+below 3072 dimensions yourself if the index expects unit vectors.
+
+## Limits
+
+| Setting | Default | Meaning |
 | --- | --- | --- |
-| `embed-v4.0` | Cohere v2 `input_type` is `search_query` or `search_document` | 256, 512, 1024, 1536 |
-| `embed-v5.0-fast`, `embed-v5.0-pro` | Same Cohere contract | 256, 512, 768, 1024, 1536, 2048 |
-| `gemini-embedding-001` | Gemini `taskType` is `RETRIEVAL_QUERY` or `RETRIEVAL_DOCUMENT` | 768, 1536, 3072 |
-| `gemini-embedding-2` | Role-specific text prefixes, without the `taskType` field | 768, 1536, 3072 |
+| `max_rows` | 64 | Texts in one request. Up to 1,000 for Voyage and 96 for Cohere and Gemini |
+| `max_input_bytes` | By model | UTF-8 bytes in one text |
+| `max_total_bytes` | 120,000 | UTF-8 bytes in one request, plus 64 per text for the task instruction |
 
-[Cohere Embed](https://docs.cohere.com/reference/embed) receives one text list and returns
-float vectors. Check [Cohere model dimensions](https://docs.cohere.com/docs/cohere-embed).
-The [Gemini API](https://ai.google.dev/api/embeddings) receives one content object per input
-in the synchronous `batchEmbedContents` operation. One object with multiple parts can yield
-a single combined vector.
+Bytes need no tokenizer. A token covers at least one byte, so the default `max_input_bytes` keeps a text
+inside the model's token limit: 30,000 for Voyage 4, 100,000 for Cohere, 2,000 for `gemini-embedding-001`
+and 8,000 for `gemini-embedding-2`. This is conservative. English text often has about four bytes per
+token, so raise the setting if you count tokens yourself. The defaults do not know about older Voyage
+models with smaller limits.
 
-Each entry in `requests` contains `model`, `content` and `embedContentConfig`. The
-[Google v1beta REST discovery schema](https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta)
-defines `autoTruncate` inside `EmbedContentConfig`. The recipe also puts `outputDimensionality`
-and, for `gemini-embedding-001`, `taskType` there. Google deprecates the top-level forms of
-these last two fields. For `gemini-embedding-2` the recipe formats each query as
-`task: search result | query: …` and each untitled document as `title: none | text: …`.
-Follow [Google's task and normalization guide](https://ai.google.dev/gemini-api/docs/embeddings).
-The recipe returns raw provider values. In particular, normalize reduced-dimension
-`gemini-embedding-001` vectors on both sides when the index expects unit vectors. Keep the
-model, preprocessing, normalization and distance metric compatible with your index.
+Truncation is always off. A text over your limit fails locally and alone. A text over the provider's limit
+fails every text in the same request.
 
-## Choose a calling pattern
+## Capacity and failures
 
-- For an already assembled request, call `await encoder.embed_queries(texts)` or
-  `await encoder.embed_documents(texts)`. Each method sends one nonempty list after validating
-  all input limits. The caller owns authorization, splitting and concurrency. The
-  [Qdrant token recipe](qdrant-retrieval.md) expects token tuples. For a text-based
-  search manager, use `embed_queries` as its bulk query callback.
-- For independent requests, `bridge.aembed_query(text)` uses a 5 ms query collection window
-  by default. `bridge.aembed_documents(texts)` snapshots the list, streams it through
-  [ordered map](bulk-processing.md) with no document collection delay and returns a list in
-  input order. An empty document list returns an empty result. Large inputs and the final
-  result still occupy application memory.
-- For explicit scope and role checks, use
-  `async with encoder.batcher(scope="manuals-v1", only_role="query") as queries`
-  and submit `await queries.process(TextInput(authorized_scope, "query", text))`.
-  Import `TextInput` from the same module. Create a second manager with
-  `only_role="document"` for indexing. Validate access first. The scope comparison only
-  catches routing mistakes.
+- Each side of a session runs two requests at a time and queues up to `2 * max_rows` texts.
+- A full query queue raises `QueueFullException`, so the application can shed load. `embed_documents`
+  waits for space instead, and several large lists can run together.
+- `max_queue_time` is the collection window for queries, 5 ms by default. Documents have no window,
+  because a list arrives together.
+- `session.stats()` returns [counters](observability.md) for each side.
+- `embed_documents` checks the whole list before its first request. If a later request fails, it raises
+  that error, and earlier requests may already have been charged.
+- Cancelling a caller drops its queued text. A request already sent continues and can still be charged.
+- A response with a missing, repeated, misshapen or non-finite vector fails the whole request. Voyage
+  results are matched by `index`. Cohere and Gemini return vectors by position, so a provider that
+  reordered them without reordering Cohere's echoed texts could not be detected.
+- HTTP errors reach every caller in the request and are not retried. Add a
+  [provider policy](provider-policy.md) for quotas and `Retry-After`. Separate sessions, workers and
+  providers each have their own limits.
+- Batch failures are logged without exception details. Redact HTTP tracing and your own logs separately.
 
-### LangChain-style async callers
+## Connect to search or LangChain
 
-The bridge implements the two async method shapes of the
-[LangChain Embeddings interface](https://reference.langchain.com/python/langchain-core/embeddings/embeddings/Embeddings).
-It has no LangChain dependency. For applications requiring a nominal subclass, the following
-optional wiring assumes the integration uses **only async methods**. The repository tests
-exercise the bridge directly. Check the actual store's call path in your application, since
-some stores call synchronous methods even from an async workflow.
+`encoder.embed_queries` matches the text callback of the [Qdrant adapter](qdrant-retrieval.md), which does
+its own batching. Use the encoder there, not a session. The
+[Voyage guide](voyage-embeddings.md#search-qdrant-with-voyage-queries) shows the call. For Gemini, also set
+the adapter's `max_input_bytes` to the encoder's limit, which is lower than the adapter's default.
+
+A session has the two operations of the
+[LangChain `Embeddings` interface](https://reference.langchain.com/python/langchain-core/embeddings/embeddings/Embeddings)
+under async names:
 
 ```python
 from langchain_core.embeddings import Embeddings
 
 
 class AsyncOnlyEmbeddings(Embeddings):
-    def __init__(self, bridge):
-        self.bridge = bridge
+    def __init__(self, session):
+        self.session = session
 
     async def aembed_query(self, text):
-        return await self.bridge.aembed_query(text)
+        return await self.session.embed_query(text)
 
     async def aembed_documents(self, texts):
-        return await self.bridge.aembed_documents(texts)
+        return await self.session.embed_documents(texts)
 
     def embed_query(self, text):
         raise NotImplementedError("Use aembed_query")
@@ -129,61 +137,17 @@ class AsyncOnlyEmbeddings(Embeddings):
         raise NotImplementedError("Use aembed_documents")
 ```
 
-Construct `AsyncOnlyEmbeddings(bridge)` inside the bridge context. With LangChain Core
-1.9.8, the async `InMemoryVectorStore` methods `aadd_texts` and `asimilarity_search`
-exercise both paths. Verify that your store calls `aembed_query` for searches and
-`aembed_documents` for indexing. A wrapper cannot infer the intended role
-when the store routes both operations through the same method.
+Some vector stores call the synchronous methods, or use one method for both roles, even from async code.
+Check yours first.
 
-## Capacity and failure boundaries
+## Run without credentials
 
-The default `max_rows` is 32. The recipe caps both providers at 96 rows. Set smaller limits
-where needed. `max_input_bytes` defaults to 8192 and `max_total_bytes` to 65,536. Both count
-raw UTF-8 text before any task prefix, JSON escaping or headers. Check token limits upstream.
-The recipe requests `truncate="NONE"` or `autoTruncate=false`. A provider rejection can fail
-every row in the same dispatch.
+The [example](../examples/recipes/query_embeddings.py) and the
+[tests](../tests/adapters/embeddings/test_embeddings.py) use synthetic vectors in memory. They check request
+formats, order, role separation and failures. They do not show that a hosted model accepts your account.
 
-The bridge uses two [group managers](grouped-batching.md). Each owns up to twice `max_rows`
-submissions, including admission waits, queued items and active work. Each role allows one
-active provider call. One document map keeps up to `max_rows` inputs pending. At the defaults,
-two large document maps can fill all 64 document reservations while 64 query reservations
-remain available. A full role raises `QueueFullException` even for a map waiting on the child
-queue. Cancelling an admitted caller leaves its reservation held until the owned work settles.
-
-If three large lists arrive together, the third can hit the document limit. To wait for
-space, share a semaphore between the producers using the same bridge. Acquire it for the
-entire list. This keeps up to two maps active and leaves query capacity available.
-
-```python
-import asyncio
-
-
-async def index_three(bridge, first, second, third):
-    slots = asyncio.Semaphore(2)
-
-    async def encode(texts):
-        async with slots:
-            return await bridge.aembed_documents(texts)
-
-    async with asyncio.TaskGroup() as group:
-        jobs = [group.create_task(encode(texts)) for texts in (first, second, third)]
-    return [job.result() for job in jobs]
+```bash
+uv sync --locked --no-default-groups --group test --extra embeddings --python 3.11
+uv run --no-sync python -m examples.recipes.query_embeddings
+uv run --no-sync python -m pytest tests/adapters/embeddings -q
 ```
-
-In a service, put the semaphore on the worker that owns the bridge. Bound waiting
-producers too. After cancellation or a partial failure, earlier accepted rows may
-still occupy slots or have incurred charges. Avoid blindly resubmitting the whole list.
-
-The lower-level `encoder.batcher(scope=...)` without `only_role` deliberately shares a single
-limit of four times `max_rows` across roles. A large import can consume every reservation in
-that configuration. Use the bridge or two dedicated managers for interactive traffic alongside
-imports. Admission isolation does not reserve HTTP connections or provider quota. Separate
-bridges multiply the local limits. Use a [shared quota policy](provider-policy.md) where needed.
-
-Both endpoints use positional results. The recipe verifies the row count, dimensions,
-finite numeric coordinates and any Cohere text echo before returning a single vector.
-Reordered vectors without identifying metadata are undetectable. Compare matched queries
-and documents with single-call controls when onboarding a provider. The recipe adds no retries.
-A failed document map may already have incurred charges for earlier calls. Cancelling a
-grouped caller can leave accepted work running. Batchers omit exception details from their
-own logs. Apply redaction to HTTP tracing and application exceptions independently.
