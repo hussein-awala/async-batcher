@@ -54,6 +54,7 @@ test = [
 ]
 adapter-test = ["aiosqlite>=0.22.1,<0.23", "asyncpg>=0.32,<0.33"]
 ai-test = [
+    "anthropic>=2.25,<3",
     "httpx2>=2.16,<3",
     "openai>=3.77,<4",
     "qdrant-client>=1.21,<2",
