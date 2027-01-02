@@ -77,7 +77,7 @@ uv run --no-sync python -m pytest tests/examples -ra
 For provider tests, include the AI clients and Pinecone extra. The suite uses local HTTP, in-memory Qdrant and a mock SDK transport. It needs no model weights or provider credentials.
 
 ```bash
-uv sync --locked --python 3.11 --no-default-groups --group test --group example-test --group ai-test --extra pinecone
+uv sync --locked --python 3.11 --no-default-groups --group test --group example-test --group ai-test --group metrics-test --extra pinecone
 uv run --no-sync python -c 'import httpx2; from pinecone import AsyncIndex, Vector'
 uv run --no-sync python -c 'from anthropic import AsyncAnthropic; from openai import AsyncOpenAI; from qdrant_client import AsyncQdrantClient'
 uv run --no-sync python -m pytest tests/provider_recipes -ra

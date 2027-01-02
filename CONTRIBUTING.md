@@ -187,7 +187,7 @@ from the checkout that contains them. CI uses the OpenAI SDK with an in-memory t
 and Qdrant in local mode. No provider keys or model downloads belong in this suite.
 
 ```bash
-uv sync --locked --group example-test --group ai-test --extra pinecone
+uv sync --locked --group example-test --group ai-test --group metrics-test --extra pinecone
 uv run --no-sync python -m pytest tests/provider_recipes -ra
 ```
 

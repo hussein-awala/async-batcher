@@ -32,6 +32,7 @@ provider_recipes:
   - 'async_batcher/openai/**'
   - 'async_batcher/embeddings/**'
   - 'async_batcher/qdrant/**'
+  - 'async_batcher/opentelemetry/**'
   - 'async_batcher/pinecone/**'
   # Provider recipes may compose any of the shared recipe modules.
   - 'examples/recipes/**'
