@@ -35,6 +35,7 @@ provider_recipes:
   # Provider recipes may compose any of the shared recipe modules.
   - 'examples/recipes/**'
   - 'tests/provider_recipes/**'
+  - 'benchmarks/prompt_cache.py'
   - 'tests/conftest.py'
   - 'tests/core_helpers.py'
   - 'tests/__init__.py'

@@ -131,6 +131,9 @@ Cleanup waits for accepted work, including abandoned preparation.
 
 ## Measure three policies
 
+The [prompt cache benchmark](../benchmarks/PROMPT_CACHE.md) runs these policies and a control without a
+shared prefix. It reports tokens, cost, time to first token and total time. It is simulated by default.
+
 Compare the same small workload with equally sized, distinct cold prefixes. Keep the model,
 output limit, offered load and authorization policy fixed. Randomize trial order.
 
