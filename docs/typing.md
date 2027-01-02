@@ -70,12 +70,15 @@ unknown options, and mutation of immutable snapshots. Removing the installed `py
 must also make the positive example fail. Distribution checks independently verify the marker
 in the direct wheel and the wheel rebuilt from the source distribution.
 
-The core gate covers public callable, streaming, grouping, and observability APIs. Kafka and
-Kinesis have additional installed-wheel consumer checks, run in their adapter CI jobs:
+The core gate covers public callable, streaming, grouping, and observability APIs.
+Kafka, Kinesis, OpenAI embeddings and Qdrant search have additional installed-wheel
+consumer checks in their adapter CI jobs.
 
 ```bash
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter kafka
 uv run --no-sync python .github/scripts/check_public_typing.py --adapter aws
+uv run --no-sync python .github/scripts/check_public_typing.py --adapter openai
+uv run --no-sync python .github/scripts/check_public_typing.py --adapter qdrant
 ```
 
 After syncing the `typecheck` group above, these commands export the selected extra from
@@ -83,7 +86,10 @@ After syncing the `typecheck` group above, these commands export the selected ex
 The AWS check also installs the existing locked `typing` stub group. The main environment and
 core-only CI jobs remain free of optional SDKs.
 
-These checks verify record inputs, core keyword options, callback types, mapped results, and
+The AI checks exercise the direct and batched embedding methods, distinct text and token
+query callbacks, and per-search hit tuples. Each check installs just one SDK.
+
+The Kafka and Kinesis checks verify record inputs, core keyword options, callback types, mapped results and
 SDK metadata. Kafka results are `RecordMetadata | None`, preserving the producer's `acks=0`
 behavior. The gate reads aiokafka's inline annotations using mypy's narrowly scoped
 [`follow_untyped_imports`](https://mypy.readthedocs.io/en/stable/config_file.html#confval-follow_untyped_imports)

@@ -77,12 +77,19 @@ Existing [subclasses](https://hussein.awala.fr/async-batcher/0.3.2/api/) and ada
 
 ## Embeddings and retrieval
 
-The **0.4.0** feature release will introduce OpenAI embeddings, filtered Qdrant search and a
-local RAG example. Run the first two from this development checkout without credentials or
-model downloads. Use a fresh virtual environment or let uv create one.
+The **0.4.0** development checkout includes two independent extras. Install either with
+`python -m pip install '.[openai]'` or `python -m pip install '.[qdrant]'` from the repository root.
+The core still has no runtime dependencies.
+
+Import `OpenAIEmbeddings` from `async_batcher.openai`. For Qdrant, use `Search` with
+`retrieval_groups` for token IDs or `TextSearch` with `text_retrieval_groups` for plain text.
+Both use an async query encoder, the collection's default vector and the `scope` and `catalog`
+filter fields. Each caller keeps its own filters and result limit.
+
+To try both adapters without credentials or model downloads, let uv create a fresh environment.
 
 ```bash
-uv sync --locked --no-default-groups --group ai-test --python 3.11
+uv sync --locked --no-default-groups --extra openai --extra qdrant --python 3.11
 uv run --no-sync python -m examples.recipes.openai_embeddings
 uv run --no-sync python -m examples.recipes.qdrant_retrieval
 ```

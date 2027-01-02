@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from async_batcher.qdrant import Search, retrieval_groups
 from examples.recipes.flan_t5 import FlanT5
 from examples.recipes.minilm import MiniLMEncoder
-from examples.recipes.qdrant_retrieval import Search, retrieval_groups
 from qdrant_client import AsyncQdrantClient, models
 
 if TYPE_CHECKING:

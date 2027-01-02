@@ -7,7 +7,8 @@ the individual components without downloading models first.
 
 These recipes are planned for **Async Batcher 0.4.0**. Use the development checkout containing
 `examples/recipes/local_rag.py` and its lockfile. The examples run from source and are outside the wheel.
-The core has no runtime dependencies. The optional groups below only affect this environment.
+The [OpenAI and Qdrant adapters](installation.md#try-the-040-adapters-from-source) ship in the
+development wheel as separate extras. The core has no runtime dependencies.
 
 ## Try the provider clients without credentials
 
@@ -125,8 +126,8 @@ vectors are incompatible with OpenAI embeddings.** Re-tokenize source text and r
 index when switching embedding spaces.
 
 ```python
-from examples.recipes.openai_embeddings import OpenAIEmbeddings
-from examples.recipes.qdrant_retrieval import retrieval_groups
+from async_batcher.openai import OpenAIEmbeddings
+from async_batcher.qdrant import retrieval_groups
 
 
 def make_searches(openai_client, vector_client, collection):

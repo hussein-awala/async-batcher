@@ -12,11 +12,11 @@ httpx2 = pytest.importorskip("httpx2")
 pytest.importorskip("openai")
 pytest.importorskip("qdrant_client")
 
+from async_batcher.openai import OpenAIEmbeddings  # noqa: E402
+from async_batcher.qdrant import Search, retrieval_groups  # noqa: E402
 from examples.recipes.flan_t5 import FlanT5  # noqa: E402
 from examples.recipes.local_rag import POLICIES, QUESTION, run_demo  # noqa: E402
 from examples.recipes.minilm import MiniLMEncoder  # noqa: E402
-from examples.recipes.openai_embeddings import OpenAIEmbeddings  # noqa: E402
-from examples.recipes.qdrant_retrieval import Search, retrieval_groups  # noqa: E402
 from openai import AsyncOpenAI  # noqa: E402
 from qdrant_client import AsyncQdrantClient, models  # noqa: E402
 

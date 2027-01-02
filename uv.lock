@@ -428,8 +428,14 @@ keras = [
 mongodb = [
     { name = "pymongo" },
 ]
+openai = [
+    { name = "openai" },
+]
 pinecone = [
     { name = "pinecone" },
+]
+qdrant = [
+    { name = "qdrant-client" },
 ]
 scylla = [
     { name = "scylla-driver" },
@@ -501,15 +507,17 @@ requires-dist = [
     { name = "aiokafka", marker = "extra == 'kafka'", specifier = ">=0.15.0,<1" },
     { name = "idna", marker = "extra == 'aws'", specifier = ">=3.15,<4" },
     { name = "keras", marker = "extra == 'keras'", specifier = ">=3.15.1,<4" },
+    { name = "openai", marker = "extra == 'openai'", specifier = ">=3.77,<4" },
     { name = "pinecone", marker = "extra == 'pinecone'", specifier = ">=10.3,<12" },
     { name = "pygments", marker = "extra == 'keras'", specifier = ">=2.20,<3" },
     { name = "pymongo", marker = "extra == 'mongodb'", specifier = ">=4.19,<5" },
+    { name = "qdrant-client", marker = "extra == 'qdrant'", specifier = ">=1.21,<2" },
     { name = "scikit-learn", marker = "extra == 'sklearn'", specifier = ">=1.9.1,<2" },
     { name = "scylla-driver", marker = "extra == 'scylla'", specifier = ">=3.29.13,<4" },
     { name = "sqlalchemy", extras = ["asyncio"], marker = "extra == 'sqlalchemy'", specifier = ">=2.0.10,<3" },
     { name = "urllib3", marker = "extra == 'aws'", specifier = ">=2.8.0,<3" },
 ]
-provides-extras = ["aws", "kafka", "scylla", "keras", "sklearn", "sqlalchemy", "pinecone", "mongodb"]
+provides-extras = ["aws", "kafka", "scylla", "keras", "sklearn", "sqlalchemy", "pinecone", "openai", "qdrant", "mongodb"]
 
 [package.metadata.requires-dev]
 adapter-test = [

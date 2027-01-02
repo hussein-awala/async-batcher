@@ -14,7 +14,8 @@ from tests.core_helpers import wait_until
 httpx2 = pytest.importorskip("httpx2")
 openai = pytest.importorskip("openai")
 
-from examples.recipes.openai_embeddings import EmbeddingInput, OpenAIEmbeddings, demo  # noqa: E402
+from async_batcher.openai import EmbeddingInput, OpenAIEmbeddings  # noqa: E402
+from examples.recipes import openai_embeddings  # noqa: E402
 
 
 @asynccontextmanager
@@ -117,7 +118,7 @@ async def test_duplicate_sdk_index_fails_every_caller_in_the_dispatch():
 
 
 @pytest.mark.asyncio
-async def test_sdk_error_propagates_without_recipe_retry_or_exception_details_in_batcher_logs(caplog):
+async def test_sdk_error_propagates_without_adapter_retry_or_exception_details_in_batcher_logs(caplog):
     attempts = 0
 
     async def respond(request):
@@ -177,6 +178,25 @@ async def test_rejects_bad_rows_scopes_and_oversized_requests_before_sending():
     with pytest.raises(ValueError, match="per-input"):
         await embedder(client, max_input_tokens=1).embed_many([(0, 1)])
     client.embeddings.create.assert_not_called()
+
+
+def test_sync_client_rejected_before_it_can_submit_a_request():
+    transport = httpx2.MockTransport(lambda request: pytest.fail("unexpected request"))
+    http = httpx2.Client(transport=transport, trust_env=False)
+    with openai.OpenAI(api_key="offline", base_url="https://example.invalid/v1", http_client=http) as client:
+        with pytest.raises(TypeError, match="AsyncOpenAI"):
+            embedder(client)
+
+
+@pytest.mark.asyncio
+async def test_consuming_the_sdk_payload_cannot_hide_a_missing_response():
+    async def create(*, input, **options):
+        input.clear()
+        return SimpleNamespace(data=[])
+
+    client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    with pytest.raises(ValueError, match="one embedding per input"):
+        await embedder(client).embed_many([(1,)])
 
 
 def row(index, values=None):
@@ -246,5 +266,7 @@ async def test_full_queue_cancellation_and_drain():
 
 @pytest.mark.asyncio
 async def test_offline_demo(capsys):
-    await demo()
+    assert openai_embeddings.EmbeddingInput is EmbeddingInput
+    assert openai_embeddings.OpenAIEmbeddings is OpenAIEmbeddings
+    await openai_embeddings.demo()
     assert "All synthetic vectors matched" in capsys.readouterr().out

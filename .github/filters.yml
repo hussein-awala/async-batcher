@@ -28,6 +28,8 @@ examples:
 provider_recipes:
   - *infrastructure
   - 'async_batcher/*.py'
+  - 'async_batcher/openai/**'
+  - 'async_batcher/qdrant/**'
   - 'async_batcher/pinecone/**'
   # Provider recipes may compose any of the shared recipe modules.
   - 'examples/recipes/**'
@@ -85,6 +87,16 @@ sklearn:
   - 'async_batcher/ml/sklearn/**'
   - 'tests/adapters/sklearn/**'
   - 'examples/*sklearn*/**'
+openai:
+  - *shared
+  - 'async_batcher/openai/**'
+  - 'tests/adapters/openai/**'
+  - 'tests/typing/openai_*.py'
+qdrant:
+  - *shared
+  - 'async_batcher/qdrant/**'
+  - 'tests/adapters/qdrant/**'
+  - 'tests/typing/qdrant_*.py'
 pinecone:
   - *shared
   - 'async_batcher/pinecone/**'

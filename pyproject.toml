@@ -36,6 +36,8 @@ keras = ["keras>=3.15.1,<4", "pygments>=2.20,<3"]
 sklearn = ["scikit-learn>=1.9.1,<2"]
 sqlalchemy = ["sqlalchemy[asyncio]>=2.0.10,<3"]
 pinecone = ["pinecone>=10.3,<12"]
+openai = ["openai>=3.77,<4"]
+qdrant = ["qdrant-client>=1.21,<2"]
 mongodb = ["pymongo>=4.19,<5"]
 
 [dependency-groups]
@@ -119,7 +121,7 @@ select = [
 docstring-code-format = true
 
 [tool.ruff.lint.isort]
-known-third-party = ["sqlalchemy", "pinecone"]
+known-third-party = ["sqlalchemy", "pinecone", "openai"]
 required-imports = ["from __future__ import annotations"]
 combine-as-imports = true
 
