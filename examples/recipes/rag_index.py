@@ -20,7 +20,7 @@ from async_batcher import AsyncBatcher
 from examples.recipes.embedding_vectors import validated_vectors
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterable, AsyncIterator, Iterable
+    from collections.abc import AsyncIterable, AsyncIterator, Coroutine, Iterable
     from concurrent.futures import Future
     from pathlib import Path
 
@@ -137,6 +137,7 @@ class Manifest:
             # Overwrite deleted text and vectors instead of leaving them in free pages.
             self.connection.execute("PRAGMA secure_delete=ON")
             self.connection.executescript(SCHEMA)
+            self.purge()
             with self.transaction() as db:
                 db.execute("INSERT INTO settings VALUES (1, ?) ON CONFLICT DO NOTHING", (self.configuration,))
                 if db.execute("SELECT configuration FROM settings").fetchone() != (self.configuration,):
@@ -255,6 +256,11 @@ class Manifest:
                     (scope, digest, scope, digest),
                 )
 
+    def purge(self) -> None:
+        """Empty the write-ahead log, which still holds text that was deleted from the tables."""
+        if self.connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]:
+            raise RuntimeError("SQLite could not empty its write-ahead log")
+
     def compare(self, scope: str, catalog: str, found: dict[str, object]) -> list[str]:
         """Queue missing or outdated points again, and return the IDs that should not exist."""
         expected = dict(
@@ -273,6 +279,20 @@ class Manifest:
         states = dict(self.connection.execute("SELECT state, COUNT(*) FROM chunks GROUP BY state"))
         vectors = self.connection.execute("SELECT COUNT(*) FROM embeddings").fetchone()[0]
         return {**{s: states.get(s, 0) for s in ("wanted", "stored", "removing")}, "vectors": vectors}
+
+
+async def settle(cleanup: Coroutine[Any, Any, None]) -> None:
+    """Finish the cleanup even if the caller is cancelled, then pass the cancellation on."""
+    task = asyncio.create_task(cleanup)
+    interrupted = None
+    while not task.done():
+        try:
+            await asyncio.wait({task})
+        except asyncio.CancelledError as error:
+            interrupted = error
+    task.result()
+    if interrupted is not None:
+        raise interrupted
 
 
 class Indexer:
@@ -315,16 +335,17 @@ class Indexer:
             self._manifest = await asyncio.wrap_future(opening)
         except BaseException:
             # Cancelling the wait does not stop a constructor that is already running.
-            await self._close(opening)
+            await settle(self._close(opening))
             raise
         self._opening = opening
         return self
 
     async def __aexit__(self, *_: object) -> None:
-        try:
-            await self._lock.acquire()
-        finally:
-            await self._close(self._opening)
+        async def drain() -> None:
+            async with self._lock:
+                await self._close(self._opening)
+
+        await settle(drain())
 
     async def _close(self, opening: Future[Manifest]) -> None:
         """Release the file on its own thread, behind any work that a cancelled caller left running."""
@@ -402,11 +423,15 @@ class Indexer:
         await self._remove()
 
     async def _remove(self) -> None:
+        removed = False
         while rows := await self._local(self._manifest.points_to_remove, self.batch_size):
+            removed = True
             for (scope, catalog), group in groupby(rows, key=lambda row: row[:2]):
                 ids = [point_id for _, _, point_id in group]
                 await self.store.delete(scope, catalog, list(ids))
                 await self._local(self._manifest.forget, ids)
+        if removed:
+            await self._local(self._manifest.purge)
 
     async def _embed(self, scope: str) -> None:
         """Embed one scope at a time, so a request never mixes tenants."""

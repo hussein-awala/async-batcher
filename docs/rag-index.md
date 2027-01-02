@@ -109,6 +109,8 @@ against a strict Qdrant 1.21.0 server.
   delete that document. Deletions of whole documents still
   go through, even though the call reports the model's error.
 - Updates are not atomic for searches, and versions are not compared. Apply changes to a document in order.
-- The manifest holds document text and vectors, so protect it like the source. Deleting a document overwrites
-  its text there, but not in your backups or in the vector store's own snapshots.
+- The manifest holds document text and vectors, so protect it like the source. A finished deletion also clears
+  the text from the manifest and its write-ahead log. Backups, vector store snapshots and freed disk blocks
+  can still hold it.
+- Leaving the context waits for the running change, even if the exit is cancelled. Set timeouts on your clients.
 - `reconcile` keeps every point ID of the catalog in memory.

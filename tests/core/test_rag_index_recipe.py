@@ -378,3 +378,43 @@ async def test_cancelled_entry_releases_the_manifest(tmp_path, store, monkeypatc
     async with indexer(tmp_path, Model(), store) as index:
         await index.put([document("one")])
     assert len(connections) == 1
+
+
+async def test_cancelled_exit_waits_for_the_running_change(tmp_path, store):
+    started, release, exiting = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    changes = []
+
+    class Held(Model):
+        async def embed(self, texts):
+            started.set()
+            await release.wait()
+            return await super().embed(texts)
+
+    async def serve():
+        async with indexer(tmp_path, Held(), store) as index:
+            changes.append(asyncio.create_task(index.put([document("one")])))
+            await started.wait()
+            exiting.set()
+
+    async with asyncio.timeout(10):
+        server = asyncio.create_task(serve())
+        await exiting.wait()
+        for _ in range(3):  # Exit keeps waiting however often it is cancelled.
+            await asyncio.sleep(0)
+            server.cancel()
+        await asyncio.sleep(0)
+        assert not server.done()
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await server
+        await changes[0]
+    assert texts(store) == ["one"]
+
+
+async def test_deleted_text_leaves_the_open_manifest_files(tmp_path, store):
+    async with indexer(tmp_path, Model(), store) as index:
+        await index.put([document("unique-secret", title="secret-title"), document("kept", id="b")])
+        await index.delete("north", "help", ["a"])
+        content = b"".join(path.read_bytes() for path in tmp_path.glob("manifest.sqlite*"))
+    assert b"kept" in content
+    assert b"secret" not in content
