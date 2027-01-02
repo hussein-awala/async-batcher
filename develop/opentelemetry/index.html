@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="e1ff61505a5a0597fa9d0a03b4e930e23b376dc4">
+    <meta name="documentation-source" content="45f11bf9c6a16660d7499687cfa65b16e6ef0580">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4"><code>e1ff61505a5a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/45f11bf9c6a16660d7499687cfa65b16e6ef0580"><code>45f11bf9c6a1</code></a>.
   
 
           </div>
@@ -2781,8 +2781,15 @@ the same name overwrite each other's gauges.</p>
 <td>Gauge</td>
 <td>Configured limits, absent when unlimited</td>
 </tr>
+<tr>
+<td><code>async_batcher.capacity.active</code>, <code>.waiting</code></td>
+<td>Gauge</td>
+<td>Calls holding or waiting for <a href="../shared-capacity/">shared capacity</a>, absent without a share</td>
+</tr>
 </tbody>
 </table>
+<p>Capacity gauges read the shares of the tracked batchers, and need no extra setup. They include calls made
+with <code>slot()</code> on the same share. Give each name its own share, or the same calls appear under both names.</p>
 <p>The <a href="../observability/">statistics guide</a> defines each value precisely. When reading them:</p>
 <ul>
 <li>Gauges are samples. A queue that fills and empties between two samples does not show.</li>
@@ -2792,7 +2799,7 @@ the same name overwrite each other's gauges.</p>
   <a href="https://opentelemetry.io/docs/languages/python/instrumentation/#metrics">SDK view</a> if your workload needs others.</li>
 </ul>
 <h2 id="see-it-in-prometheus-and-grafana">See it in Prometheus and Grafana<a class="headerlink" href="#see-it-in-prometheus-and-grafana" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4/examples/recipes/monitoring.py">monitoring recipe</a> runs two batchers against <strong>simulated</strong> backends that
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/examples/recipes/monitoring.py">monitoring recipe</a> runs two batchers against <strong>simulated</strong> backends that
 only sleep. Its bursts overflow a queue, so rejections and cancellations appear. Run it from a
 <a href="../installation/#run-the-repository-recipes">recipe checkout</a>:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span>metrics-test<span class="w"> </span>--extra<span class="w"> </span>opentelemetry
@@ -2806,7 +2813,7 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"127.0.0.1:9464"</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <p>In Grafana, choose <strong>Dashboards &gt; New &gt; Import</strong> and upload
-<a href="https://github.com/hussein-awala/async-batcher/blob/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4/examples/recipes/monitoring_dashboard.json">monitoring_dashboard.json</a>. Select your Prometheus data source
+<a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/examples/recipes/monitoring_dashboard.json">monitoring_dashboard.json</a>. Select your Prometheus data source
 at the top. The dashboard works for any application that uses <code>BatcherMetrics</code>, not only the recipe.</p>
 <table>
 <thead>
@@ -2827,6 +2834,10 @@ at the top. The dashboard works for any application that uses <code>BatcherMetri
 <tr>
 <td>Rejections while few batches run</td>
 <td><code>max_queue_size</code> is small for your bursts</td>
+</tr>
+<tr>
+<td>Calls wait for shared capacity while few run</td>
+<td>Another share fills the provider's limits. Reserve room for urgent work</td>
 </tr>
 <tr>
 <td>Cancellations rise with queue wait</td>

@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="e1ff61505a5a0597fa9d0a03b4e930e23b376dc4">
+    <meta name="documentation-source" content="45f11bf9c6a16660d7499687cfa65b16e6ef0580">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4"><code>e1ff61505a5a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/45f11bf9c6a16660d7499687cfa65b16e6ef0580"><code>45f11bf9c6a1</code></a>.
   
 
           </div>
@@ -2654,12 +2654,12 @@
 <h1 id="batch-the-lookups-behind-claudes-tool-calls">Batch the lookups behind Claude's tool calls<a class="headerlink" href="#batch-the-lookups-behind-claudes-tool-calls" title="Permanent link">&para;</a></h1>
 <p>Claude can ask for several tools in one reply, and a busy service runs many conversations at
 once. Without batching, each call becomes its own database query or HTTP request. This
-<a href="https://github.com/hussein-awala/async-batcher/blob/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4/examples/recipes/claude_tool_calls.py">recipe</a> starts all calls of a reply together and lets
+<a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/examples/recipes/claude_tool_calls.py">recipe</a> starts all calls of a reply together and lets
 <code>AsyncBatcher</code> combine them, including calls from other conversations of the same tenant.
 Every conversation still sends its own Messages requests. Prompts are never merged.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
 <p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe. The
-demo and <a href="https://github.com/hussein-awala/async-batcher/blob/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4/tests/provider_recipes/test_claude_tool_calls.py">tests</a> run the real Anthropic SDK
+demo and <a href="https://github.com/hussein-awala/async-batcher/blob/45f11bf9c6a16660d7499687cfa65b16e6ef0580/tests/provider_recipes/test_claude_tool_calls.py">tests</a> run the real Anthropic SDK
 against an in-memory transport with synthetic replies.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.claude_tool_calls
