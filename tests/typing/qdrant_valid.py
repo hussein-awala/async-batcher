@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, assert_type
 
-from async_batcher import GroupedBatcher
+from async_batcher import Capacity, GroupedBatcher
 from async_batcher.qdrant import Hit, Hybrid, Search, TextSearch, retrieval_groups, text_retrieval_groups
 
 if TYPE_CHECKING:
@@ -49,5 +49,6 @@ async def retrieve(client: AsyncQdrantClient) -> None:
         scope_field="metadata.tenant",
         payload_fields=["title"],
         hybrid=Hybrid(embed_sparse_many=encode_terms, using="terms"),
+        capacity=Capacity(max_concurrent=2).share(),
     )
     assert_type(hybrid, GroupedBatcher[str, TextSearch, tuple[Hit, ...]])

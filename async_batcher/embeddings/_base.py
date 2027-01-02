@@ -16,6 +16,7 @@ from async_batcher.batcher import AsyncBatcher
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from async_batcher.capacity import CapacityShare
     from async_batcher.observability import BatcherStats
 
 Role = Literal["query", "document"]
@@ -151,14 +152,23 @@ class TextEmbeddings(ABC):
         return await self._embed(texts, "document")
 
     @asynccontextmanager
-    async def session(self, *, max_queue_time: float = 0.005) -> AsyncIterator[EmbeddingSession]:
+    async def session(
+        self,
+        *,
+        max_queue_time: float = 0.005,
+        query_capacity: CapacityShare | None = None,
+        document_capacity: CapacityShare | None = None,
+    ) -> AsyncIterator[EmbeddingSession]:
         """Collect texts from independent callers until the context exits.
 
         Texts in one session can share a provider request, so open one session per scope
         whose texts may travel together. Queries and documents have separate queues, and
         each side allows two requests at a time. ``max_queue_time`` applies to queries only.
+
+        Capacity shares add limits that other sessions and batchers also respect. Their
+        units are UTF-8 bytes, counted as for ``max_total_bytes``.
         """
-        session = EmbeddingSession(self, max_queue_time)
+        session = EmbeddingSession(self, max_queue_time, query_capacity, document_capacity)
         async with session._queries, session._documents:
             try:
                 yield session
@@ -171,13 +181,21 @@ class EmbeddingSession:
 
     __slots__ = ("_closed", "_documents", "_encoder", "_queries")
 
-    def __init__(self, encoder: TextEmbeddings, max_queue_time: float) -> None:
+    def __init__(
+        self,
+        encoder: TextEmbeddings,
+        max_queue_time: float,
+        query_capacity: CapacityShare | None = None,
+        document_capacity: CapacityShare | None = None,
+    ) -> None:
         self._encoder = encoder
         self._closed = False
-        self._queries = self._batcher("query", max_queue_time)
-        self._documents = self._batcher("document", 0)
+        self._queries = self._batcher("query", max_queue_time, query_capacity)
+        self._documents = self._batcher("document", 0, document_capacity)
 
-    def _batcher(self, role: Role, max_queue_time: float) -> AsyncBatcher[str, list[float]]:
+    def _batcher(
+        self, role: Role, max_queue_time: float, capacity: CapacityShare | None
+    ) -> AsyncBatcher[str, list[float]]:
         encoder = self._encoder
 
         async def send(texts: list[str]) -> list[list[float]]:
@@ -191,6 +209,7 @@ class EmbeddingSession:
             max_queue_time=max_queue_time,
             max_queue_size=2 * encoder.max_rows,
             concurrency=2,
+            capacity=capacity,
             processor_context=Context(),
             log_exceptions=False,
             discard_cancelled=True,

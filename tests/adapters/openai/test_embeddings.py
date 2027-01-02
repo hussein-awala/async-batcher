@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from async_batcher import AsyncBatcher, QueueFullException
+from async_batcher import AsyncBatcher, Capacity, QueueFullException
 from tests.core_helpers import wait_until
 
 httpx2 = pytest.importorskip("httpx2")
@@ -262,6 +262,36 @@ async def test_full_queue_cancellation_and_drain():
         assert await kept == (4.0, 1.0)
     assert sorted(calls) == [[[1]], [[2]], [[4]]]
     assert batcher.stats().active_batches == 0
+
+
+@pytest.mark.asyncio
+async def test_batchers_share_provider_capacity():
+    active = peak = 0
+
+    async def create(*, input, **options):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0)
+        active -= 1
+        return SimpleNamespace(data=[row(0, [input[0][0], 1])])
+
+    embeddings = embedder(SimpleNamespace(embeddings=SimpleNamespace(create=create)), max_rows=1)
+    capacity = Capacity(max_concurrent=1, units_per_minute=10_000_000)
+    async with (
+        embeddings.batcher(scope="a", capacity=capacity.share()) as first,
+        embeddings.batcher(scope="b", capacity=capacity.share()) as second,
+    ):
+        results = await asyncio.gather(
+            *(
+                batcher.process(EmbeddingInput(s, (i,)))
+                for i in (1, 2)
+                for s, batcher in (("a", first), ("b", second))
+            )
+        )
+    assert results == [(1.0, 1.0), (1.0, 1.0), (2.0, 1.0), (2.0, 1.0)]
+    assert peak == 1
+    assert capacity.active == capacity.waiting == 0
 
 
 @pytest.mark.asyncio

@@ -113,7 +113,9 @@ Each batcher allows two concurrent calls and up to `2 * max_rows` queued items. 
 5 ms collection window only controls batch formation. A full queue raises `QueueFullException`
 immediately. Map that to your service's overload response, or bound producers and opt into
 `process(row, wait_for_space=True, enqueue_timeout=0.05)`. That timeout covers admission only.
-Token budgets apply per request. Set shared rate and quota limits separately.
+Token budgets apply per request. To respect an account's rate limits across batchers, pass
+`embeddings.batcher(scope=..., capacity=provider.share())` with a [shared capacity](shared-capacity.md).
+Its units are input tokens.
 
 Cancelled callers can be skipped before dispatch. An in-flight operation may finish and be
 billed after cancellation. The batcher drains accepted work on context exit while the borrowed
