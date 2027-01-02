@@ -92,6 +92,10 @@ Every metric has the `async_batcher.name` attribute.
 | `async_batcher.batches.active` | Gauge | Running batches |
 | `async_batcher.admission.waiters` | Gauge | Callers waiting for queue space |
 | `async_batcher.batch.size_limit`, `.cost_limit` | Gauge | Configured limits, absent when unlimited |
+| `async_batcher.capacity.active`, `.waiting` | Gauge | Calls holding or waiting for [shared capacity](shared-capacity.md), absent without a share |
+
+Capacity gauges read the shares of the tracked batchers, and need no extra setup. They include calls made
+with `slot()` on the same share. Give each name its own share, or the same calls appear under both names.
 
 The [statistics guide](observability.md) defines each value precisely. When reading them:
 
@@ -131,6 +135,7 @@ at the top. The dashboard works for any application that uses `BatcherMetrics`, 
 | Mostly `time` batches, far below the limit | Traffic is sparse. A longer window fills batches but delays callers |
 | Mostly `size` or `cost` batches, and a growing queue | The backend or `concurrency` sets the pace. A longer window won't help |
 | Rejections while few batches run | `max_queue_size` is small for your bursts |
+| Calls wait for shared capacity while few run | Another share fills the provider's limits. Reserve room for urgent work |
 | Cancellations rise with queue wait | Callers give up before their batch runs. Shed load earlier or add capacity |
 
 Dashboard queries use the names from the Python Prometheus exporter, such as

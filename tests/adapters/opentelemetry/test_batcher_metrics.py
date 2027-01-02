@@ -7,7 +7,7 @@ import weakref
 from fractions import Fraction
 
 import pytest
-from async_batcher import AsyncBatcher, BatchEvent, GroupedBatcher, QueueFullException
+from async_batcher import AsyncBatcher, BatchEvent, Capacity, GroupedBatcher, QueueFullException
 from tests.core_helpers import GatedBatcher, RecordingBatcher, wait_until
 
 pytest.importorskip("opentelemetry.sdk.metrics")
@@ -171,6 +171,33 @@ async def test_group_children_add_up_and_are_released_after_eviction(exported):
 
 
 @pytest.mark.asyncio
+async def test_samples_each_capacity_share_once_and_returns_to_zero(exported):
+    capacity = Capacity(max_concurrent=1)
+    share = capacity.share()
+    metrics = BatcherMetrics("shared", meter_provider=exported.provider)
+    batchers = [metrics.track(GatedBatcher(max_batch_size=1, capacity=share)) for _ in range(2)]
+    async with capacity.share(max_concurrent=1).slot():
+        calls = [asyncio.create_task(batcher.process(1)) for batcher in batchers]
+        await wait_until(lambda: share.waiting == 2)
+        metrics.sample()
+        assert exported.value("capacity.active") == 0  # The slot belongs to an untracked share.
+        assert exported.value("capacity.waiting") == 2
+    await wait_until(lambda: share.active == 1)
+    metrics.sample()
+    assert exported.value("capacity.active") == exported.value("capacity.waiting") == 1
+    for batcher in batchers:
+        batcher.release.set()
+    await asyncio.gather(*calls)
+    for batcher in batchers:
+        await batcher.stop()
+    metrics.sample()
+    del batcher, batchers, calls
+    gc.collect()
+    metrics.sample()
+    assert exported.value("capacity.active") == exported.value("capacity.waiting") == 0
+
+
+@pytest.mark.asyncio
 async def test_restarted_batcher_continues_its_totals(exported):
     metrics = BatcherMetrics("restart", meter_provider=exported.provider)
     batcher = metrics.track(RecordingBatcher(max_batch_size=1))
@@ -272,7 +299,7 @@ def test_instances_share_instruments_and_unlimited_batches_have_no_limit(exporte
             metrics.track(RecordingBatcher())
             metrics.sample()
     assert not caplog.records
-    assert "batch.size_limit" not in exported.points()
+    assert not {"batch.size_limit", "capacity.active", "capacity.waiting"} & exported.points().keys()
 
 
 def test_default_provider_without_an_sdk_is_harmless():

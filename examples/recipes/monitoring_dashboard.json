@@ -861,6 +861,74 @@
           "legendFormat": "{{async_batcher_name}}"
         }
       ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Calls using shared capacity",
+      "description": "Only batchers with a capacity share appear here. Waiting calls need a slot, a rate allowance or the end of a pause.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "range": true,
+          "expr": "sum by (async_batcher_name) (async_batcher_capacity_active{job=~\"$job\", async_batcher_name=~\"$name\"})",
+          "legendFormat": "{{async_batcher_name}} running"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "range": true,
+          "expr": "sum by (async_batcher_name) (async_batcher_capacity_waiting{job=~\"$job\", async_batcher_name=~\"$name\"})",
+          "legendFormat": "{{async_batcher_name}} waiting"
+        }
+      ]
     }
   ]
 }
