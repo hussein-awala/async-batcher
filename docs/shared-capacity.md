@@ -45,6 +45,10 @@ The [OpenAI embedding](openai-embeddings.md) and [Qdrant retrieval](qdrant-retri
 the same `capacity` argument. [Embedding sessions](query-embeddings.md) for Voyage, Cohere and Gemini take
 `query_capacity` and `document_capacity`.
 
+Units can differ between adapters. OpenAI embeddings and `retrieval_groups` count tokens, while hosted
+embedding sessions and `text_retrieval_groups` count UTF-8 bytes. Sessions add 64 bytes per text. Don't mix
+tokens and bytes in one `units_per_minute`. Every count is taken before duplicate searches are merged.
+
 Use it when several batchers, groups or tenants in one process use the same limited backend. One
 batcher with a concurrency limit does not need it.
 

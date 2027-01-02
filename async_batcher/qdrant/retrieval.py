@@ -12,14 +12,12 @@ from uuid import UUID
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
-from async_batcher import AsyncBatcher, Capacity, GroupedBatcher
+from async_batcher import AsyncBatcher, Capacity, CapacityShare, GroupedBatcher
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
     from qdrant_client import AsyncQdrantClient
-
-    from async_batcher import CapacityShare
 
 
 @dataclass(frozen=True, slots=True)
@@ -447,6 +445,9 @@ def _retrieval_groups(
         capacity = Capacity(max_concurrent=concurrency).share()
     elif concurrency is not None:
         raise ValueError("Limit the capacity share instead of combining it with concurrency")
+    elif not isinstance(capacity, CapacityShare):
+        # Groups are created later, so their own check would only fail the first search.
+        raise TypeError("capacity must be a CapacityShare from Capacity.share() or None")
 
     def group_key(row: _Row) -> str:
         # Reject malformed inputs before allocating a group or dispatching their neighbors.
