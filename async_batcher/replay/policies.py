@@ -75,6 +75,7 @@ def single_calls(*, concurrency: int = 8) -> Policy:
 @dataclass(eq=False)
 class _List:
     items: list[Arrival]
+    tokens: float = 0
     waiting: int = 0
     task: asyncio.Task[Any] | None = None
 
@@ -82,11 +83,13 @@ class _List:
 class _ReadyLists:
     """Join requests that arrive at the same instant, as a caller holding a list would."""
 
-    def __init__(self, call: Call, max_batch_size: int, concurrency: int) -> None:
+    def __init__(self, call: Call, max_batch_size: int, max_batch_tokens: float, concurrency: int) -> None:
         self._call = call
         self._max_batch_size = max_batch_size
+        self._max_batch_tokens = max_batch_tokens
         self._slots = asyncio.Semaphore(concurrency)
         self._open: dict[Hashable, _List] = {}
+        self._tasks: set[asyncio.Task[Any]] = set()
 
     async def _send(self, key: Hashable, batch: _List) -> Any:
         # Requests of one instant are submitted in one event-loop turn. Let all of them join.
@@ -97,15 +100,24 @@ class _ReadyLists:
             results = await self._call(batch.items)
         return [None] * len(batch.items) if results is None else results
 
+    async def finish(self) -> None:
+        """Wait for calls that their callers have left, including the calls' own cleanup."""
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+
     async def process(self, item: Arrival, /) -> Any:
+        if item.size > self._max_batch_tokens:
+            raise ValueError("size exceeds max_batch_tokens")
         key = (item.at, item.group)
         batch = self._open.get(key)
-        if batch is None:
+        if batch is None or batch.tokens + item.size > self._max_batch_tokens:
             batch = self._open[key] = _List([])
             batch.task = asyncio.create_task(self._send(key, batch))
+            self._tasks.add(batch.task)
+            batch.task.add_done_callback(self._tasks.discard)
         assert batch.task is not None
         index = len(batch.items)
         batch.items.append(item)
+        batch.tokens += item.size
         if len(batch.items) == self._max_batch_size:
             del self._open[key]
         batch.waiting += 1
@@ -122,20 +134,34 @@ class _ReadyLists:
         return result
 
 
-def ready_lists(*, max_batch_size: int = 32, concurrency: int = 1) -> Policy:
+def ready_lists(
+    *, max_batch_size: int = 32, max_batch_tokens: float | None = None, concurrency: int = 1
+) -> Policy:
     """Send requests that arrive together as one list, without waiting for others.
 
     This is what an application can do without this library when it already holds its
-    requests. Lists never mix groups.
+    requests. Lists never mix groups, and are split at either batch limit.
     """
     _check_count("max_batch_size", max_batch_size)
+    if max_batch_tokens is not None:
+        _check_number("max_batch_tokens", max_batch_tokens, positive=True)
     _check_count("concurrency", concurrency)
 
     @asynccontextmanager
     async def build(call: Call) -> AsyncIterator[Client]:
-        yield _ReadyLists(call, max_batch_size, concurrency)
+        tokens = math.inf if max_batch_tokens is None else max_batch_tokens
+        lists = _ReadyLists(call, max_batch_size, tokens, concurrency)
+        try:
+            yield lists
+        finally:
+            await lists.finish()
 
-    return Policy("ready_lists", build, {"max_batch_size": max_batch_size, "concurrency": concurrency})
+    settings = {
+        "max_batch_size": max_batch_size,
+        "max_batch_tokens": max_batch_tokens,
+        "concurrency": concurrency,
+    }
+    return Policy("ready_lists", build, settings)
 
 
 def group_key(item: Arrival, group_by: GroupBy) -> Hashable:
@@ -290,9 +316,12 @@ def standard_policies(
 
     Every policy may run the same number of calls at once per worker, so differences come
     from grouping alone. Length groups need more than one size, and shared duplicates
-    need repeated keys. Without those, the policy is left out.
+    need repeated keys. Without those, the policy is left out. ``max_batch_tokens`` limits
+    every call, so traffic with a larger request is refused.
     """
     arrivals = list(traffic)
+    if max_batch_tokens is not None and any(item.size > max_batch_tokens for item in arrivals):
+        raise ValueError("traffic contains a request larger than max_batch_tokens")
     grouped = any(item.group is not None for item in arrivals)
 
     def batches(group_by: GroupBy | None, *, name: str, share_duplicates: bool = False) -> Policy:
@@ -312,7 +341,9 @@ def standard_policies(
     ordinary: GroupBy | None = "group" if grouped else None
     policies = [
         single_calls(concurrency=concurrency),
-        ready_lists(max_batch_size=max_batch_size, concurrency=concurrency),
+        ready_lists(
+            max_batch_size=max_batch_size, max_batch_tokens=max_batch_tokens, concurrency=concurrency
+        ),
         batches(ordinary, name="dynamic"),
     ]
     if len({(item.group, item.size) for item in arrivals}) > len({item.group for item in arrivals}):

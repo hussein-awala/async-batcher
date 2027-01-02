@@ -60,6 +60,44 @@ def test_an_abandoned_ready_list_is_never_sent():
 
 
 @pytest.mark.asyncio
+async def test_replay_waits_for_cleanup_of_an_abandoned_call():
+    stopping = asyncio.Event()
+    release = asyncio.Event()
+    cleaned = []
+
+    async def call(batch):
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopping.set()
+            await release.wait()
+            cleaned.append(len(batch))
+
+    traffic = [Arrival(at=0, cancel_after=0.001)] * 2
+    running = asyncio.create_task(replay(traffic, ready_lists(), call))
+    await stopping.wait()
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert not running.done()
+    release.set()
+    assert (await running).cancelled == 2
+    assert cleaned == [2]
+
+
+def test_ready_lists_respect_the_token_limit():
+    traffic = [Arrival(at=0, size=size) for size in (8, 8, 4, 4, 9)]
+    report = simulate(traffic, ready_lists(max_batch_tokens=8))
+    assert (report.calls, report.tokens, report.errors) == (3, 24, {"ValueError": 1})
+
+
+def test_compared_policies_share_the_token_limit():
+    traffic = [Arrival(at=0, size=8)] * 4
+    assert [run.calls for run in compare(traffic, max_batch_tokens=8).runs] == [4, 4, 4]
+    with pytest.raises(ValueError, match="larger than max_batch_tokens"):
+        compare(traffic, max_batch_tokens=7)
+
+
+@pytest.mark.asyncio
 async def test_ready_lists_accept_a_call_without_results():
     async def call(batch):
         return None
