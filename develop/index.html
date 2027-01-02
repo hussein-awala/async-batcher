@@ -64,7 +64,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="9475d0ca36b2c83cf6f4691f1d228f3ec9158783">
+    <meta name="documentation-source" content="e6734583190a1fa24b7cd4ed2305671d722e2d54">
   
 
   </head>
@@ -103,7 +103,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9475d0ca36b2c83cf6f4691f1d228f3ec9158783"><code>9475d0ca36b2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e6734583190a1fa24b7cd4ed2305671d722e2d54"><code>e6734583190a</code></a>.
   
 
           </div>
@@ -582,6 +582,17 @@
     <span class="md-ellipsis">
       
         Start with your workload
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-an-ai-guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose an AI guide
       
     </span>
   </a>
@@ -2461,6 +2472,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choose-an-ai-guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose an AI guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#install" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2545,8 +2567,76 @@ messaging, and model inference. The core has no runtime dependencies and require
 </tr>
 </tbody>
 </table>
+<p>For AI work, <a href="#choose-an-ai-guide">choose a guide by task</a>.</p>
 <p>Batching needs a useful bulk operation. It does not add durable delivery or exactly-once writes.
 The <a href="workloads/">workload guide</a> explains when batching helps and how to choose limits.</p>
+<h2 id="choose-an-ai-guide">Choose an AI guide<a class="headerlink" href="#choose-an-ai-guide" title="Permanent link">&para;</a></h2>
+<p>The OpenAI and Qdrant adapters are optional extras. Everything else here is a recipe to copy from a
+<a href="installation/#run-the-repository-recipes">source checkout</a>. Most need the 0.4.0 development version.
+The Cohere to Pinecone, durable handoff and variable-length inference recipes also work with 0.3.2.</p>
+<table>
+<thead>
+<tr>
+<th>You want to…</th>
+<th>Guide</th>
+<th>What is batched</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embed text for search</td>
+<td><a href="openai-embeddings/">OpenAI</a>, <a href="query-embeddings/">Cohere or Gemini</a>, <a href="voyage-embeddings/">Voyage</a></td>
+<td>Inputs from separate callers share one provider request</td>
+</tr>
+<tr>
+<td>Search vectors with filters</td>
+<td><a href="qdrant-retrieval/">Qdrant</a></td>
+<td>Concurrent queries, each with its own filters and limit</td>
+</tr>
+<tr>
+<td>Index documents</td>
+<td><a href="cohere-pinecone/">Cohere to Pinecone</a>, <a href="durable-embeddings/">durable handoff</a></td>
+<td>Embeddings and vector writes</td>
+</tr>
+<tr>
+<td>Rerank results</td>
+<td><a href="reranking/">Reranking</a></td>
+<td>Query and document pairs on a local scorer. Cohere gets one request per query</td>
+</tr>
+<tr>
+<td>Answer questions from your documents</td>
+<td><a href="ai-retrieval/">Local RAG</a></td>
+<td>Retrieval only. Each answer is generated separately</td>
+</tr>
+<tr>
+<td>Run Claude tool calls</td>
+<td><a href="claude-tool-calls/">Claude tool calls</a></td>
+<td>The database or API lookups behind the tools</td>
+</tr>
+<tr>
+<td>Ask several questions about one long prompt</td>
+<td><a href="frontier-prompts/">Frontier prompts</a></td>
+<td>Cache preparation is shared. Each question is its own request</td>
+</tr>
+<tr>
+<td>Run a large job at the provider's batch price</td>
+<td><a href="openai-batch-jobs/">OpenAI Batch</a>, <a href="claude-batch-jobs/">Claude Message Batches</a></td>
+<td>The provider processes the whole job later. A local journal tracks it</td>
+</tr>
+<tr>
+<td>Use your own model server</td>
+<td><a href="vllm-batch-chat/">vLLM batch chat</a>, <a href="variable-length-inference/">variable-length inference</a></td>
+<td>Independent conversations or model inputs</td>
+</tr>
+<tr>
+<td>Moderate text</td>
+<td><a href="openai-moderation/">OpenAI moderation</a></td>
+<td>Texts from separate callers</td>
+</tr>
+</tbody>
+</table>
+<p>Live chat APIs take one conversation per request, so Async Batcher never merges prompts from different
+users. If identical requests overlap, <a href="coalescing/">coalescing</a> can share one call between them.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <p>These examples target <strong>Async Batcher 0.3.2</strong> and require Python 3.11 or newer.
 The shared <a href="https://hussein.awala.fr/async-batcher/release-notes/">release notes</a>

@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="9475d0ca36b2c83cf6f4691f1d228f3ec9158783">
+    <meta name="documentation-source" content="e6734583190a1fa24b7cd4ed2305671d722e2d54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9475d0ca36b2c83cf6f4691f1d228f3ec9158783"><code>9475d0ca36b2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e6734583190a1fa24b7cd4ed2305671d722e2d54"><code>e6734583190a</code></a>.
   
 
           </div>
@@ -756,6 +756,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-for-040" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare for 0.4.0
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#from-031" class="md-nav__link">
@@ -2468,6 +2479,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#prepare-for-040" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare for 0.4.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-031" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2538,6 +2560,15 @@ publication status. Python 3.11 or newer is required. Keep the extras your appli
 <span class="c1"># For example, an AWS application:</span>
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s1">'async-batcher[aws]==0.3.2'</span>
 </code></pre></div>
+<h2 id="prepare-for-040">Prepare for 0.4.0<a class="headerlink" href="#prepare-for-040" title="Permanent link">&para;</a></h2>
+<p>Version 0.4.0 is in development. Existing 0.3.2 applications need no code or configuration changes
+so far, and the core still has no runtime dependencies. The changes are additions:</p>
+<ul>
+<li>The <code>openai</code> extra adds <a href="../openai-embeddings/">OpenAI embeddings</a>.</li>
+<li>The <code>qdrant</code> extra adds <a href="../qdrant-retrieval/">filtered vector search</a>.</li>
+<li><a href="../#choose-an-ai-guide">AI recipes</a> cover other providers. They are source examples to copy,
+  outside the package, so their interfaces can change between releases.</li>
+</ul>
 <h2 id="from-031">From 0.3.1<a class="headerlink" href="#from-031" title="Permanent link">&para;</a></h2>
 <p>No application or configuration changes are required. If you monitor the event loop's
 exception handler, you may see fewer reports after a caller cancels a

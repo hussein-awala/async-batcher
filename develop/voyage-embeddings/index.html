@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="9475d0ca36b2c83cf6f4691f1d228f3ec9158783">
+    <meta name="documentation-source" content="e6734583190a1fa24b7cd4ed2305671d722e2d54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9475d0ca36b2c83cf6f4691f1d228f3ec9158783"><code>9475d0ca36b2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e6734583190a1fa24b7cd4ed2305671d722e2d54"><code>e6734583190a</code></a>.
   
 
           </div>
@@ -1515,6 +1515,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#search-qdrant-with-voyage-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search Qdrant with Voyage queries
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2489,6 +2500,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#search-qdrant-with-voyage-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search Qdrant with Voyage queries
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2512,13 +2534,13 @@
 <h1 id="voyage-query-and-document-embeddings">Voyage query and document embeddings<a class="headerlink" href="#voyage-query-and-document-embeddings" title="Permanent link">&para;</a></h1>
 <p>Anthropic has no embedding model and its
 <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">embeddings guide</a> points to Voyage AI.
-This <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/examples/recipes/voyage_embeddings.py">recipe</a> batches independently arriving texts and uses
+This <a href="https://github.com/hussein-awala/async-batcher/blob/e6734583190a1fa24b7cd4ed2305671d722e2d54/examples/recipes/voyage_embeddings.py">recipe</a> batches independently arriving texts and uses
 a different model for each side of retrieval. Voyage documents the
 <a href="https://docs.voyageai.com/docs/embeddings">4 series</a> as mutually compatible, so you can index with
 <code>voyage-4-large</code> and embed live queries with the smaller <code>voyage-4-lite</code>.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
 <p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe. The demo
-and <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/tests/provider_recipes/test_voyage_embeddings.py">tests</a> use synthetic vectors in memory.</p>
+and <a href="https://github.com/hussein-awala/async-batcher/blob/e6734583190a1fa24b7cd4ed2305671d722e2d54/tests/provider_recipes/test_voyage_embeddings.py">tests</a> use synthetic vectors in memory.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.voyage_embeddings
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_voyage_embeddings.py<span class="w"> </span>-q
@@ -2568,8 +2590,27 @@ already assembled, call <code>await encoder.embed(texts, "document")</code>.</p>
 <li>HTTP errors reach every caller in that request. Add retries with a
   <a href="../provider-policy/">provider policy</a>.</li>
 </ul>
-<p>The <a href="../qdrant-retrieval/">Qdrant recipe</a> takes token tuples, while this recipe takes text. Pass
-Voyage vectors to your own search call, or adapt that recipe's encoder input first.</p>
+<h2 id="search-qdrant-with-voyage-queries">Search Qdrant with Voyage queries<a class="headerlink" href="#search-qdrant-with-voyage-queries" title="Permanent link">&para;</a></h2>
+<p>Pass the query side of this recipe to the <a href="../qdrant-retrieval/#search-with-raw-text">Qdrant text search</a>.
+The search manager already collects concurrent queries, so call <code>encoder.embed</code> directly and skip
+the Voyage batcher. Index the collection with the document model and the same dimension.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.qdrant</span><span class="w"> </span><span class="kn">import</span> <span class="n">text_retrieval_groups</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_searches</span><span class="p">(</span><span class="n">vector_client</span><span class="p">,</span> <span class="n">encoder</span><span class="p">,</span> <span class="n">collection</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">embed_queries</span><span class="p">(</span><span class="n">texts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">encoder</span><span class="o">.</span><span class="n">embed</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="s2">"query"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">text_retrieval_groups</span><span class="p">(</span>
+        <span class="n">client</span><span class="o">=</span><span class="n">vector_client</span><span class="p">,</span>
+        <span class="n">collection</span><span class="o">=</span><span class="n">collection</span><span class="p">,</span>
+        <span class="n">dimensions</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">dimensions</span><span class="p">,</span>
+        <span class="n">embed_many</span><span class="o">=</span><span class="n">embed_queries</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>The manager's default limits of 32 queries and 65,536 bytes per batch stay within this recipe's
+defaults. If you lower the encoder's limits, lower <code>max_batch_size</code> and <code>max_batch_bytes</code> to match.
+Leave 64 bytes per query for the instruction that the recipe budgets for.</p>
 
 
 

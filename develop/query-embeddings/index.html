@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="9475d0ca36b2c83cf6f4691f1d228f3ec9158783">
+    <meta name="documentation-source" content="e6734583190a1fa24b7cd4ed2305671d722e2d54">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/9475d0ca36b2c83cf6f4691f1d228f3ec9158783"><code>9475d0ca36b2</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e6734583190a1fa24b7cd4ed2305671d722e2d54"><code>e6734583190a</code></a>.
   
 
           </div>
@@ -2567,13 +2567,13 @@
 
 <h1 id="query-and-document-embeddings">Query and document embeddings<a class="headerlink" href="#query-and-document-embeddings" title="Permanent link">&para;</a></h1>
 <p>A search query can require a different embedding instruction than an indexed document, even
-when the text is identical. The <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/examples/recipes/query_embeddings.py">text recipe</a> collects
+when the text is identical. The <a href="https://github.com/hussein-awala/async-batcher/blob/e6734583190a1fa24b7cd4ed2305671d722e2d54/examples/recipes/query_embeddings.py">text recipe</a> collects
 independently arriving queries into a single provider request. The async bridge reserves
 separate capacity for queries and documents. Each role uses its own instruction with the
 same model and dimension. Each caller gets its own vector.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
 <p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe.
-The wheel excludes the examples. The demo and <a href="https://github.com/hussein-awala/async-batcher/blob/9475d0ca36b2c83cf6f4691f1d228f3ec9158783/tests/provider_recipes/test_query_embeddings.py">tests</a>
+The wheel excludes the examples. The demo and <a href="https://github.com/hussein-awala/async-batcher/blob/e6734583190a1fa24b7cd4ed2305671d722e2d54/tests/provider_recipes/test_query_embeddings.py">tests</a>
 use HTTPX2 in-memory transports and synthetic vectors. They exercise request serialization,
 order, role isolation and failure handling without contacting a hosted model.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
