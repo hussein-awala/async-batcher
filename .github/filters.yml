@@ -29,6 +29,7 @@ provider_recipes:
   - *infrastructure
   - 'async_batcher/*.py'
   - 'async_batcher/openai/**'
+  - 'async_batcher/embeddings/**'
   - 'async_batcher/qdrant/**'
   - 'async_batcher/pinecone/**'
   # Provider recipes may compose any of the shared recipe modules.
@@ -92,6 +93,11 @@ openai:
   - 'async_batcher/openai/**'
   - 'tests/adapters/openai/**'
   - 'tests/typing/openai_*.py'
+embeddings:
+  - *shared
+  - 'async_batcher/embeddings/**'
+  - 'tests/adapters/embeddings/**'
+  - 'tests/typing/embeddings_*.py'
 qdrant:
   - *shared
   - 'async_batcher/qdrant/**'
