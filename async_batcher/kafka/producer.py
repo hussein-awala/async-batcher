@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, Unpack, cast
 
 from aiokafka.errors import MessageSizeTooLargeError
 
-from async_batcher._tasks import start_task
+from async_batcher._tasks import start_task, wait_detached
 from async_batcher.batcher import AsyncBatcher
 
 if TYPE_CHECKING:
@@ -176,7 +176,7 @@ class AsyncKafkaBatcher(AsyncBatcher[KafkaRecord, "RecordMetadata | None"]):
         try:
             delivery = await self.producer.send_batch(builder, topic, partition=partition)
             delivery.add_done_callback(_observe_delivery)
-            metadata = await asyncio.shield(delivery)
+            metadata = await wait_detached(delivery)
         except asyncio.CancelledError as error:
             if asyncio.current_task().cancelling():
                 raise

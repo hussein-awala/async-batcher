@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from numbers import Real
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
-from async_batcher._tasks import discard_callback_result, is_async_callback, start_task
+from async_batcher._tasks import discard_callback_result, is_async_callback, start_task, wait_detached
 from async_batcher.batcher import AsyncBatcher, _processing_ancestors
 from async_batcher.exceptions import AsyncBatchException, QueueFullException
 from async_batcher.map import MapOutcome, map_items, map_outcomes
@@ -192,7 +192,7 @@ class GroupedBatcher(Generic[K, T, S]):
             group = self._groups.get(key)
             if group is not None:
                 if group.closing:
-                    await asyncio.shield(self._begin_close(group))
+                    await wait_detached(self._begin_close(group))
                     continue
                 self._cancel_timer(group)
                 return group
@@ -210,7 +210,7 @@ class GroupedBatcher(Generic[K, T, S]):
             if not idle:
                 raise GroupLimitError("All batch groups are busy; wait or increase max_groups")
             oldest = min(idle, key=lambda group: group.idle_order)
-            await asyncio.shield(self._begin_close(oldest))
+            await wait_detached(self._begin_close(oldest))
 
     def map(
         self,
@@ -371,7 +371,7 @@ class GroupedBatcher(Generic[K, T, S]):
         # Observe late failure even if this particular stop waiter times out.
         waiting.add_done_callback(lambda done: None if done.cancelled() else done.exception())
         async with asyncio.timeout(timeout):
-            await asyncio.shield(waiting)
+            await wait_detached(waiting)
 
     async def __aenter__(self) -> Self:
         self._get_loop()

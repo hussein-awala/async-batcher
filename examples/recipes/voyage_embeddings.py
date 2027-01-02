@@ -8,7 +8,7 @@ from contextvars import Context
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from async_batcher import AsyncBatcher, GroupedBatcher
+from async_batcher import AsyncBatcher
 from examples.recipes.embedding_vectors import validated_vectors
 from examples.recipes.support import unique_json_fields
 
@@ -103,38 +103,38 @@ class VoyageEmbeddings:
         return validated_vectors(vectors, len(inputs), self.dimensions)
 
     def batcher(
-        self, *, scope: str, max_queue_time: float = 0.005
-    ) -> GroupedBatcher[Role, VoyageInput, list[float]]:
-        """Collect queries and documents separately within one authorized scope."""
+        self, *, scope: str, role: Role, max_queue_time: float = 0.005
+    ) -> AsyncBatcher[VoyageInput, list[float]]:
+        """Collect one role within one authorized scope.
+
+        Each role has its own queue, so a document import cannot use up query capacity.
+        """
         if type(scope) is not str or not scope.strip():
             raise ValueError("An explicit embedding scope is required")
+        if role not in ("query", "document"):
+            raise ValueError("Unknown embedding role")
 
-        def group_key(row: VoyageInput) -> Role:
+        def cost(row: VoyageInput) -> int:
             if not isinstance(row, VoyageInput) or row.scope != scope:
                 raise ValueError("Unexpected embedding scope")
-            if row.role not in ("query", "document"):
-                raise ValueError("Unknown embedding role")
-            self.cost(row.text)
-            return row.role
+            if row.role != role:
+                raise ValueError("Unexpected embedding role")
+            return self.cost(row.text)
 
-        def make(role: Role) -> AsyncBatcher[VoyageInput, list[float]]:
-            async def send(rows: list[VoyageInput]) -> list[list[float]]:
-                return await self.embed([row.text for row in rows], role)
+        async def send(rows: list[VoyageInput]) -> list[list[float]]:
+            return await self.embed([row.text for row in rows], role)
 
-            return AsyncBatcher.from_callable(
-                send,
-                max_batch_size=self.max_rows,
-                max_batch_cost=self.max_total_bytes,
-                item_cost=lambda row: self.cost(row.text),
-                max_queue_size=2 * self.max_rows,
-                max_queue_time=max_queue_time,
-                concurrency=1,
-                processor_context=Context(),
-                log_exceptions=False,
-            )
-
-        return GroupedBatcher(
-            make, group_key=group_key, max_groups=2, max_pending_items=4 * self.max_rows, log_exceptions=False
+        return AsyncBatcher.from_callable(
+            send,
+            max_batch_size=self.max_rows,
+            max_batch_cost=self.max_total_bytes,
+            item_cost=cost,
+            max_queue_size=2 * self.max_rows,
+            max_queue_time=max_queue_time,
+            concurrency=1,
+            processor_context=Context(),
+            log_exceptions=False,
+            discard_cancelled=True,
         )
 
 
@@ -152,17 +152,15 @@ async def demo() -> None:
         base_url="https://example.invalid", transport=httpx2.MockTransport(respond), trust_env=False
     ) as client:
         encoder = VoyageEmbeddings(client=client, dimensions=256)
-        async with encoder.batcher(scope="manuals", max_queue_time=0.05) as batcher:
+        async with (
+            encoder.batcher(scope="manuals", role="document", max_queue_time=0.05) as documents,
+            encoder.batcher(scope="manuals", role="query", max_queue_time=0.05) as queries,
+        ):
             vectors = await asyncio.gather(
-                *(
-                    batcher.process(VoyageInput("manuals", role, text))
-                    for role, text in (
-                        ("document", "Hold the rear button to reset."),
-                        ("document", "The battery is under the cover."),
-                        ("query", "How do I reset it?"),
-                        ("query", "Where is the battery?"),
-                    )
-                )
+                documents.process(VoyageInput("manuals", "document", "Hold the rear button to reset.")),
+                documents.process(VoyageInput("manuals", "document", "The battery is under the cover.")),
+                queries.process(VoyageInput("manuals", "query", "How do I reset it?")),
+                queries.process(VoyageInput("manuals", "query", "Where is the battery?")),
             )
     print("Restored order:", [vector[0] for vector in vectors])
 
