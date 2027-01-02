@@ -83,8 +83,9 @@ syncs `.venv` to the specified locked groups and extra, removing packages outsid
 | Hosted embeddings | `uv sync --locked --no-default-groups --group test --extra embeddings` | `uv run --no-sync python -m pytest tests/adapters/embeddings` |
 | Qdrant | `uv sync --locked --no-default-groups --group test --extra qdrant` | `uv run --no-sync python -m pytest tests/adapters/qdrant` |
 
-OpenAI and hosted embedding tests use in-memory transports. Qdrant runs in local mode with a supplied
-encoder. Each adapter has its own [installed typing check](docs/typing.md). The provider
+OpenAI and hosted embedding tests use in-memory transports. Qdrant adapter tests run in local mode
+with a supplied encoder, and a separate [integration suite](#integration-tests) uses a real server.
+Each adapter has its own [installed typing check](docs/typing.md). The provider
 recipe suite also tests their composition.
 
 Pinecone tests use real SDK types and a local HTTP endpoint. They do not need live credentials
@@ -158,7 +159,12 @@ The integration suite verifies native batches, per-record offsets, both timestam
 broker-rejected oversized record alongside successful records. Unit tests use the actual aiokafka
 producer and batch builder, replacing only the broker enqueue/delivery boundary.
 
-The readiness helper accepts `aws`, `sqlalchemy`, `scylladb`, `mongodb`, or `kafka` and checks
+For Qdrant, use `docker-compose/qdrant.yml` and `tests/integration/qdrant` with the `qdrant` extra.
+The collections use strict mode, so the server refuses unindexed filters and searches without a
+tenant condition. Tests run over HTTP and gRPC and cover named vectors, nested tenant fields,
+score thresholds and hybrid search.
+
+The readiness helper accepts `aws`, `sqlalchemy`, `scylladb`, `mongodb`, `kafka`, or `qdrant` and checks
 the service protocol before tests start. Run it after `docker compose up` for the corresponding
 suite. These integration suites require local Docker services; AWS stream and Pinecone unit
 tests use SDK/local HTTP boundaries and do not assert live cloud persistence.

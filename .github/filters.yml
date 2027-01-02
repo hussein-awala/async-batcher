@@ -103,6 +103,8 @@ qdrant:
   - 'async_batcher/qdrant/**'
   - 'tests/adapters/qdrant/**'
   - 'tests/typing/qdrant_*.py'
+  - 'tests/integration/qdrant/**'
+  - 'docker-compose/qdrant.yml'
 pinecone:
   - *shared
   - 'async_batcher/pinecone/**'

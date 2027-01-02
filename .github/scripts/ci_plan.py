@@ -34,7 +34,7 @@ def plan(event: str, changed: set[str]) -> dict:
         )
         for version in ["3.11", "3.15"] if full else ["3.12"]:
             adapters.append({"suite": suite, "python": version, "groups": adapter_groups})
-        if suite in {"aws", "sqlalchemy", "scylla", "mongodb", "kafka"}:
+        if suite in {"aws", "sqlalchemy", "scylla", "mongodb", "kafka", "qdrant"}:
             services.append(
                 {
                     "suite": "scylladb" if suite == "scylla" else suite,
@@ -46,6 +46,7 @@ def plan(event: str, changed: set[str]) -> dict:
                         "scylla": "scylladb",
                         "mongodb": "mongodb",
                         "kafka": "kafka",
+                        "qdrant": "qdrant",
                     }[suite],
                 }
             )

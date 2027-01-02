@@ -91,7 +91,7 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual({row["python"] for row in result["adapters"]["include"]}, {"3.11", "3.15"})
                 self.assertEqual(
                     {row["suite"] for row in result["services"]["include"]},
-                    {"aws", "sqlalchemy", "scylladb", "mongodb", "kafka"},
+                    {"aws", "sqlalchemy", "scylladb", "mongodb", "kafka", "qdrant"},
                 )
 
     def test_kafka_change_selects_native_tests_and_live_broker(self):

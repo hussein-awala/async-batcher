@@ -110,9 +110,10 @@ async def serve(client, embed_many, dimensions, run_server):
 
 Derive `scope` from trusted application state and check catalog access before submission.
 Group keys and payload checks cannot grant access. Store both fields as strings on every
-point. Use the collection's default dense vector and a query encoder compatible with the
-indexed documents, tokenizer, dimension and distance metric. Bound the requested top-k in
-your application. The adapter checks that `limit` is a positive integer.
+point. Use a query encoder compatible with the indexed documents, tokenizer, dimension and
+distance metric. Searches use the collection's default dense vector unless you
+[name another](#match-an-existing-collection). Bound the requested top-k in your application.
+The adapter checks that `limit` is a positive integer.
 
 The async callable receives a list of nonempty tuples of nonnegative integer token IDs and
 returns one finite vector of length `dimensions` per input, in order. Calling the bulk
@@ -161,6 +162,108 @@ raw UTF-8 bytes before deduplication. Budget separately for provider prefixes, J
 and tokenizer limits. Only exact string matches share an embedding within one scope and
 dispatch. The adapter does not normalize or strip text before encoding.
 
+## Match an existing collection
+
+Both managers accept the same optional settings for collections with a different layout.
+They apply to every search in the manager. Leaving them out keeps the behavior described above.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `using` | The unnamed vector | Searches a [named dense vector](https://qdrant.tech/documentation/concepts/vectors/#named-vectors) |
+| `scope_field`, `catalog_field` | `"scope"`, `"catalog"` | Payload fields that hold the two filter values |
+| `score_threshold` | None | Asks Qdrant to drop weaker matches, so a caller can get fewer hits or an empty tuple |
+| `payload_fields` | `()` | Fields to return in `Hit.payload` |
+| `hybrid` | None | Adds a [sparse search](#combine-dense-and-sparse-search) and fuses both rankings |
+
+```python
+from async_batcher.qdrant import text_retrieval_groups
+
+
+def make_searches(client, encoder):
+    return text_retrieval_groups(
+        client=client,
+        collection="articles",
+        embed_many=encoder.embed_queries,
+        dimensions=encoder.dimensions,
+        using="body",
+        scope_field="metadata.tenant",
+        catalog_field="metadata.source",
+        score_threshold=0.4,
+        payload_fields=["metadata.title", "page_content"],
+    )
+```
+
+Names are plain or dotted. A dot reads a nested object, so `metadata.tenant` matches
+`{"metadata": {"tenant": "north"}}`. Array and quoted paths are rejected. The adapter always
+filters on both fields and fails a search if any returned point has another value in either one.
+Create the keyword indexes on the names you configure.
+
+`Hit.payload` maps each requested name to its value, such as `{"metadata.title": "Returns"}`. It
+omits names that the point lacks, and it is `None` when nothing was requested. The payload stays
+out of `repr(hit)`, but it can hold private text, so avoid logging it.
+
+Choose the threshold from your own relevance measurements. Its scale depends on the model and
+the distance metric, and with a Euclidean or Manhattan metric lower scores are better.
+
+## Combine dense and sparse search
+
+Dense vectors can miss exact terms such as product codes. [Hybrid search](https://qdrant.tech/documentation/concepts/hybrid-queries/)
+runs a second search over a sparse vector and lets Qdrant fuse both rankings. Give the manager a
+second bulk encoder and the name of the sparse vector.
+
+```python
+from async_batcher.qdrant import Hybrid, text_retrieval_groups
+
+
+def make_hybrid_searches(client, encoder, sparse_encoder):
+    return text_retrieval_groups(
+        client=client,
+        collection="articles",
+        embed_many=encoder.embed_queries,
+        dimensions=encoder.dimensions,
+        using="body",
+        hybrid=Hybrid(
+            embed_sparse_many=sparse_encoder.embed_queries,
+            using="terms",
+            candidates=50,
+        ),
+    )
+```
+
+`embed_sparse_many` is async. It receives the same distinct inputs as the dense encoder and returns
+one `qdrant_client.models.SparseVector` per input, in order. Return an empty vector for a query
+without known terms. The dense ranking then decides alone. The sparse encoder runs first, so its
+failure stops the batch before a paid dense call.
+
+Each batch still makes one Qdrant call. Every search in it holds a dense and a sparse sub-query, each
+proposing the larger of `candidates` and the caller's `limit`. The scope and catalog filter is
+on both sub-queries and on the fused query, so tenant isolation does not depend on how the server
+passes filters down. The repeated conditions count towards a server's filter limits.
+
+Fusion defaults to reciprocal rank fusion. Pass `fusion=models.Fusion.DBSF` for distribution-based
+scores. Fused scores are not similarities, so `score_threshold` cannot be combined with `hybrid`.
+Hybrid search is not always better. Compare both on your own questions before paying for a second index.
+
+## Test against a real server
+
+The in-memory client ignores payload indexes and strict mode, and its fused scores can differ from a
+server's. CI therefore also runs the [integration suite](../tests/integration/qdrant/test_qdrant.py)
+against Qdrant 1.21.0 over HTTP and gRPC. Its collections refuse filters on unindexed fields and
+searches without a tenant condition. These are functional checks with synthetic vectors, not
+speed or relevance measurements.
+
+```bash
+docker compose -f docker-compose/qdrant.yml up -d --wait
+uv run --no-sync python .github/scripts/wait_for_service.py qdrant
+uv run --no-sync python -m pytest tests/integration/qdrant
+docker compose -f docker-compose/qdrant.yml down --volumes
+```
+
+To get the same protection in your collection, set `unindexed_filtering_retrieve=False` and
+`require_tenant_filter=True` in its
+[strict mode settings](https://qdrant.tech/documentation/guides/administration/#strict-mode), and create
+the scope index with `is_tenant=True`.
+
 ## Limits and failure handling
 
 The table describes token searches. Text searches replace the two token budgets with
@@ -187,12 +290,15 @@ A bad encoder response fails the dispatch before search. A transport failure or 
 Qdrant response count also fails the whole dispatch. The adapter requests
 `on_error="fail_query"` and reports a returned query error only to that caller. A remote
 server needs [Qdrant 1.21.0 or later](https://qdrant.tech/documentation/search/search/#handle-errors-per-query)
-for this option. Authorization failures and timeouts still affect the whole batch.
+for this option. Authorization failures, timeouts and strict mode errors still affect the whole
+batch. For example, one `limit` above the server's `max_query_limit` fails every search sent with
+it, so cap `limit` before submission. The hybrid `candidates` count towards the same maximum.
 
 The adapter pairs responses with requests by position. It checks each ranking's length,
-point IDs, finite scores and both payload fields before returning any hits. These checks
+point IDs, finite scores and both filter fields before returning any hits. These checks
 cannot detect swapped responses with identical filters and limits. A missing match gives
-an empty tuple. The adapter preserves Qdrant's ordering and returns no payloads or vectors.
+an empty tuple. The adapter preserves Qdrant's ordering. It never returns vectors, and returns only
+the payload fields you request.
 
 Cancellation stops the caller's wait. A submitted child request can still run and retain its
 capacity. Stop intake, let the manager drain on context exit, then close the borrowed clients
