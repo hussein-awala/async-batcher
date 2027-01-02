@@ -45,7 +45,8 @@ uv run --no-sync python .github/scripts/check_public_typing.py --adapter kafka
 uv run --no-sync python .github/scripts/check_distributions.py --adapter kafka
 ```
 
-Use `aws`, `openai`, `embeddings` or `qdrant` in the same commands for those adapters.
+Use `aws`, `openai`, `embeddings`, `qdrant` or `opentelemetry` in the same commands for those adapters.
+`opentelemetry` also needs `--group metrics-test`.
 The installed typing helper exports locked SDK dependencies
 and runs positive, negative, and missing-marker controls in isolation. An ordinary mypy run on the
 checkout does not replace it. Other adapters use the import/distribution probe but have no separate

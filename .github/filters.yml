@@ -105,6 +105,12 @@ qdrant:
   - 'tests/typing/qdrant_*.py'
   - 'tests/integration/qdrant/**'
   - 'docker-compose/qdrant.yml'
+opentelemetry:
+  - *shared
+  - 'async_batcher/opentelemetry/**'
+  - 'tests/adapters/opentelemetry/**'
+  - 'tests/typing/opentelemetry_*.py'
+  - 'examples/recipes/monitoring*'
 pinecone:
   - *shared
   - 'async_batcher/pinecone/**'

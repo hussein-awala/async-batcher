@@ -454,6 +454,9 @@ mongodb = [
 openai = [
     { name = "openai" },
 ]
+opentelemetry = [
+    { name = "opentelemetry-api" },
+]
 pinecone = [
     { name = "pinecone" },
 ]
@@ -508,6 +511,10 @@ lint = [
     { name = "ruff" },
     { name = "virtualenv" },
 ]
+metrics-test = [
+    { name = "opentelemetry-exporter-prometheus" },
+    { name = "opentelemetry-sdk" },
+]
 ml-test = [
     { name = "jax", version = "0.10.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "jax", version = "0.12.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -534,6 +541,7 @@ requires-dist = [
     { name = "idna", marker = "extra == 'aws'", specifier = ">=3.15,<4" },
     { name = "keras", marker = "extra == 'keras'", specifier = ">=3.15.1,<4" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=3.77,<4" },
+    { name = "opentelemetry-api", marker = "extra == 'opentelemetry'", specifier = ">=1.45,<2" },
     { name = "pinecone", marker = "extra == 'pinecone'", specifier = ">=10.3,<12" },
     { name = "pygments", marker = "extra == 'keras'", specifier = ">=2.20,<3" },
     { name = "pymongo", marker = "extra == 'mongodb'", specifier = ">=4.19,<5" },
@@ -543,7 +551,7 @@ requires-dist = [
     { name = "sqlalchemy", extras = ["asyncio"], marker = "extra == 'sqlalchemy'", specifier = ">=2.0.10,<3" },
     { name = "urllib3", marker = "extra == 'aws'", specifier = ">=2.8.0,<3" },
 ]
-provides-extras = ["aws", "kafka", "scylla", "keras", "sklearn", "sqlalchemy", "pinecone", "openai", "embeddings", "qdrant", "mongodb"]
+provides-extras = ["aws", "kafka", "scylla", "keras", "sklearn", "sqlalchemy", "pinecone", "openai", "embeddings", "qdrant", "mongodb", "opentelemetry"]
 
 [package.metadata.requires-dev]
 adapter-test = [
@@ -580,6 +588,10 @@ lint = [
     { name = "pre-commit", specifier = ">=4.7,<5" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "virtualenv", specifier = ">=21.14.9,<22" },
+]
+metrics-test = [
+    { name = "opentelemetry-exporter-prometheus", specifier = ">=0.67b2,<1" },
+    { name = "opentelemetry-sdk", specifier = ">=1.46.2,<2" },
 ]
 ml-test = [
     { name = "jax", marker = "python_full_version < '3.12'", specifier = ">=0.10.2,<0.11" },
@@ -2903,6 +2915,47 @@ wheels = [
 ]
 
 [[package]]
+name = "opentelemetry-exporter-prometheus"
+version = "0.67b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-sdk" },
+    { name = "prometheus-client" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2d/ae/efadb5ce9905edb05d487f14d4d9d9fd1df324b2edd312edbdc6df126a53/opentelemetry_exporter_prometheus-0.67b2.tar.gz", hash = "sha256:b5b6b5468153320b14a3bd4a7c53b8f8d5c12efda58f6b767bf1ac95be302403", size = 18207, upload-time = "2026-12-17T10:11:23.474Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6b/e1/15ab18890d5a497a97f7a41c62622b530f26fe39fda00d44211151148329/opentelemetry_exporter_prometheus-0.67b2-py3-none-any.whl", hash = "sha256:9c5b0e220ee5ac9d76c8fe9da1628fe0a9f47211bc1b52b923f9497c2aade7e7", size = 13733, upload-time = "2026-12-17T10:11:05.838Z" },
+]
+
+[[package]]
+name = "opentelemetry-sdk"
+version = "1.46.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/cc/44fc87fca6fb42087e4897e5cffa5064277b838b55e66a7cf1c6c9ccef0b/opentelemetry_sdk-1.46.2.tar.gz", hash = "sha256:b7d4f1089b9ffcd76a786c3531a9b781bfa546204828fb154d6b5900bf62c8da", size = 237381, upload-time = "2026-12-17T10:11:28.888Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/c7/68a49e841ce753490b6ce27f3d7ff4d7826cbf720bc41207d5e6c6f097c9/opentelemetry_sdk-1.46.2-py3-none-any.whl", hash = "sha256:97eb8db96090b74ef5532ffff5fa3af44ab2ff1bdf5406dca74940b499860af6", size = 143543, upload-time = "2026-12-17T10:11:13.707Z" },
+]
+
+[[package]]
+name = "opentelemetry-semantic-conventions"
+version = "0.67b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c7/23/48b8eaade2d11e6e72631fa1c6fec657fb9599a31336e6e6b7585d08a7b7/opentelemetry_semantic_conventions-0.67b2.tar.gz", hash = "sha256:cdde2abfd9599c97a4bcf297a1554806e5b006f86e5213897ec6c14505bc4f90", size = 163098, upload-time = "2026-12-17T10:11:29.694Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2b/49/509e73f2c0836283e7b10257b5d1bc700e932b0ed6cf260db4586509bc1d/opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl", hash = "sha256:aae493a3c8c5947a905bc4ed4983b2a38d149f312e5cf43098bb697abcb3d8c5", size = 223063, upload-time = "2026-12-17T10:11:14.784Z" },
+]
+
+[[package]]
 name = "opt-einsum"
 version = "3.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3112,6 +3165,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/3a/c3/6965c2690ddce885ec75121572d065a5b94c5a5d8d3e657927ecda9fd715/pre_commit-4.7.0.tar.gz", hash = "sha256:1f3deee12b914c8fa184bd2b5953391c2e4f36763e403d4a23dc9983fa7c6e86", size = 198120, upload-time = "2026-10-12T20:45:40.32Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/eb/83/ce0a196e4f7b20b11ce3aa1fc72fb973f64b7628d51c1b8aebad37fb7f81/pre_commit-4.7.0-py2.py3-none-any.whl", hash = "sha256:2e229038ad3656081b70c27913157e4b636ef306f643f024a8a8e3f0f7b2f877", size = 226261, upload-time = "2026-10-12T20:45:38.858Z" },
+]
+
+[[package]]
+name = "prometheus-client"
+version = "0.27.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/30/09679b96a81c4a2e908013d5a55fbbcfa053879bc7d921a79242a1fcefa0/prometheus_client-0.27.0.tar.gz", hash = "sha256:31d444c2b0ede36066a749b48b81cd7ef7f9243a0b3a8a13834f1dd51ffb78d0", size = 103828, upload-time = "2026-12-15T21:17:30.356Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/05/34/796475cef46aab6d8090366a4a1518d3c4c4c468eeb1623c080198499603/prometheus_client-0.27.0-py3-none-any.whl", hash = "sha256:1698cdc725dec6256cc9e7080217907ac8dd6cc7fa580eefd11af72c9db10b78", size = 68529, upload-time = "2026-12-15T21:17:29.414Z" },
 ]
 
 [[package]]

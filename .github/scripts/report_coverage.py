@@ -18,6 +18,7 @@ ADAPTER_PATHS = {
     "openai": "openai",
     "embeddings": "embeddings",
     "qdrant": "qdrant",
+    "opentelemetry": "opentelemetry",
 }
 
 

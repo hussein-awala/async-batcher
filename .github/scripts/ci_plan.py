@@ -26,11 +26,14 @@ def plan(event: str, changed: set[str]) -> dict:
         ("openai", "test"),
         ("embeddings", "test"),
         ("qdrant", "test"),
+        ("opentelemetry", "test metrics-test"),
     ):
         if not full and suite not in changed:
             continue
         adapter_groups = (
-            f"{groups} typecheck" if suite in {"aws", "kafka", "openai", "embeddings", "qdrant"} else groups
+            f"{groups} typecheck"
+            if suite in {"aws", "kafka", "openai", "embeddings", "qdrant", "opentelemetry"}
+            else groups
         )
         for version in ["3.11", "3.15"] if full else ["3.12"]:
             adapters.append({"suite": suite, "python": version, "groups": adapter_groups})

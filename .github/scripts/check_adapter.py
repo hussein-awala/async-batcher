@@ -17,6 +17,7 @@ MODULES = {
     "openai": ("openai", "httpx2"),
     "embeddings": ("httpx2",),
     "qdrant": ("qdrant_client",),
+    "opentelemetry": ("opentelemetry.sdk.metrics", "opentelemetry.exporter.prometheus"),
 }
 
 if __name__ == "__main__":

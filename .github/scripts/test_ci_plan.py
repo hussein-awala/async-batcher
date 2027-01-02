@@ -111,7 +111,16 @@ class PlanTests(unittest.TestCase):
                 expected.add("adapter-test")
             elif suite == "keras":
                 expected.add("ml-test")
-            if "extra" not in row and suite in {"aws", "kafka", "openai", "embeddings", "qdrant"}:
+            elif suite == "opentelemetry":
+                expected.add("metrics-test")
+            if "extra" not in row and suite in {
+                "aws",
+                "kafka",
+                "openai",
+                "embeddings",
+                "qdrant",
+                "opentelemetry",
+            }:
                 expected.add("typecheck")
             with self.subTest(suite=suite):
                 self.assertEqual(set(row["groups"].split()), expected)
@@ -131,7 +140,7 @@ class PlanTests(unittest.TestCase):
                     self.assertIsInstance(entry, str)
                     yield entry
 
-        for suite in ("aws", "kafka", "openai", "embeddings", "qdrant"):
+        for suite in ("aws", "kafka", "openai", "embeddings", "qdrant", "opentelemetry"):
             fixtures = sorted((root / "tests/typing").glob(f"{suite}_*.py"))
             self.assertTrue(fixtures)
             for fixture in fixtures:

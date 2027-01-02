@@ -55,6 +55,7 @@ PUBLIC_IMPORTS = {
         ("qdrant", "qdrant.retrieval"),
         ("Search", "TextSearch", "Hit", "Hybrid", "retrieval_groups", "text_retrieval_groups"),
     ),
+    "opentelemetry": dict.fromkeys(("opentelemetry", "opentelemetry.metrics"), ("BatcherMetrics",)),
     "pinecone": dict.fromkeys(
         ("pinecone", "pinecone.vectors"),
         ("AsyncPineconeUpsertBatcher", "AsyncPineconeFetchBatcher", "AsyncPineconeDeleteBatcher"),
