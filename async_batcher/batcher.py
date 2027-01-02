@@ -679,9 +679,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
     ) -> tuple[_CapacityLease | None, DispatchReason]:
         """Wait for a turn, then refresh the batch with what arrived meanwhile."""
         share = self._capacity
-        cost = sum(item.cost for item in batch)
-        await share._acquire(cost)
-        lease = _CapacityLease(share, asyncio.get_running_loop(), cost)
+        charge = await share._acquire(sum(item.cost for item in batch))
+        lease = _CapacityLease(share, asyncio.get_running_loop(), charge)
         try:
             self._drop_cancelled(batch)
             # This never suspends without wait, so nothing can change before dispatch.

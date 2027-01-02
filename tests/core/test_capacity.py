@@ -7,6 +7,7 @@ from random import Random
 
 import pytest
 from async_batcher import AsyncBatcher, Capacity, CapacityShare, GroupedBatcher
+from async_batcher.capacity import _CapacityLease
 from async_batcher.replay.clock import run_virtual
 
 from tests.core_helpers import GatedBatcher, wait_until
@@ -495,6 +496,40 @@ def test_items_added_while_waiting_are_charged():
             return now()
 
     assert run_virtual(main()) == pytest.approx(5 + 2 + 4)
+
+
+def test_refund_never_erases_the_debt_of_newer_calls():
+    async def main():
+        capacity = Capacity(units_per_minute=60, burst_seconds=0)
+        share = capacity.share()
+
+        async def lease(units):
+            return _CapacityLease(share, asyncio.get_running_loop(), await share._acquire(units))
+
+        # Spent entirely by waiting: a refund must not help anyone.
+        expired = await lease(100)
+        newer = await lease(100)
+        assert now() == pytest.approx(100)
+        expired.release()
+        assert capacity._units.ready_at == pytest.approx(200)
+        # Partly spent: only the remainder comes back, once.
+        await asyncio.sleep(40)
+        newer.release()
+        assert capacity._units.ready_at == pytest.approx(now())
+        # Two debts on top of each other, refunded at different times.
+        capacity._units._burst = 1000
+        first, second, third = await lease(100), await lease(100), await lease(100)
+        end = now() + 300 - 1000
+        first.release()
+        assert capacity._units.ready_at == pytest.approx(end - 100)
+        await asyncio.sleep(80)
+        second.release()
+        assert capacity._units.ready_at == pytest.approx(end - 120)
+        third.start()
+        third.release()
+        assert_idle(capacity)
+
+    run_virtual(main())
 
 
 def test_share_rate_leaves_allowance_for_other_shares():

@@ -42,17 +42,50 @@ class _Rate:
         self._interval = 0.0 if per_minute is None else 60 / _number(per_minute, name, positive=True)
         self._burst = burst
         self._paid_until = -math.inf
+        self._refunded = 0.0
 
     @property
     def ready_at(self) -> float:
         return self._paid_until - self._burst
 
-    def charge(self, now: float, amount: float) -> None:
+    def charge(self, now: float, amount: float) -> _Debt:
+        seconds = amount * self._interval
         if self._interval:
-            self._paid_until = max(self._paid_until, now) + amount * self._interval
+            self._paid_until = max(self._paid_until, now) + seconds
+        return _Debt(self, seconds, self._paid_until, self._refunded)
 
-    def adjust(self, amount: float) -> None:
-        self._paid_until += float(amount) * self._interval
+
+@dataclass(slots=True)
+class _Debt:
+    """One charge as a stretch of time on its rate, so only its unspent part is refunded."""
+
+    rate: _Rate
+    seconds: float
+    ends_at: float
+    refunded_before: float
+
+    def resize(self, now: float, amount: float) -> None:
+        rate = self.rate
+        change = amount * rate._interval - self.seconds
+        if change < 0:
+            # Time that has passed already let later calls start. Any refund since
+            # may have moved this debt earlier, so assume that it did.
+            ends_at = self.ends_at - (rate._refunded - self.refunded_before)
+            change = -min(-change, max(0.0, ends_at - now))
+            rate._refunded -= change
+        elif change > 0:
+            rate._paid_until = max(rate._paid_until, now)
+            self.ends_at += change
+        rate._paid_until += change
+        self.seconds += change
+
+
+@dataclass(slots=True)
+class _Charge:
+    """What one granted call spent on its share and on the whole capacity."""
+
+    requests: tuple[_Debt, ...]
+    units: tuple[_Debt, ...]
 
 
 @dataclass(eq=False)
@@ -60,6 +93,7 @@ class _Waiter:
     future: asyncio.Future[None]
     units: float
     needs_slot: bool
+    charge: _Charge | None = None
 
 
 class Capacity:
@@ -158,26 +192,21 @@ class Capacity:
             raise RuntimeError("Capacity must be used from the same event loop")
         return loop
 
-    def _charge(self, share: CapacityShare, requests: int, units: float) -> None:
+    def _charge(self, share: CapacityShare, units: float) -> _Charge:
         now = self._loop.time()
-        for rate in (self._requests, share._requests):
-            rate.charge(now, requests)
-        for rate in (self._units, share._units):
-            rate.charge(now, units)
+        return _Charge(
+            tuple(rate.charge(now, 1) for rate in (self._requests, share._requests)),
+            tuple(rate.charge(now, units) for rate in (self._units, share._units)),
+        )
 
-    def _refund(self, share: CapacityShare, requests: int, units: float) -> None:
-        for rate in (self._requests, share._requests):
-            rate.adjust(-requests)
-        for rate in (self._units, share._units):
-            rate.adjust(-units)
+    def _resize(self, charge: _Charge, units: float, *, requests: int = 1) -> None:
+        """Correct a charge once the final cost is known, or refund it with zeros."""
+        now = self._loop.time()
+        for debt in charge.requests:
+            debt.resize(now, requests)
+        for debt in charge.units:
+            debt.resize(now, units)
         self._schedule()
-
-    def _adjust(self, share: CapacityShare, units: float) -> None:
-        """Correct a charge once the final cost is known."""
-        if units:
-            self._units.adjust(units)
-            share._units.adjust(units)
-            self._schedule()
 
     def _release(self, share: CapacityShare) -> None:
         self._active -= 1
@@ -225,7 +254,7 @@ class Capacity:
             if waiter.needs_slot:
                 self._active += 1
                 share._active += 1
-            self._charge(share, 1, waiter.units)
+            waiter.charge = self._charge(share, waiter.units)
             self._grants += 1
             share._last_grant = self._grants
             waiter.future.set_result(None)
@@ -295,7 +324,7 @@ class CapacityShare:
         finally:
             self._capacity._release(self)
 
-    async def _acquire(self, units: float = 0, *, needs_slot: bool = True) -> None:
+    async def _acquire(self, units: float = 0, *, needs_slot: bool = True) -> _Charge:
         units = _number(units, "units")
         capacity = self._capacity
         waiter = _Waiter(capacity._bind().create_future(), units, needs_slot)
@@ -317,8 +346,9 @@ class CapacityShare:
                 if needs_slot:
                     capacity._active -= 1
                     self._active -= 1
-                capacity._refund(self, 1, units)
+                capacity._resize(waiter.charge, 0, requests=0)
             raise
+        return waiter.charge
 
 
 class _CapacityLease:
@@ -327,9 +357,9 @@ class _CapacityLease:
     A batch that ends before reaching its processor also gets its charge back.
     """
 
-    def __init__(self, share: CapacityShare, loop: asyncio.AbstractEventLoop, units: float) -> None:
+    def __init__(self, share: CapacityShare, loop: asyncio.AbstractEventLoop, charge: _Charge) -> None:
         self._share = share
-        self._units = units
+        self._charge = charge
         self._started = False
         self._loop = loop
         self._lock = Lock()
@@ -337,8 +367,7 @@ class _CapacityLease:
 
     def set_units(self, units: float) -> None:
         """Correct the charge for items added or dropped since the grant."""
-        self._share._capacity._adjust(self._share, units - self._units)
-        self._units = units
+        self._share._capacity._resize(self._charge, units)
 
     def start(self) -> None:
         self._started = True
@@ -355,7 +384,7 @@ class _CapacityLease:
             ended = not self._holders
         if ended:
             if not self._started:
-                self._share._capacity._refund(self._share, 1, self._units)
+                self._share._capacity._resize(self._charge, 0, requests=0)
             self._share._capacity._release(self._share)
 
     def release_after(self, future: asyncio.Future) -> None:
