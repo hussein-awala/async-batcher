@@ -9,11 +9,20 @@
     }
   },
   {
-    "version": "0.3.1",
-    "title": "0.3.1",
+    "version": "0.3.2",
+    "title": "0.3.2",
     "aliases": [
       "latest"
     ],
+    "properties": {
+      "source_sha": "9654939e8ae6efaae4e24873da2e53e5db8c6590",
+      "channel": "release"
+    }
+  },
+  {
+    "version": "0.3.1",
+    "title": "0.3.1",
+    "aliases": [],
     "properties": {
       "source_sha": "1919e20c919ca9d0f2bb30127e9fe8c8cd2eca54",
       "channel": "release"
