@@ -3,9 +3,10 @@
 [Documentation](https://hussein.awala.fr/async-batcher/0.3.2/) ·
 [Release notes](https://hussein.awala.fr/async-batcher/release-notes/)
 
-AsyncBatcher combines concurrent Python requests into batches and routes each result back to its caller.
-Wrap an existing bulk function, subclass `AsyncBatcher`, or use an adapter for a supported database,
-messaging client, or prediction model. The core package has no runtime dependencies.
+Async Batcher combines concurrent Python calls into bounded batches and routes each result to its caller.
+Wrap an existing bulk function to batch embeddings, vector searches, predictions or database writes.
+Set limits by count, tokens or bytes. The asyncio core has no runtime dependencies.
+For a complete AI example, [batch queries and retrieve evidence for separate answers](#embeddings-and-retrieval).
 
 ## Start with your workload
 
@@ -73,6 +74,29 @@ asyncio.run(main())
 call before submitting the next normally produces single-item batches. Processing starts
 automatically. Stop the batcher before closing its clients, model resources, or executor.
 Existing [subclasses](https://hussein.awala.fr/async-batcher/0.3.2/api/) and adapters support the same managed lifecycle.
+
+## Embeddings and retrieval
+
+The **0.4.0** feature release will introduce OpenAI embeddings, filtered Qdrant search and a
+local RAG example. Run the first two from this development checkout without credentials or
+model downloads. Use a fresh virtual environment or let uv create one.
+
+```bash
+uv sync --locked --no-default-groups --group ai-test --python 3.11
+uv run --no-sync python -m examples.recipes.openai_embeddings
+uv run --no-sync python -m examples.recipes.qdrant_retrieval
+```
+
+The [OpenAI example][ai-openai] sends token lists through the SDK to a mock
+transport. The [Qdrant example][ai-qdrant] uses an in-memory collection and checks
+rankings against individual searches. The [local RAG walkthrough][ai-rag] uses
+real MiniLM and FLAN-T5 weights to answer the same question from different authorized sources.
+The [benchmark][ai-benchmark] compares batching with direct and parallel calls.
+
+[ai-openai]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/docs/openai-embeddings.md
+[ai-qdrant]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/docs/qdrant-retrieval.md
+[ai-rag]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/docs/ai-retrieval.md
+[ai-benchmark]: https://github.com/hussein-awala/async-batcher/blob/b4ffa425cc43c3640abd9e006ef21d5e98a93c33/benchmarks/EMBEDDINGS.md
 
 ## Guides
 
