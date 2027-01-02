@@ -44,6 +44,9 @@ class GroupedBatcher(Generic[K, T, S]):
     The synchronous factory receives a group key and must return a fresh unused
     AsyncBatcher. Child limits apply per group; max_groups bounds the total number
     of child instances. Idle children are stopped before their slots are reused.
+
+    With discard_cancelled, cancelling a caller also cancels its child request, so
+    undispatched work is dropped. Every child must set discard_cancelled as well.
     """
 
     logger = logging.getLogger(__name__)
@@ -57,6 +60,7 @@ class GroupedBatcher(Generic[K, T, S]):
         max_pending_items: int | None = None,
         idle_timeout: float = 60,
         log_exceptions: bool = True,
+        discard_cancelled: bool = False,
     ) -> None:
         if not callable(factory) or not callable(group_key):
             raise TypeError("factory and group_key must be callable")
@@ -65,6 +69,9 @@ class GroupedBatcher(Generic[K, T, S]):
         if not isinstance(log_exceptions, bool):
             raise TypeError("log_exceptions must be a boolean")
         self._log_exceptions = log_exceptions
+        if not isinstance(discard_cancelled, bool):
+            raise TypeError("discard_cancelled must be a boolean")
+        self._discard_cancelled = discard_cancelled
         if isinstance(max_groups, bool) or not isinstance(max_groups, int) or max_groups < 1:
             raise ValueError("max_groups must be a positive integer")
         if max_pending_items is not None and (
@@ -203,6 +210,10 @@ class GroupedBatcher(Generic[K, T, S]):
                     raise TypeError("factory must return an unused AsyncBatcher instance")
                 if batcher._loop is not None or any(g.batcher is batcher for g in self._groups.values()):
                     raise ValueError("factory must return a fresh unused batcher for each group")
+                if self._discard_cancelled and not batcher._discard_cancelled:
+                    raise ValueError(
+                        "discard_cancelled requires children created with discard_cancelled=True"
+                    )
                 group = _Group(key, batcher)
                 self._groups[key] = group
                 return group
@@ -244,6 +255,8 @@ class GroupedBatcher(Generic[K, T, S]):
         Busy group slots still reject new keys immediately. Once a child request
         starts, caller cancellation detaches its wait and retains child ownership,
         including any child admission wait, until completion or manager shutdown.
+        With discard_cancelled it cancels the child request instead; a batch that
+        was already dispatched still finishes.
         """
         self._get_loop()
         self._check_open()
@@ -285,7 +298,12 @@ class GroupedBatcher(Generic[K, T, S]):
             # Detach a cancelled caller without cancelling the owned child.
             # A cancelled shield can report an observed failure to the loop (CPython 3.14.8).
             if not task.done():
-                await asyncio.wait((task,))
+                try:
+                    await asyncio.wait((task,))
+                except asyncio.CancelledError:
+                    if self._discard_cancelled:
+                        task.cancel()
+                    raise
             return task.result()
         finally:
             # Eagerly completed children can return before their callback runs.

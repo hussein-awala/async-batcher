@@ -195,7 +195,7 @@ async def grouped_streams() -> None:
     assert_type(grouped.map_outcomes(source()), AsyncGenerator[MapOutcome[int, str], None])
 
 
-limited_grouped = GroupedBatcher(factory, group_key=key, max_pending_items=8)
+limited_grouped = GroupedBatcher(factory, group_key=key, max_pending_items=8, discard_cancelled=True)
 assert_type(limited_grouped.pending_items, int)
 
 

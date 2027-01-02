@@ -77,6 +77,25 @@ sending them to the loop's exception handler. The child's own error logging stil
 applies. Cancellation cannot undo side effects. Cancelling a direct
 `AsyncBatcher.process()` caller cancels its result future.
 
+For reads that are worthless once the caller leaves, version 0.4.0 adds an opt-in setting. Set
+`discard_cancelled=True` on both the manager and every child:
+
+```python
+def make_search(collection: str) -> AsyncBatcher[tuple[str, str], list[str]]:
+    return AsyncBatcher.from_callable(search_many, max_batch_size=32, discard_cancelled=True)
+
+
+grouped = GroupedBatcher(make_search, group_key=lambda item: item[0], discard_cancelled=True)
+```
+
+Cancelling a caller then cancels its child request. A queued request is dropped before dispatch, a
+wait for child queue space is withdrawn, and the `max_pending_items` reservation is released. A batch
+that was already dispatched still finishes, so released reservations can briefly coexist with
+running backend work; child `concurrency` still bounds that work. If it was the group's last request,
+the group counts as idle, and reusing its slot first waits for the running batch. A child without the
+setting is rejected with `ValueError`, because it would still execute the abandoned request. Keep the
+default for writes: an accepted write should not depend on whether its caller is still waiting.
+
 `await grouped.stop()` permanently closes the manager, rejects new submissions,
 and drains all children. A custom child shutdown failure leaves its group tracked
 and keeps its capacity occupied. A later `stop()` can retry cleanup.
@@ -151,7 +170,8 @@ Use `contextlib.aclosing` when breaking early. Closing or cancelling a grouped s
 source and joins its own mapping tasks, but leaves the manager and unrelated users open. Once
 a request is handed to a child, the group manager keeps owning its child task through completion,
 including an admission wait. Thus cancellation does not withdraw that child submission: it may
-still be admitted and executed later. Stop the group manager to drain or force-stop all its work.
+still be admitted and executed later, unless the manager uses `discard_cancelled=True`. Stop the
+group manager to drain or force-stop all its work.
 
 ## Aggregate accepted-item cap
 
@@ -160,7 +180,8 @@ Set `max_pending_items` to a positive integer to bound owned submissions across 
 count. A reservation starts when the manager accepts a call, before key lookup/group eviction,
 and continues through child admission and processing until that child task completes. These
 manager reservations are not the child's accepted-item statistics. Pre-child failure or
-cancellation returns its reservation; a cancelled caller with an owned child does not.
+cancellation returns its reservation; a cancelled caller with an owned child does not, unless
+`discard_cancelled=True`.
 
 An exhausted aggregate cap raises `QueueFullException` immediately, even with
 `wait_for_space=True`. Waiting remains child-queue-only; `enqueue_timeout` does not wait for
