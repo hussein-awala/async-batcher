@@ -87,6 +87,8 @@ nav:
   - AI and retrieval:
       - Independent frontier prompts: frontier-prompts.md
       - End-to-end local RAG: ai-retrieval.md
+      - Query and document embeddings: query-embeddings.md
+      - Reranking results: reranking.md
       - OpenAI embeddings: openai-embeddings.md
       - Filtered Qdrant search: qdrant-retrieval.md
   - Recipes:
