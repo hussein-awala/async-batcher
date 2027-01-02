@@ -10,7 +10,7 @@ import asyncio
 import random
 from contextlib import asynccontextmanager, suppress
 
-from async_batcher import AsyncBatcher, QueueFullException
+from async_batcher import AsyncBatcher, Capacity, QueueFullException
 from async_batcher.opentelemetry import BatcherMetrics
 from opentelemetry.exporter.prometheus import PrometheusMetricReader
 from opentelemetry.sdk.metrics import MeterProvider
@@ -35,6 +35,8 @@ async def simulated_search(queries: list[int]) -> list[int]:
 @asynccontextmanager
 async def monitored_batchers(provider: MeterProvider, *, interval: float = 1.0):
     """Stop both batchers first, then record their final totals."""
+    # Both simulated backends belong to one provider that allows two calls at once.
+    capacity = Capacity(max_concurrent=2)
     async with (
         BatcherMetrics("embeddings", meter_provider=provider, interval=interval) as embedding_metrics,
         BatcherMetrics("searches", meter_provider=provider, interval=interval) as search_metrics,
@@ -47,6 +49,7 @@ async def monitored_batchers(provider: MeterProvider, *, interval: float = 1.0):
                 max_queue_time=0.02,
                 max_queue_size=100,
                 concurrency=2,
+                capacity=capacity.share(priority=1),
                 on_batch=embedding_metrics.on_batch,
             )
         ) as embeddings,
@@ -55,6 +58,7 @@ async def monitored_batchers(provider: MeterProvider, *, interval: float = 1.0):
                 simulated_search,
                 max_batch_size=16,
                 max_queue_size=200,
+                capacity=capacity.share(),
                 on_batch=search_metrics.on_batch,
             )
         ) as searches,
