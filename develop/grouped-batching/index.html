@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="713cc91e13eb90992527aa39d9fec334e8228fe1">
+    <meta name="documentation-source" content="60e2c457f601826181d70c96c605c8251a1aa4cb">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/713cc91e13eb90992527aa39d9fec334e8228fe1"><code>713cc91e13eb</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/60e2c457f601826181d70c96c605c8251a1aa4cb"><code>60e2c457f601</code></a>.
   
 
           </div>
@@ -2620,6 +2620,21 @@ the group busy until it settles. The manager observes late request failures with
 sending them to the loop's exception handler. The child's own error logging still
 applies. Cancellation cannot undo side effects. Cancelling a direct
 <code>AsyncBatcher.process()</code> caller cancels its result future.</p>
+<p>For reads that are worthless once the caller leaves, version 0.4.0 adds an opt-in setting. Set
+<code>discard_cancelled=True</code> on both the manager and every child:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_search</span><span class="p">(</span><span class="n">collection</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncBatcher</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+    <span class="k">return</span> <span class="n">AsyncBatcher</span><span class="o">.</span><span class="n">from_callable</span><span class="p">(</span><span class="n">search_many</span><span class="p">,</span> <span class="n">max_batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">discard_cancelled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="n">grouped</span> <span class="o">=</span> <span class="n">GroupedBatcher</span><span class="p">(</span><span class="n">make_search</span><span class="p">,</span> <span class="n">group_key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">discard_cancelled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>Cancelling a caller then cancels its child request. A queued request is dropped before dispatch, a
+wait for child queue space is withdrawn, and the <code>max_pending_items</code> reservation is released. A batch
+that was already dispatched still finishes, so released reservations can briefly coexist with
+running backend work; child <code>concurrency</code> still bounds that work. If it was the group's last request,
+the group counts as idle, and reusing its slot first waits for the running batch. A child without the
+setting is rejected with <code>ValueError</code>, because it would still execute the abandoned request. Keep the
+default for writes: an accepted write should not depend on whether its caller is still waiting.</p>
 <p><code>await grouped.stop()</code> permanently closes the manager, rejects new submissions,
 and drains all children. A custom child shutdown failure leaves its group tracked
 and keeps its capacity occupied. A later <code>stop()</code> can retry cleanup.
@@ -2681,14 +2696,16 @@ group limit fails <code>map()</code> promptly and becomes a correlated error in 
 source and joins its own mapping tasks, but leaves the manager and unrelated users open. Once
 a request is handed to a child, the group manager keeps owning its child task through completion,
 including an admission wait. Thus cancellation does not withdraw that child submission: it may
-still be admitted and executed later. Stop the group manager to drain or force-stop all its work.</p>
+still be admitted and executed later, unless the manager uses <code>discard_cancelled=True</code>. Stop the
+group manager to drain or force-stop all its work.</p>
 <h2 id="aggregate-accepted-item-cap">Aggregate accepted-item cap<a class="headerlink" href="#aggregate-accepted-item-cap" title="Permanent link">&para;</a></h2>
 <p>Set <code>max_pending_items</code> to a positive integer to bound owned submissions across all groups;
 <code>None</code> (the default) leaves this aggregate bound disabled. <code>pending_items</code> reports the current
 count. A reservation starts when the manager accepts a call, before key lookup/group eviction,
 and continues through child admission and processing until that child task completes. These
 manager reservations are not the child's accepted-item statistics. Pre-child failure or
-cancellation returns its reservation; a cancelled caller with an owned child does not.</p>
+cancellation returns its reservation; a cancelled caller with an owned child does not, unless
+<code>discard_cancelled=True</code>.</p>
 <p>An exhausted aggregate cap raises <code>QueueFullException</code> immediately, even with
 <code>wait_for_space=True</code>. Waiting remains child-queue-only; <code>enqueue_timeout</code> does not wait for
 an aggregate reservation. In a grouped <code>map_outcomes</code>, rejected reservations are ordinary
