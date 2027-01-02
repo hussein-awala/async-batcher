@@ -418,3 +418,34 @@ async def test_deleted_text_leaves_the_open_manifest_files(tmp_path, store):
         content = b"".join(path.read_bytes() for path in tmp_path.glob("manifest.sqlite*"))
     assert b"kept" in content
     assert b"secret" not in content
+
+
+async def test_repeatedly_cancelled_update_still_saves_its_running_call(tmp_path, store):
+    started, release = asyncio.Event(), asyncio.Event()
+
+    class Held(Model):
+        async def embed(self, texts):
+            started.set()
+            await release.wait()
+            return await super().embed(texts)
+
+    async def serve():
+        async with indexer(tmp_path, Held(), store) as index:
+            change = asyncio.create_task(index.put([document("one")]))
+            await started.wait()
+            for _ in range(5):
+                change.cancel()
+                for _ in range(5):  # Let each cancellation reach the cleanup of the one before.
+                    await asyncio.sleep(0)
+            assert not change.done()
+            release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await change
+
+    async with asyncio.timeout(10):
+        await serve()
+        model = Model()
+        async with indexer(tmp_path, model, store) as index:
+            await index.resume()
+    assert model.texts == []
+    assert texts(store) == ["one"]

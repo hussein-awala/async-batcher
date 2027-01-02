@@ -453,19 +453,21 @@ class Indexer:
             await self._local(self._manifest.save_vectors, scope, [digest for digest, _ in rows], checked)
             return [None] * len(rows)
 
-        async with (
-            AsyncBatcher.from_callable(
-                embed,
-                max_batch_size=self.batch_size,
-                max_batch_cost=self.max_batch_bytes,
-                item_cost=lambda row: len(row[1].encode("utf-8")),
-                max_queue_size=max_pending,
-                concurrency=self.concurrency,
-                capacity=self.capacity,
-                processor_context=Context(),
-                log_exceptions=False,
-            ) as batcher,
-            aclosing(batcher.map(texts(), max_pending=max_pending)) as results,
-        ):
-            async for _ in results:
-                pass
+        batcher = AsyncBatcher.from_callable(
+            embed,
+            max_batch_size=self.batch_size,
+            max_batch_cost=self.max_batch_bytes,
+            item_cost=lambda row: len(row[1].encode("utf-8")),
+            max_queue_size=max_pending,
+            concurrency=self.concurrency,
+            capacity=self.capacity,
+            processor_context=Context(),
+            log_exceptions=False,
+        )
+        try:
+            async with aclosing(batcher.map(texts(), max_pending=max_pending)) as results:
+                async for _ in results:
+                    pass
+        finally:
+            # Keep the manifest until running calls are saved, however often the caller is cancelled.
+            await settle(batcher.stop())
