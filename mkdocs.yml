@@ -86,6 +86,8 @@ nav:
       - Keras and scikit-learn: machine-learning.md
   - AI and retrieval:
       - End-to-end local RAG: ai-retrieval.md
+      - Query and document embeddings: query-embeddings.md
+      - Reranking results: reranking.md
       - OpenAI embeddings: openai-embeddings.md
       - Filtered Qdrant search: qdrant-retrieval.md
       - Independent frontier prompts: frontier-prompts.md
