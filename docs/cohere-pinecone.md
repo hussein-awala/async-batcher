@@ -127,7 +127,7 @@ and actual batch-size histograms; it excludes the preflight request and makes no
 Run the local provider-boundary checks without credentials:
 
 ```bash
-uv sync --locked --no-default-groups --group test --group example-test --extra pinecone --python 3.12
+uv sync --locked --no-default-groups --group test --group example-test --group ai-test --extra pinecone --python 3.12
 uv run --no-sync python -m pytest tests/provider_recipes -q
 ```
 

@@ -167,10 +167,19 @@ The application examples have additional dependencies outside `uv.lock`. Follow 
 instructions to create separate example environments. Preserve the repository's isolated test
 environments instead of adding example web servers or TensorFlow to the core test group.
 
+Run the [OpenAI embedding example](docs/openai-embeddings.md) from the source checkout.
+The provider tests need no API keys or model weights.
+
+```bash
+uv sync --locked --group example-test --group ai-test --extra pinecone
+uv run --no-sync python -m pytest tests/provider_recipes -ra
+```
+
 ## Dependency and CI maintenance
 
-`pyproject.toml` declares the public extras and separate `test`, `adapter-test`, `ml-test`, `lint`,
-`typing` (SDK stubs), and `typecheck` (public API checker) dependency groups. `uv.lock` records their resolved versions across supported
+`pyproject.toml` declares the public extras and separate `test`, `adapter-test`, `example-test`,
+`ai-test`, `ml-test`, `docs`, `lint`, `typing` (SDK stubs) and `typecheck` (public API
+checker) dependency groups. `uv.lock` records their resolved versions across supported
 interpreters and extras. After changing dependency requirements, refresh and check the lock, then
 validate the affected suites and build both distributions:
 
@@ -258,7 +267,7 @@ processes is not instrumented by this report. These application examples have a 
 coverage report, while the package's 95% combined statement-and-branch gate stays unchanged.
 A missing selected recipe artifact fails the report rather than silently inflating its percentage.
 
-For a complete local recipe measurement, install the `test` and `example-test` groups
+For a complete local recipe measurement, install the `test`, `example-test` and `ai-test` groups
 plus the `pinecone` extra in an isolated environment, then run from the repository root:
 
 ```bash
