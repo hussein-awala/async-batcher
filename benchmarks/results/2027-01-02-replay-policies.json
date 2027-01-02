@@ -1,0 +1,255 @@
+{
+  "mode": "simulated",
+  "settings": {
+    "requests": 1000,
+    "seeds": 5,
+    "max_batch_size": 32,
+    "max_queue_time": 0.005
+  },
+  "results": {
+    "sparse": [
+      {
+        "policy": "single",
+        "p50_ms": 20.5,
+        "p95_ms": 20.5,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 20.5,
+        "p95_ms": 20.5,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 25.5,
+        "p95_ms": 25.5,
+        "calls": 990,
+        "unanswered": 0
+      }
+    ],
+    "steady": [
+      {
+        "policy": "single",
+        "p50_ms": 20.5,
+        "p95_ms": 30.1,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 20.5,
+        "p95_ms": 30.1,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 25.5,
+        "p95_ms": 26.5,
+        "calls": 667,
+        "unanswered": 0
+      }
+    ],
+    "overload": [
+      {
+        "policy": "single",
+        "p50_ms": 2067.8,
+        "p95_ms": 3922.7,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 2067.8,
+        "p95_ms": 3922.7,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 26.6,
+        "p95_ms": 30.5,
+        "calls": 159,
+        "unanswered": 0
+      }
+    ],
+    "burst": [
+      {
+        "policy": "single",
+        "p50_ms": 164.0,
+        "p95_ms": 328.0,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 36.0,
+        "p95_ms": 36.0,
+        "calls": 32,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 36.0,
+        "p95_ms": 36.0,
+        "calls": 32,
+        "unanswered": 0
+      }
+    ],
+    "agent fan-out": [
+      {
+        "policy": "single",
+        "p50_ms": 41.0,
+        "p95_ms": 80.2,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 24.0,
+        "p95_ms": 24.0,
+        "calls": 125,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 29.0,
+        "p95_ms": 30.5,
+        "calls": 121,
+        "unanswered": 0
+      }
+    ],
+    "mixed lengths": [
+      {
+        "policy": "single",
+        "p50_ms": 2.8,
+        "p95_ms": 15.2,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 2.8,
+        "p95_ms": 15.2,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 7.8,
+        "p95_ms": 42.0,
+        "calls": 725,
+        "unanswered": 0
+      },
+      {
+        "policy": "length_groups",
+        "p50_ms": 7.8,
+        "p95_ms": 19.8,
+        "calls": 806,
+        "unanswered": 0
+      }
+    ],
+    "repeated inputs": [
+      {
+        "policy": "single",
+        "p50_ms": 164.0,
+        "p95_ms": 328.0,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 36.0,
+        "p95_ms": 36.0,
+        "calls": 32,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 36.0,
+        "p95_ms": 36.0,
+        "calls": 32,
+        "unanswered": 0
+      },
+      {
+        "policy": "shared_duplicates",
+        "p50_ms": 34.5,
+        "p95_ms": 38.0,
+        "calls": 16,
+        "unanswered": 0
+      }
+    ],
+    "slow calls": [
+      {
+        "policy": "single",
+        "p50_ms": 101.4,
+        "p95_ms": 221.5,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 101.4,
+        "p95_ms": 221.5,
+        "calls": 1000,
+        "unanswered": 0
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 25.5,
+        "p95_ms": 37.8,
+        "calls": 633,
+        "unanswered": 0
+      }
+    ],
+    "throttling": [
+      {
+        "policy": "single",
+        "p50_ms": 20.5,
+        "p95_ms": 26.0,
+        "calls": 1000,
+        "unanswered": 880
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 20.5,
+        "p95_ms": 26.0,
+        "calls": 1000,
+        "unanswered": 880
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 25.5,
+        "p95_ms": 26.5,
+        "calls": 667,
+        "unanswered": 820
+      }
+    ],
+    "cancellations": [
+      {
+        "policy": "single",
+        "p50_ms": 42.0,
+        "p95_ms": 49.3,
+        "calls": 1000,
+        "unanswered": 560
+      },
+      {
+        "policy": "ready_lists",
+        "p50_ms": 42.0,
+        "p95_ms": 49.3,
+        "calls": 1000,
+        "unanswered": 560
+      },
+      {
+        "policy": "dynamic",
+        "p50_ms": 25.5,
+        "p95_ms": 27.0,
+        "calls": 450,
+        "unanswered": 0
+      }
+    ]
+  }
+}

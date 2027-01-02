@@ -9,13 +9,16 @@ you can compare settings before changing your application. It uses only the stan
 
 ```bash
 python -m async_batcher.replay generate burst --requests 500 --output traffic.jsonl
+python -m async_batcher.replay compare traffic.jsonl --concurrency 4 --table
+python -m async_batcher.replay sweep traffic.jsonl --concurrency 4 --target-p95 0.1 --table
 python -m async_batcher.replay run traffic.jsonl --max-batch-size 16 --max-queue-time 0.005
-python -m async_batcher.replay run traffic.jsonl --policy single --concurrency 8
 ```
 
-Each `run` prints one JSON report. `single` sends every request alone, with a limit on calls at
-once. Compare its report with the batched one: fewer calls are only useful if your latency
-target still holds.
+- `compare` shows whether batching helps at all, next to single calls and ready-made lists.
+- `sweep` tries a range of settings and suggests one.
+- `run` measures a single policy in detail.
+
+All three print JSON. Add `--table` to the first two for a readable summary.
 
 ## Simulated and real runs
 
@@ -118,6 +121,59 @@ A recorded `service_time` replaces the formula for that request alone. In a larg
 slowest member sets the part that does not grow with rows or tokens. This is an assumption:
 single-request timings cannot show how your service handles a batch.
 
+`--calls-per-minute` limits the calls accepted in any 60 seconds. Requests in other calls fail at
+once, and nothing retries them. This shows how much traffic a limited service can answer with and
+without batching.
+
+## Find out whether batching helps
+
+`compare` simulates up to five policies. Each may run `--concurrency` calls at once per worker, so
+differences come from grouping alone.
+
+| Policy | What it does |
+| --- | --- |
+| `single` | One call per request. This is the baseline |
+| `ready_lists` | One call for requests that arrive at the same instant, without waiting. An application that already holds a list can do this without a batcher |
+| `dynamic` | `AsyncBatcher`, or `GroupedBatcher` if the traffic has groups |
+| `length_groups` | Separate batches for sizes up to 8, 16, 32 and so on, so padding stays below half of a call. Needs more than one size |
+| `shared_duplicates` | `dynamic` with [`CoalescingBatcher`](coalescing.md): a request joins an equal one still in progress. Needs repeated keys |
+
+Here are 500 steady requests at 300 per second, with four calls at once and the default service:
+
+```text
+   policy       batch  window  p50 ms  p95 ms  calls  mean size  lost
+   single           1           488.1   883.0    500        1.0     0
+   ready_lists     32           488.1   883.0    500        1.0     0
+*  dynamic         32   10 ms    29.0    33.0    126        4.0     0
+
+Batching helps: it lowers latency. dynamic (max_batch_size=32, max_queue_time=0.01): 33.0 ms p95, 126 calls instead of 500. Single calls: 883.0 ms p95.
+```
+
+`lost` counts requests without an answer, whatever the reason. The advice compares against single
+calls and can be negative. It ignores differences below 5%:
+
+- **Batching does not help here:** requests rarely overlap. A wait window only adds latency.
+- **It only saves calls:** latency is no better. Batch only if calls are limited or paid for.
+- **Send the list directly:** requests already arrive together, and waiting for more gains nothing.
+
+The [published comparison](../benchmarks/REPLAY.md) covers ten traffic shapes, including those where
+batching loses.
+
+## Choose settings with a sweep
+
+`sweep` simulates every pair of `--batch-sizes` and `--queue-times`. What it suggests depends on
+whether you give a latency target:
+
+- With `--target-p95 0.1`, the settings that make the fewest calls while p95 latency stays within 100 ms.
+- Without a target, the lowest p95 latency, or fewer calls if their p95 is within 5% of it.
+
+Settings that answer fewer requests are never suggested. Offer only batch sizes that your service
+accepts. Concurrency stays fixed, because a simulated service without `--max-concurrent` always looks
+better with more calls at once.
+
+A suggestion fits one recording and one service formula. Simulate it on a recording from
+another day, then confirm it with a real run.
+
 ## Choose the policy
 
 The batching options have the same names and meanings as the
@@ -125,8 +181,11 @@ The batching options have the same names and meanings as the
 `--max-batch-tokens` limits the total `size` of a batch.
 
 Traffic with groups uses [`GroupedBatcher`](grouped-batching.md), so that incompatible requests
-never share a call. Use `--group-by tenant` to separate tenants instead, or `--group-by none` to
-ignore both. With groups, limits such as concurrency apply to each group.
+never share a call. `--group-by length` also separates sizes at powers of two. Use `--group-by tenant`
+to separate tenants instead, or `--group-by none` to ignore groups. With groups, limits such as
+concurrency apply to each group. `--max-concurrent-calls` adds a limit across all groups of a worker.
+
+`--share-duplicates` lets a request join one in progress with the same tenant, group and key.
 
 `--workers` simulates several application processes. Arrivals go to each in turn, and each has
 its own batcher, because batchers cannot be shared between processes. More workers mean smaller
@@ -197,7 +256,8 @@ for policy in policies:
 
 A `Policy` is a name and a function. The function receives the bulk call and returns an async
 context manager that provides `process(arrival)`. Every batcher in this package qualifies. It must
-pass on the arrival objects that it received. `replay()` is the real-time version of `simulate()`:
+pass on the arrival objects that it received. `compare()` and `sweep()` return the reports with
+the suggestion and the advice. `replay()` is the real-time version of `simulate()`:
 await it with your own bulk function as the third argument.
 
 Simulated policies can use any asyncio primitive. Threads raise an error, because the virtual
