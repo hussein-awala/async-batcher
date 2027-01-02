@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d9567009f01630bb1d8fc4d74351cad966f84385">
+    <meta name="documentation-source" content="2c40fc4ad65394981971dbba37961507f1f57308">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d9567009f01630bb1d8fc4d74351cad966f84385"><code>d9567009f016</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2c40fc4ad65394981971dbba37961507f1f57308"><code>2c40fc4ad653</code></a>.
   
 
           </div>
@@ -1513,6 +1513,8 @@
       
         
       
+        
+      
     
     
     
@@ -1896,6 +1898,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#find-a-lost-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find a lost job
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Find a lost job">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-crash-experiment-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the crash experiment shows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#confirm-a-refused-creation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2002,6 +2032,34 @@
     
   
     Claude Message Batches jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gemini-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemini Batch jobs
   
 
     
@@ -2597,6 +2655,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#find-a-lost-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find a lost job
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Find a lost job">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-crash-experiment-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the crash experiment shows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#confirm-a-refused-creation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2673,7 +2759,7 @@
 
 <h1 id="recover-provider-jobs-after-a-lost-reply">Recover provider jobs after a lost reply<a class="headerlink" href="#recover-provider-jobs-after-a-lost-reply" title="Permanent link">&para;</a></h1>
 <p>A provider may accept and bill a job even when the caller never receives its ID.
-The <a href="https://github.com/hussein-awala/async-batcher/blob/d9567009f01630bb1d8fc4d74351cad966f84385/examples/recipes/durable_jobs.py">durable jobs recipe</a> reserves a local job ID
+The <a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/examples/recipes/durable_jobs.py">durable jobs recipe</a> reserves a local job ID
 <strong>before</strong> making that call. A restart can check the existing job, recover its receipt
 and save out-of-order results without creating another job.</p>
 <p>This is a standard-library application recipe in the source checkout. It runs independently
@@ -2688,7 +2774,7 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/core/test_durable_jobs.py<span class="w"> </span>-q
 </code></pre></div>
 <p>The demo uses a temporary SQLite file. Its in-memory service accepts one job, loses
-the create reply, then verifies an explicitly selected remote ID after the local client
+the create reply, then finds and verifies the remote job after the local client
 reopens. It uppercases text and deliberately expires one row. Only that row goes
 into the second job. No network, credentials or model calls are involved.</p>
 <div class="highlight"><pre><span></span><code>After restart: unknown
@@ -2762,7 +2848,7 @@ requires investigation. Never infer a safe rollback from an HTTP status alone.</
 <tr>
 <td><code>unknown</code></td>
 <td>Committed intent without a verified receipt. A caller could still be submitting.</td>
-<td>Check with the submitting worker and provider. Use <code>reconcile</code> only for a uniquely matched remote job.</td>
+<td>Check with the submitting worker and provider. Use <code>find</code> to search, and <code>reconcile</code> only for a uniquely matched remote job.</td>
 </tr>
 <tr>
 <td><code>accepted</code></td>
@@ -2787,6 +2873,157 @@ This can block progress even after a crash before any network call. The recipe
 has no timeout that forgets an intent or automatically resubmits it.
 Cancellation also leaves the remote side effect uncertain. A local worker thread may
 finish committing after its caller is cancelled.</p>
+<h2 id="find-a-lost-job">Find a lost job<a class="headerlink" href="#find-a-lost-job" title="Permanent link">&para;</a></h2>
+<p><code>find</code> searches the provider's job listing for an <code>unknown</code> submission. It only reads. It never
+attaches, submits or releases anything, so a person or your own code still decides what to do.</p>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">recover</span><span class="p">(</span><span class="n">jobs</span><span class="p">,</span> <span class="n">job_id</span><span class="p">,</span> <span class="n">provider</span><span class="p">):</span>
+    <span class="n">lookup</span> <span class="o">=</span> <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="n">provider</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">lookup</span><span class="o">.</span><span class="n">remote_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">lookup</span>  <span class="c1"># Look again later or ask a person. Do not submit again.</span>
+    <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">reconcile</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="n">lookup</span><span class="o">.</span><span class="n">remote_id</span><span class="p">,</span> <span class="n">provider</span><span class="p">)</span>
+</code></pre></div>
+<p><code>remote_id</code> is set only when exactly one job carries this attempt ID and fingerprint and the search
+reached the end of the listing. <code>reconcile</code> then verifies that job again before saving its ID.</p>
+<table>
+<thead>
+<tr>
+<th><code>Lookup</code></th>
+<th>Meaning</th>
+<th>Next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One of <code>matches</code>, <code>complete</code></td>
+<td>The job was found</td>
+<td>Reconcile it.</td>
+</tr>
+<tr>
+<td>Several <code>matches</code></td>
+<td>The same attempt was created more than once, for example by a retrying proxy</td>
+<td>A person chooses which job to keep and cancels the other. Both may be billed.</td>
+</tr>
+<tr>
+<td>Only <code>possible</code></td>
+<td>Jobs look alike but cannot be identified yet</td>
+<td>Look again once they end. Otherwise ask a person.</td>
+</tr>
+<tr>
+<td>Nothing</td>
+<td><strong>Not proof that no job exists.</strong> The listing may lag, or the worker may still be submitting</td>
+<td>Look again later, then ask a person.</td>
+</tr>
+<tr>
+<td><code>complete</code> is false</td>
+<td>The search stopped after 10,000 jobs</td>
+<td>Ask a person.</td>
+</tr>
+</tbody>
+</table>
+<p>An unreadable listing raises an error instead of returning an empty <code>Lookup</code>.
+What identifies a job depends on the provider.</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Identified by</th>
+<th>Found while running</th>
+<th>Requests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../openai-batch-jobs/">OpenAI</a></td>
+<td>Attempt ID and fingerprint in the batch metadata</td>
+<td>Yes</td>
+<td>One per 100 batches in the project</td>
+</tr>
+<tr>
+<td><a href="../gemini-batch-jobs/">Gemini</a></td>
+<td>Attempt ID and fingerprint in the display name</td>
+<td>Yes</td>
+<td>One per 100 batches in the project</td>
+</tr>
+<tr>
+<td><a href="../claude-batch-jobs/">Claude</a></td>
+<td>Attempt ID in each request ID, visible only in the results</td>
+<td><strong>No, only after the batch ends</strong></td>
+<td>One per 1,000 recent batches, plus two for each ended batch of the same size</td>
+</tr>
+</tbody>
+</table>
+<p>The journal saves the time of each intent. Claude lists the newest batches first, so its search stops
+at batches created 15 minutes before the intent. That allowance covers clocks that disagree. OpenAI and
+Gemini document no order, so those searches read the whole listing. Attempts saved by an older version
+of this recipe have no time and can still be searched.</p>
+<h3 id="what-the-crash-experiment-shows">What the crash experiment shows<a class="headerlink" href="#what-the-crash-experiment-shows" title="Permanent link">&para;</a></h3>
+<p>These results come from <strong>simulated providers on localhost</strong>, not hosted APIs. A real worker process
+is killed after the simulated provider accepts the job and before the ID is saved.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>OpenAI</th>
+<th>Gemini</th>
+<th>Claude</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Killed after acceptance, job running</td>
+<td>Found 10 of 10</td>
+<td>Found 10 of 10</td>
+<td>0 of 10, listed as <code>possible</code></td>
+</tr>
+<tr>
+<td>Killed after acceptance, job ended</td>
+<td>Found 10 of 10</td>
+<td>Found 10 of 10</td>
+<td>Found 10 of 10</td>
+</tr>
+<tr>
+<td>Killed before the create</td>
+<td>Nothing, 10 of 10</td>
+<td>Nothing, 10 of 10</td>
+<td>Nothing, 10 of 10</td>
+</tr>
+<tr>
+<td>Two lost jobs with identical rows</td>
+<td>Told apart</td>
+<td>Told apart</td>
+<td>Told apart once ended</td>
+</tr>
+<tr>
+<td>Same attempt created twice</td>
+<td>Two matches</td>
+<td>Two matches</td>
+<td>Two matches</td>
+</tr>
+<tr>
+<td>2,500 newer jobs in the account</td>
+<td>Found, 26 requests</td>
+<td>Found, 26 requests</td>
+<td>Found, 5 requests</td>
+</tr>
+<tr>
+<td>100 newer jobs of the same size</td>
+<td>Found, 2 requests</td>
+<td>Found, 2 requests</td>
+<td>Found, 203 requests</td>
+</tr>
+<tr>
+<td>Listing does not show the job yet</td>
+<td>Nothing, then found</td>
+<td>Nothing, then found</td>
+<td>Nothing, then found</td>
+</tr>
+</tbody>
+</table>
+<p>"Killed before the create" and "listing does not show the job yet" give the same answer. That is why
+an empty search never releases a job. How long a hosted listing can lag has not been measured.
+Repeat the experiment offline with the packages from the <a href="../openai-batch-jobs/#run-the-offline-exercise">OpenAI exercise</a>.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>tests.provider_recipes.lost_batch_jobs<span class="w"> </span>--trials<span class="w"> </span><span class="m">10</span>
+</code></pre></div>
 <h2 id="confirm-a-refused-creation">Confirm a refused creation<a class="headerlink" href="#confirm-a-refused-creation" title="Permanent link">&para;</a></h2>
 <p>An HTTP 400, 401, 403, 404, 413, 422 or 429 on submission can leave a refusal
 code in <code>status.refusal_status</code>. The job stays <code>unknown</code>. <strong>A status code, an empty
@@ -2856,8 +3093,8 @@ missing value, accept an identical replay and reject a conflicting value. Use
 on retry. The journal stores local outcomes only, so each replay visits every
 successful row. Track delivery acknowledgements separately if needed.</p>
 <h2 id="bring-a-provider">Bring a provider<a class="headerlink" href="#bring-a-provider" title="Permanent link">&para;</a></h2>
-<p>See the <a href="../openai-batch-jobs/">OpenAI Batch</a> and <a href="../claude-batch-jobs/">Claude Message Batches</a> transports
-for concrete integrations.
+<p>See the <a href="../openai-batch-jobs/">OpenAI Batch</a>, <a href="../claude-batch-jobs/">Claude Message Batches</a> and
+<a href="../gemini-batch-jobs/">Gemini Batch</a> transports for concrete integrations.
 The application owns the client, credentials, deadlines and retry settings.
 Keep the client open through outstanding operations. A provider implements four methods.</p>
 <table>
@@ -2886,6 +3123,9 @@ Keep the client open through outstanding operations. A provider implements four 
 </tr>
 </tbody>
 </table>
+<p>Add <code>await find(attempt, since)</code> to support <a href="#find-a-lost-job">lookups</a>. Return a <code>Lookup</code>. Put a job in
+<code>matches</code> only if it carries both the attempt ID and the fingerprint. <code>since</code> is a Unix time or <code>None</code>.
+Raise if the listing cannot be read.</p>
 <p>Raise <code>SubmissionRejected("upload", status_code)</code> only from <code>submit</code> when the
 transport knows it never sent a job creation request. Use an HTTP error code
 from 400 through 599 or <code>None</code>. Discard sensitive exception chains. Once creation

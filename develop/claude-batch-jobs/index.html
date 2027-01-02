@@ -18,7 +18,7 @@
         <link rel="prev" href="../openai-batch-jobs/">
       
       
-        <link rel="next" href="../acknowledged-consumer/">
+        <link rel="next" href="../gemini-batch-jobs/">
       
       
         
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d9567009f01630bb1d8fc4d74351cad966f84385">
+    <meta name="documentation-source" content="2c40fc4ad65394981971dbba37961507f1f57308">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d9567009f01630bb1d8fc4d74351cad966f84385"><code>d9567009f016</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2c40fc4ad65394981971dbba37961507f1f57308"><code>2c40fc4ad653</code></a>.
   
 
           </div>
@@ -1513,6 +1513,8 @@
       
         
       
+        
+      
     
     
     
@@ -1966,6 +1968,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gemini-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemini Batch jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2584,7 +2614,7 @@
 
 
 <h1 id="submit-independent-prompts-to-claude-message-batches">Submit independent prompts to Claude Message Batches<a class="headerlink" href="#submit-independent-prompts-to-claude-message-batches" title="Permanent link">&para;</a></h1>
-<p>Use this <a href="https://github.com/hussein-awala/async-batcher/blob/d9567009f01630bb1d8fc4d74351cad966f84385/examples/recipes/claude_batch_jobs.py">repository recipe</a> for deferred evaluations,
+<p>Use this <a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/examples/recipes/claude_batch_jobs.py">repository recipe</a> for deferred evaluations,
 classification or extraction with Claude. The
 <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Message Batches API</a> charges
 half the standard token price and finishes within 24 hours or expires the remaining requests.
@@ -2637,10 +2667,12 @@ belong to the key's workspace, so give the recipe a stable label for that worksp
             <span class="k">if</span> <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">provider</span><span class="p">):</span>
                 <span class="k">for</span> <span class="n">outcome</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">results</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
                     <span class="nb">print</span><span class="p">(</span><span class="n">outcome</span><span class="o">.</span><span class="n">row_id</span><span class="p">,</span> <span class="n">outcome</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"find"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">provider</span><span class="p">))</span>
         <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"reconcile"</span><span class="p">:</span>
             <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">reconcile</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"VERIFIED_BATCH_ID"</span><span class="p">],</span> <span class="n">provider</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">action</span> <span class="o">!=</span> <span class="s2">"status"</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose submit, status, poll or reconcile"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose submit, status, poll, find or reconcile"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">status</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
 
 
@@ -2688,8 +2720,12 @@ attempt created nothing, an authorized operator can
 <p>A Message Batch has no metadata field and does not return its requests. The recipe therefore puts
 the journal's random attempt ID in every <code>custom_id</code>. Only the results contain those IDs, so
 <strong><code>reconcile</code> works once the batch has ended</strong> and fails while it is still running.
-List the workspace's batches, compare creation time and request count, wait for the candidate to
-end, set <code>VERIFIED_BATCH_ID</code> and reconcile. A wrong candidate is rejected. Your row IDs stay local.</p>
+<a href="../durable-jobs/#find-a-lost-job"><code>find</code></a> lists the workspace's batches created since the intent, keeps those
+with the same request count and reads the first result of each ended one. Running candidates appear in
+<code>possible</code>. Search again after they end, which can take up to 24 hours. Then set <code>VERIFIED_BATCH_ID</code> to
+the <code>remote_id</code> and reconcile. A wrong candidate is rejected. Your row IDs stay local.</p>
+<p>Each ended candidate costs two requests. In a workspace with many batches of the same size, the search
+can exceed its 180-second limit and raise. The job then stays <code>unknown</code>.</p>
 <h2 id="read-the-outcomes">Read the outcomes<a class="headerlink" href="#read-the-outcomes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>success</code>: Claude finished with <code>end_turn</code> or <code>stop_sequence</code>.</li>

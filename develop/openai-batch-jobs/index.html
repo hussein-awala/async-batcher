@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="d9567009f01630bb1d8fc4d74351cad966f84385">
+    <meta name="documentation-source" content="2c40fc4ad65394981971dbba37961507f1f57308">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d9567009f01630bb1d8fc4d74351cad966f84385"><code>d9567009f016</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2c40fc4ad65394981971dbba37961507f1f57308"><code>2c40fc4ad653</code></a>.
   
 
           </div>
@@ -1513,6 +1513,8 @@
       
         
       
+        
+      
     
     
     
@@ -1975,6 +1977,34 @@
     
   
     Claude Message Batches jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gemini-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gemini Batch jobs
   
 
     
@@ -2618,7 +2648,7 @@
 
 
 <h1 id="submit-independent-prompts-to-openai-batch">Submit independent prompts to OpenAI Batch<a class="headerlink" href="#submit-independent-prompts-to-openai-batch" title="Permanent link">&para;</a></h1>
-<p>Use this <a href="https://github.com/hussein-awala/async-batcher/blob/d9567009f01630bb1d8fc4d74351cad966f84385/examples/recipes/openai_batch_jobs.py">repository recipe</a> for deferred evaluations,
+<p>Use this <a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/examples/recipes/openai_batch_jobs.py">repository recipe</a> for deferred evaluations,
 classification or extraction. Each input gets its own <code>POST /v1/responses</code> request and <code>custom_id</code>.
 The <a href="https://developers.openai.com/api/docs/guides/batch">OpenAI Batch API</a> runs the job remotely
 within a 24-hour window. A job can expire with partial results. The
@@ -2678,10 +2708,12 @@ Use an application-owned directory with restricted access for the journal.</p>
             <span class="k">if</span> <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">provider</span><span class="p">):</span>
                 <span class="k">for</span> <span class="n">outcome</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">results</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
                     <span class="nb">print</span><span class="p">(</span><span class="n">outcome</span><span class="o">.</span><span class="n">row_id</span><span class="p">,</span> <span class="n">outcome</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"find"</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">provider</span><span class="p">))</span>
         <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"reconcile"</span><span class="p">:</span>
             <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">reconcile</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"VERIFIED_BATCH_ID"</span><span class="p">],</span> <span class="n">provider</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">action</span> <span class="o">!=</span> <span class="s2">"status"</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose submit, status, poll or reconcile"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose submit, status, poll, find or reconcile"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">status</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
 
 
@@ -2703,9 +2735,10 @@ for refusals and validate your expected answer before consuming it. The recipe p
 <li><strong>Unknown.</strong> An intent exists without a confirmed receipt. A timeout, cancellation or process
   failure may have happened before or after the paid request. Once creation may have begun, even
   HTTP 401 or a malformed acknowledgement preserves this intent. A <code>BatchJobError</code> on submission
-  includes the operation and HTTP status when available. Use <code>status</code> and find the unique
-  matching batch in the same project by its <code>attempt_id</code> and <code>fingerprint</code> metadata. Verify the
-  candidate, set <code>VERIFIED_BATCH_ID</code> and run <code>reconcile</code>. If no unique match exists, investigate
+  includes the operation and HTTP status when available. Use
+  <a href="../durable-jobs/#find-a-lost-job"><code>find</code></a> to search the project's batches for the matching
+  <code>attempt_id</code> and <code>fingerprint</code> metadata. It works while the batch is still running. Set
+  <code>VERIFIED_BATCH_ID</code> to its <code>remote_id</code> and run <code>reconcile</code>. If no unique match exists, investigate
   manually. Creating a replacement may charge twice.</li>
 <li><strong>Independently confirmed refusal.</strong> If the provider confirms that the specific
   attempt created no batch and <code>status.refusal_status</code> is set, an operator can
