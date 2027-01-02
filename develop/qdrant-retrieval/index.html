@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="f725be8d346fa1ac0deabe9047f8b2ccba6e0aad">
+    <meta name="documentation-source" content="ae51e4988c6221db44649c034d073fcc23975c59">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad"><code>f725be8d346f</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ae51e4988c6221db44649c034d073fcc23975c59"><code>ae51e4988c62</code></a>.
   
 
           </div>
@@ -2793,7 +2793,7 @@
 
 <h1 id="filtered-qdrant-retrieval">Filtered Qdrant retrieval<a class="headerlink" href="#filtered-qdrant-retrieval" title="Permanent link">&para;</a></h1>
 <p>Two callers can ask the same question about different catalogs. Within one trusted scope, the
-<a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
+<a href="https://github.com/hussein-awala/async-batcher/blob/ae51e4988c6221db44649c034d073fcc23975c59/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
 when they share a batch. It sends a separate Qdrant query for each caller, with that caller's
 scope, catalog and result limit. Each receives a ranked tuple of <code>Hit(id, score)</code> values.</p>
 <h2 id="install-the-optional-adapter">Install the optional adapter<a class="headerlink" href="#install-the-optional-adapter" title="Permanent link">&para;</a></h2>
@@ -2833,8 +2833,8 @@ Choose a manager from <code>async_batcher.qdrant</code> according to the encoder
 has no dependency on Qdrant. Supply your own async query encoder and an <code>AsyncQdrantClient</code>.
 The adapter rejects a synchronous <code>QdrantClient</code> before sending work to the encoder.</p>
 <h2 id="run-the-offline-example">Run the offline example<a class="headerlink" href="#run-the-offline-example" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/examples/recipes/qdrant_retrieval.py">demo</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ae51e4988c6221db44649c034d073fcc23975c59/examples/recipes/qdrant_retrieval.py">demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/ae51e4988c6221db44649c034d073fcc23975c59/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
 Run them from the repository root.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>qdrant<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.qdrant_retrieval
@@ -3041,7 +3041,7 @@ scores. Fused scores are not similarities, so <code>score_threshold</code> canno
 Hybrid search is not always better. Compare both on your own questions before paying for a second index.</p>
 <h2 id="test-against-a-real-server">Test against a real server<a class="headerlink" href="#test-against-a-real-server" title="Permanent link">&para;</a></h2>
 <p>The in-memory client ignores payload indexes and strict mode, and its fused scores can differ from a
-server's. CI therefore also runs the <a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/tests/integration/qdrant/test_qdrant.py">integration suite</a>
+server's. CI therefore also runs the <a href="https://github.com/hussein-awala/async-batcher/blob/ae51e4988c6221db44649c034d073fcc23975c59/tests/integration/qdrant/test_qdrant.py">integration suite</a>
 against Qdrant 1.21.0 over HTTP and gRPC. Its collections refuse filters on unindexed fields and
 searches without a tenant condition. These are functional checks with synthetic vectors, not
 speed or relevance measurements.</p>

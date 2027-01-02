@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="f725be8d346fa1ac0deabe9047f8b2ccba6e0aad">
+    <meta name="documentation-source" content="ae51e4988c6221db44649c034d073fcc23975c59">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad"><code>f725be8d346f</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ae51e4988c6221db44649c034d073fcc23975c59"><code>ae51e4988c62</code></a>.
   
 
           </div>
@@ -2829,7 +2829,7 @@ with <code>slot()</code> on the same share. Give each name its own share, or the
   <a href="https://opentelemetry.io/docs/languages/python/instrumentation/#metrics">SDK view</a> if your workload needs others.</li>
 </ul>
 <h2 id="see-it-in-prometheus-and-grafana">See it in Prometheus and Grafana<a class="headerlink" href="#see-it-in-prometheus-and-grafana" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/examples/recipes/monitoring.py">monitoring recipe</a> runs two batchers against <strong>simulated</strong> backends that
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ae51e4988c6221db44649c034d073fcc23975c59/examples/recipes/monitoring.py">monitoring recipe</a> runs two batchers against <strong>simulated</strong> backends that
 only sleep. Its bursts overflow a queue, so rejections and cancellations appear. Run it from a
 <a href="../installation/#run-the-repository-recipes">recipe checkout</a>:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span>metrics-test<span class="w"> </span>--extra<span class="w"> </span>opentelemetry
@@ -2843,7 +2843,7 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"127.0.0.1:9464"</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <p>In Grafana, choose <strong>Dashboards &gt; New &gt; Import</strong> and upload
-<a href="https://github.com/hussein-awala/async-batcher/blob/f725be8d346fa1ac0deabe9047f8b2ccba6e0aad/examples/recipes/monitoring_dashboard.json">monitoring_dashboard.json</a>. Select your Prometheus data source
+<a href="https://github.com/hussein-awala/async-batcher/blob/ae51e4988c6221db44649c034d073fcc23975c59/examples/recipes/monitoring_dashboard.json">monitoring_dashboard.json</a>. Select your Prometheus data source
 at the top. The dashboard works for any application that uses <code>BatcherMetrics</code>, not only the recipe.</p>
 <table>
 <thead>
