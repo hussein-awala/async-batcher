@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="2b17623ed964fdcc74ba2101421d51d74ce25a7f">
+    <meta name="documentation-source" content="e1ff61505a5a0597fa9d0a03b4e930e23b376dc4">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2b17623ed964fdcc74ba2101421d51d74ce25a7f"><code>2b17623ed964</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4"><code>e1ff61505a5a</code></a>.
   
 
           </div>
@@ -2658,14 +2658,14 @@ For two simultaneous questions with two and three candidates respectively, Coher
 requests. A local scorer that evaluates independent query–document pairs can score all five
 pairs together. Both paths return a separate tuple of <code>RankedDocument(id, score)</code> per question.</p>
 <h2 id="try-both-paths-offline">Try both paths offline<a class="headerlink" href="#try-both-paths-offline" title="Permanent link">&para;</a></h2>
-<p>Run the <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/examples/recipes/reranking.py">recipe</a> from a source checkout. It uses a mock
+<p>Run the <a href="https://github.com/hussein-awala/async-batcher/blob/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4/examples/recipes/reranking.py">recipe</a> from a source checkout. It uses a mock
 HTTP transport and a keyword scorer, with no credentials, model downloads or external calls.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.reranking
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests/provider_recipes/test_reranking.py
 </code></pre></div>
 <p>The mock chooses document <code>b</code> for “bus”. The local scorer chooses <code>b</code> for “bus” and <code>a</code> for
-“train”. The <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/tests/provider_recipes/test_reranking.py">tests</a> check mapping and failures,
+“train”. The <a href="https://github.com/hussein-awala/async-batcher/blob/e1ff61505a5a0597fa9d0a03b4e930e23b376dc4/tests/provider_recipes/test_reranking.py">tests</a> check mapping and failures,
 including two hosted requests that complete in reverse order. Evaluate actual ranking quality
 on labeled queries before changing the passages sent to your generator.</p>
 <h2 id="build-one-shortlist-per-question">Build one shortlist per question<a class="headerlink" href="#build-one-shortlist-per-question" title="Permanent link">&para;</a></h2>
