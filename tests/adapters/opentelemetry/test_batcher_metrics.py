@@ -96,7 +96,10 @@ async def test_exports_batches_outcomes_and_budget_without_payloads(exported):
     attributes = {key for series in points.values() for point in series.values() for key in point.attributes}
     assert attributes == {"async_batcher.name", "async_batcher.outcome", "async_batcher.dispatch_reason"}
     assert not {"secret", "private"} & {
-        value for series in points.values() for point in series.values() for value in point.attributes.values()
+        value
+        for series in points.values()
+        for point in series.values()
+        for value in point.attributes.values()
     }
 
 
@@ -131,7 +134,13 @@ async def test_samples_queue_rejections_and_cancellations_on_the_event_loop(expo
     assert exported.value("items.accepted") == 3
     assert exported.value("items.rejected") == 1
     assert exported.values("items.completed") == {("succeeded",): 2, ("failed",): 0, ("cancelled",): 1}
-    for gauge in ("items.queued", "items.pending", "items.in_flight", "batches.active", "items.oldest_pending"):
+    for gauge in (
+        "items.queued",
+        "items.pending",
+        "items.in_flight",
+        "batches.active",
+        "items.oldest_pending",
+    ):
         assert exported.value(gauge) == 0
 
 
@@ -170,6 +179,43 @@ async def test_restarted_batcher_continues_its_totals(exported):
         await batcher.stop()
         metrics.sample()
         assert exported.value("items.accepted") == expected
+
+
+@pytest.mark.asyncio
+async def test_tracking_again_keeps_a_restarted_batcher_until_its_next_sample(exported):
+    metrics = BatcherMetrics("restart", meter_provider=exported.provider)
+    batcher = metrics.track(RecordingBatcher(max_batch_size=1))
+    await batcher.process(1)
+    await batcher.stop()
+    metrics.sample()
+    metrics.track(batcher)
+    await batcher.process(2)
+    await batcher.stop()
+    del batcher
+    gc.collect()
+    metrics.sample()
+    assert exported.value("items.accepted") == 2
+
+
+@pytest.mark.asyncio
+async def test_failed_read_loses_no_totals_and_failed_entry_leaves_no_timer(exported, monkeypatch):
+    metrics = BatcherMetrics("retry", meter_provider=exported.provider)
+    first = metrics.track(RecordingBatcher(max_batch_size=1))
+    broken = metrics.track(RecordingBatcher(max_batch_size=1))
+    await first.process(1)
+    await first.stop()
+    del first
+
+    def fail():
+        raise RuntimeError("unreadable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(broken, "stats", fail)
+        with pytest.raises(RuntimeError, match="unreadable"):
+            await metrics.__aenter__()
+    gc.collect()
+    async with metrics:  # Entry works again, so no timer was left running.
+        assert exported.value("items.accepted") == 1
 
 
 @pytest.mark.asyncio
@@ -213,7 +259,9 @@ def test_event_without_optional_fields_or_processing(exported):
     metrics.on_batch(BatchEvent(**event, processing_seconds=None))
     assert exported.values("batches.completed") == {("unknown",): 1}
     assert "batch.processing" not in exported.points()
-    metrics.on_batch(BatchEvent(**event, processing_seconds=0.1, cost=Fraction(1, 2), dispatch_reason="drain"))
+    metrics.on_batch(
+        BatchEvent(**event, processing_seconds=0.1, cost=Fraction(1, 2), dispatch_reason="drain")
+    )
     assert exported.value("batch.cost") == 0.5
 
 

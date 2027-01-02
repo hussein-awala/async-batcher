@@ -10,12 +10,11 @@ import asyncio
 import random
 from contextlib import asynccontextmanager, suppress
 
+from async_batcher import AsyncBatcher, QueueFullException
+from async_batcher.opentelemetry import BatcherMetrics
 from opentelemetry.exporter.prometheus import PrometheusMetricReader
 from opentelemetry.sdk.metrics import MeterProvider
 from prometheus_client import REGISTRY, start_http_server
-
-from async_batcher import AsyncBatcher, QueueFullException
-from async_batcher.opentelemetry import BatcherMetrics
 
 
 class EmptyDocument(ValueError):

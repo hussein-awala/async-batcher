@@ -6,18 +6,16 @@ import weakref
 from numbers import Real
 from typing import TYPE_CHECKING, Any, TypeVar, get_args
 
-from opentelemetry.metrics import get_meter
-
 from async_batcher.observability import BatcherStats, DispatchReason
+from opentelemetry.metrics import get_meter
 
 if TYPE_CHECKING:
     from types import TracebackType
     from typing import Self
 
-    from opentelemetry.metrics import MeterProvider
-
     from async_batcher.batcher import AsyncBatcher
     from async_batcher.observability import BatchEvent
+    from opentelemetry.metrics import MeterProvider
 
 B = TypeVar("B", bound="AsyncBatcher[Any, Any]")
 
@@ -96,7 +94,9 @@ class BatcherMetrics:
 
         meter = get_meter("async_batcher", meter_provider=meter_provider)
         self._batches = meter.create_counter(
-            "async_batcher.batches.completed", unit="{batch}", description="Completed batches by dispatch reason"
+            "async_batcher.batches.completed",
+            unit="{batch}",
+            description="Completed batches by dispatch reason",
         )
         self._cost = meter.create_counter(
             "async_batcher.batch.cost", unit="1", description="Summed item_cost of completed batches"
@@ -144,7 +144,9 @@ class BatcherMetrics:
             )
         }
         self._oldest = meter.create_gauge(
-            "async_batcher.items.oldest_pending", unit="s", description="Age of the oldest item without a result"
+            "async_batcher.items.oldest_pending",
+            unit="s",
+            description="Age of the oldest item without a result",
         )
         self._size_limit = meter.create_gauge(
             "async_batcher.batch.size_limit", unit="{item}", description="Configured max_batch_size"
@@ -166,26 +168,32 @@ class BatcherMetrics:
     def track(self, batcher: B) -> B:
         """Include a batcher's statistics in every sample, and return it.
 
-        Gauges add up all tracked batchers. Tracking one twice has no effect.
+        Gauges add up all tracked batchers. Tracking one twice does not double
+        its values. A stopped batcher is released after a sample, so track it
+        again before a restart if you may drop it before the next sample.
         """
-        if all(tracked.ref() is not batcher for tracked in self._tracked):
-            self._tracked.append(_Tracked(batcher))
+        for tracked in self._tracked:
+            if tracked.ref() is batcher:
+                tracked.strong = batcher
+                return batcher
+        self._tracked.append(_Tracked(batcher))
         return batcher
 
     def sample(self) -> None:
         """Read and export statistics now, on the event loop that owns the batchers."""
+        # Finish every read before changing any state. If one fails, the next
+        # sample still sees all unexported differences.
+        reads = [
+            (tracked, batcher, batcher.stats())
+            for tracked in self._tracked
+            if (batcher := tracked.ref()) is not None
+        ]
         totals = dict.fromkeys(("accepted", "rejected", *OUTCOMES), 0)
         gauges = dict.fromkeys(self._gauges, 0)
         oldest = 0.0
         size_limits = []
         cost_limits = []
-        remaining = []
-        for tracked in self._tracked:
-            batcher = tracked.ref()
-            if batcher is None:
-                continue
-            remaining.append(tracked)
-            stats = batcher.stats()
+        for tracked, batcher, stats in reads:
             for field in totals:
                 totals[field] += getattr(stats, field) - getattr(tracked.exported, field)
             for field in gauges:
@@ -198,7 +206,7 @@ class BatcherMetrics:
             tracked.exported = stats
             # A stopped batcher can restart, which takes the reference back.
             tracked.strong = None if stats.state == "stopped" else batcher
-        self._tracked = remaining
+        self._tracked = [tracked for tracked, _, _ in reads]
 
         # Adding zero creates each series before its first event, so rates see the first increase.
         self._accepted.add(totals["accepted"], self._attributes)
@@ -215,15 +223,20 @@ class BatcherMetrics:
         if cost_limits:
             self._cost_limit.set(max(cost_limits), self._attributes)
 
+    def _schedule(self) -> None:
+        self._timer = asyncio.get_running_loop().call_later(self.interval, self._tick)
+
     def _tick(self) -> None:
         # Schedule first: the loop logs a failed sample, and later ones still run.
-        self._timer = asyncio.get_running_loop().call_later(self.interval, self._tick)
+        self._schedule()
         self.sample()
 
     async def __aenter__(self) -> Self:
         if self._timer is not None:
             raise RuntimeError("BatcherMetrics is already sampling")
-        self._tick()
+        # Sample first: a failed entry must not leave a timer behind.
+        self.sample()
+        self._schedule()
         return self
 
     async def __aexit__(
