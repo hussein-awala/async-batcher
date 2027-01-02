@@ -86,6 +86,7 @@ nav:
       - Keras and scikit-learn: machine-learning.md
   - AI and retrieval:
       - OpenAI embeddings: openai-embeddings.md
+      - Filtered Qdrant search: qdrant-retrieval.md
   - Recipes:
       - Cookbook and recovery choices: cookbook.md
       - FastAPI service: fastapi-recipe.md

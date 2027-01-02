@@ -80,7 +80,11 @@ request budget starts the next batch.
 
 `await embeddings.embed_many(inputs)` accepts one nonempty list of token tuples. It enforces
 the same limits, rejects an oversized batch as a whole and adds no queue or splitting. The
-caller owns scope isolation and concurrency here.
+caller owns scope isolation and concurrency here. For the [Qdrant recipe](../examples/recipes/qdrant_retrieval.py),
+pass `embed_many=embeddings.embed_many`, `dimensions=embeddings.dimensions` and
+`max_batch_size=embeddings.max_rows`. Set `max_input_tokens=embeddings.max_input_tokens`
+and `max_batch_cost=embeddings.max_total_tokens` so an oversized query fails before it
+can affect other callers.
 
 Both paths request float vectors. The decoded SDK response must contain one row per input,
 unique integer indices from zero through the last input position, and finite numbers of the
