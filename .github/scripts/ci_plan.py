@@ -63,7 +63,17 @@ def plan(event: str, changed: set[str]) -> dict:
         "has_provider_recipes": full
         or event == "push"
         or bool(
-            changed & {"core", "shared", "provider_recipes", "pinecone", "openai", "embeddings", "qdrant"}
+            changed
+            & {
+                "core",
+                "shared",
+                "provider_recipes",
+                "pinecone",
+                "openai",
+                "embeddings",
+                "qdrant",
+                "opentelemetry",
+            }
         ),
     }
 

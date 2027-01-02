@@ -176,6 +176,7 @@ class PlanTests(unittest.TestCase):
             ("pull_request", {"openai"}),
             ("pull_request", {"embeddings"}),
             ("pull_request", {"qdrant"}),
+            ("pull_request", {"opentelemetry"}),
             ("pull_request", {"infrastructure"}),
             ("schedule", set()),
             ("workflow_dispatch", set()),
