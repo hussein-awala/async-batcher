@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import heapq
 import json
 import math
 import random
@@ -194,16 +195,21 @@ def generate_traffic(
     if not sizes:
         raise ValueError("sizes must not be empty")
     rng = random.Random(seed)
-    timeline: list[tuple[float, int]] = []
     # Agents overlap, so one that starts later can still precede an earlier agent's last round.
-    horizon = math.inf
+    # Keep only the earliest arrivals, as a heap with the latest of them first.
+    earliest: list[tuple[float, int]] = []
     for source, times in enumerate(_sources(shape, rng, rate, burst_size, fan_out, rounds, round_gap)):
-        if times[0] > horizon:
+        if len(earliest) == requests and times[0] > -earliest[0][0]:
             break
-        timeline.extend((at, source) for at in times)
-        if horizon == math.inf and len(timeline) >= requests:
-            horizon = sorted(timeline)[requests - 1][0]
-    timeline = sorted(timeline)[:requests]
+        for at in times:
+            entry = (-at, -source)
+            if len(earliest) < requests:
+                heapq.heappush(earliest, entry)
+            elif entry > earliest[0]:
+                heapq.heapreplace(earliest, entry)
+            else:
+                break  # Times within one source never decrease.
+    timeline = sorted((-at, -source) for at, source in earliest)
     owners: dict[int, str] = {}
     arrivals: list[Arrival] = []
     for index, (at, source) in enumerate(timeline):

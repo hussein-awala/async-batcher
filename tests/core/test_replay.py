@@ -20,6 +20,7 @@ from async_batcher.replay import (
     replay,
     simulate,
     single_calls,
+    traffic as traffic_module,
     write_traffic,
 )
 from async_batcher.replay.__main__ import main
@@ -308,6 +309,23 @@ def test_overlapping_agents_keep_every_early_arrival():
     assert [item.at for item in short] == [
         item.at for item in generate_traffic("fanout", requests=200, **options)
     ][:20]
+
+
+def test_agents_with_distant_rounds_stop_early(monkeypatch):
+    drawn = []
+    sources = traffic_module._sources
+
+    def counted(*args):
+        for times in sources(*args):
+            drawn.append(times)
+            yield times
+
+    monkeypatch.setattr(traffic_module, "_sources", counted)
+    options = {"rate": 100, "fan_out": 1, "rounds": 2}
+    arrivals = generate_traffic("fanout", requests=2, round_gap=100, **options)
+    # Two agents supply both arrivals. The third only shows that no earlier one can follow.
+    assert len(drawn) == 3
+    assert [item.at for item in arrivals] == [round(times[0], 6) for times in drawn[:2]]
 
 
 def test_each_agent_has_one_tenant():
