@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="f5395e11dfc988dcf5edca495db71dee77b3b130">
+    <meta name="documentation-source" content="065f887de3678e773fb0fcecbe26316a7fcf64e9">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/f5395e11dfc988dcf5edca495db71dee77b3b130"><code>f5395e11dfc9</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/065f887de3678e773fb0fcecbe26316a7fcf64e9"><code>065f887de367</code></a>.
   
 
           </div>
@@ -2737,6 +2737,9 @@ holds those limits once, and each workload gets a share of it.</p>
 <p>The <a href="../openai-embeddings/">OpenAI embedding</a> and <a href="../qdrant-retrieval/">Qdrant retrieval</a> adapters accept
 the same <code>capacity</code> argument. <a href="../query-embeddings/">Embedding sessions</a> for Voyage, Cohere and Gemini take
 <code>query_capacity</code> and <code>document_capacity</code>.</p>
+<p>Units can differ between adapters. OpenAI embeddings and <code>retrieval_groups</code> count tokens, while hosted
+embedding sessions and <code>text_retrieval_groups</code> count UTF-8 bytes. Sessions add 64 bytes per text. Don't mix
+tokens and bytes in one <code>units_per_minute</code>. Every count is taken before duplicate searches are merged.</p>
 <p>Use it when several batchers, groups or tenants in one process use the same limited backend. One
 batcher with a concurrency limit does not need it.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
