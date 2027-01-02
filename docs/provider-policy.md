@@ -4,6 +4,10 @@ The [provider-policy recipe](../examples/recipes/provider_policy.py) is applicat
 an async bulk call. AsyncBatcher still owns count/cost collection, bounded producer admission, and
 batch concurrency. It does not gain automatic retry or rate-limit behavior.
 
+Since 0.4.0, [`Capacity`](shared-capacity.md) covers the pacing half in the package: slots, rates, priority
+and pauses shared by several batchers. This recipe remains useful for its finite retry policy and its
+`Retry-After` parsing. Use one of the two pacers for a provider, not both.
+
 The example lives in the repository, outside the installed package. Run the local,
 credential-free demonstration from the matching [recipe checkout](installation.md#run-the-repository-recipes):
 

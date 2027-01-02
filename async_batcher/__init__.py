@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from async_batcher.batcher import AsyncBatcher
+from async_batcher.capacity import Capacity, CapacityShare
 from async_batcher.coalescing import CoalescingBatcher
 from async_batcher.exceptions import AsyncBatchException, QueueFullException
 from async_batcher.grouped import GroupedBatcher, GroupLimitError
@@ -15,6 +16,8 @@ __all__ = [
     "QueueFullException",
     "BatchEvent",
     "BatcherStats",
+    "Capacity",
+    "CapacityShare",
     "GroupedBatcher",
     "GroupLimitError",
 ]

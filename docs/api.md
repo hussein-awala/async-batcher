@@ -9,6 +9,8 @@ from async_batcher import (
     AsyncBatchException,
     BatchEvent,
     BatcherStats,
+    Capacity,
+    CapacityShare,
     CoalescingBatcher,
     GroupedBatcher,
     GroupLimitError,
@@ -25,7 +27,7 @@ directly bypasses queueing, core limits, result validation, and shutdown trackin
 
 See [functions and contexts](functions.md), [bounded streams and queue admission](bulk-processing.md),
 [cost budgets](cost-aware-batching.md), [statistics](observability.md), [grouped batching](grouped-batching.md),
-[in-flight coalescing](coalescing.md), and the runnable [cookbook](cookbook.md) for focused examples.
+[in-flight coalescing](coalescing.md), [shared provider limits](shared-capacity.md), and the runnable [cookbook](cookbook.md) for focused examples.
 
 ## Configuration
 
@@ -39,6 +41,7 @@ See [functions and contexts](functions.md), [bounded streams and queue admission
 | `item_cost` | `None` | Synchronous nonnegative finite cost estimator, evaluated once per submission; requires `max_batch_cost`. |
 | `on_batch` | `None` | Fast synchronous observer receiving one payload-free `BatchEvent` per completed dispatched batch. |
 | `discard_cancelled` | `False` | Skip cancelled requests before dispatch; already dispatched work may still execute. Opt in for abandoned reads, retain the default for accepted writes. |
+| `capacity` | `None` | A [`Capacity.share()`](shared-capacity.md) whose limits this batcher shares with others. New in 0.4.0. |
 | `log_exceptions` | `True` | Include exception messages and tracebacks in library error logs. `False` emits fixed messages; caller exceptions are unchanged. |
 | `processor_context` | `None` | Optional `contextvars.Context`, snapshotted at construction and copied for each dispatcher/worker. `None` inherits the initiating caller context. |
 | `executor` | `None` | Same-interpreter executor for synchronous processors; `None` uses asyncio's default thread executor. |

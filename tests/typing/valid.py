@@ -13,6 +13,8 @@ from async_batcher import (
     AsyncBatcher,
     BatcherStats,
     BatchEvent,
+    Capacity,
+    CapacityShare,
     CoalescingBatcher,
     GroupedBatcher,
     GroupLimitError,
@@ -206,6 +208,19 @@ async def grouped_streams() -> None:
     assert_type(await grouped.process(1, wait_for_space=True, enqueue_timeout=0.1), str)
     assert_type(grouped.map([1]), AsyncGenerator[str, None])
     assert_type(grouped.map_outcomes(source()), AsyncGenerator[MapOutcome[int, str], None])
+
+
+provider = Capacity(max_concurrent=2, requests_per_minute=60, units_per_minute=100.5)
+assert_type(provider.share(priority=1, max_concurrent=1), CapacityShare)
+shared = AsyncBatcher.from_callable(
+    render, max_batch_cost=5, item_cost=numeric_cost, capacity=provider.share()
+)
+
+
+async def outside_a_batcher(share: CapacityShare) -> None:
+    async with share.slot(5):
+        await share.charge(units=2)
+    provider.pause(1.5)
 
 
 limited_grouped = GroupedBatcher(factory, group_key=key, max_pending_items=8, discard_cancelled=True)
