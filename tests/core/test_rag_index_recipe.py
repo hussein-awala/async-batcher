@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+import threading
 from contextlib import closing
 from dataclasses import replace
 
 import pytest
 from async_batcher import Capacity
-from examples.recipes.rag_index import Indexer, Point, SourceDocument, split_paragraphs
+from examples.recipes import rag_index
+from examples.recipes.rag_index import Indexer, Manifest, Point, SourceDocument, split_paragraphs
 
 from tests.rag_index_cases import AFTER, BEFORE, IDENTITY, STEPS, FileStore, Model, crash, paid
 
@@ -314,3 +316,65 @@ async def test_split_paragraphs():
     assert split_paragraphs("one two three", 7) == ["one two", "three"]
     assert split_paragraphs("abcdefgh", 3) == ["abc", "def", "gh"]
     assert split_paragraphs(" \n\n", 3) == []
+
+
+async def test_interrupted_catalog_replacement_is_saved_whole_or_not_at_all(tmp_path, store):
+    """Fail at each manifest write in turn. Removals must never be saved for only some documents."""
+    everything = [document(id, id=id) for id in ("a", "b", "c", "d")]
+    left = set()
+    for failing in range(1, 6):
+        directory = tmp_path / str(failing)
+        directory.mkdir()
+        target = FileStore(directory / "store.sqlite")
+        async with indexer(directory, Model(), target) as index:
+            await index.put(everything)
+            original, writes = index._manifest.transaction, 0
+
+            def transaction(original=original, failing=failing):
+                nonlocal writes
+                writes += 1
+                if writes == failing:
+                    raise OSError("interrupted")
+                return original()
+
+            index._manifest.transaction = transaction
+            try:
+                await index.replace_catalog("north", "help", listing(everything[0]))
+            except OSError:
+                pass
+            index._manifest.transaction = original
+        async with indexer(directory, Model(), target) as index:
+            await index.resume()
+        left.add(tuple(sorted(texts(target))))
+    assert left == {("a", "b", "c", "d"), ("a",)}
+
+
+async def test_cancelled_entry_releases_the_manifest(tmp_path, store, monkeypatch):
+    opened, release = threading.Event(), threading.Event()
+    connections = []  # Keep a reference, so that only an explicit close releases the lock.
+
+    class Gated(Manifest):
+        def __init__(self, *args):
+            super().__init__(*args)
+            connections.append(self.connection)
+            opened.set()
+            release.wait(5)
+
+    async def enter():
+        async with indexer(tmp_path, Model(), store):
+            raise AssertionError("Entry was cancelled")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(rag_index, "Manifest", Gated)
+        task = asyncio.create_task(enter())
+        try:
+            assert await asyncio.to_thread(opened.wait, 5)
+            task.cancel()
+            await asyncio.sleep(0)
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    async with indexer(tmp_path, Model(), store) as index:
+        await index.put([document("one")])
+    assert len(connections) == 1

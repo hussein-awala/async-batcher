@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import aclosing
 from contextvars import Context
 from dataclasses import dataclass, field
+from functools import partial
 from itertools import groupby
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -20,6 +21,7 @@ from examples.recipes.embedding_vectors import validated_vectors
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterable, AsyncIterator, Iterable
+    from concurrent.futures import Future
     from pathlib import Path
 
     from async_batcher import CapacityShare
@@ -175,12 +177,16 @@ class Manifest:
                     (point_id, *key, digest, text, title, position, record),
                 )
 
-    def document_ids(self, scope: str, catalog: str) -> set[str]:
-        rows = self.connection.execute(
-            "SELECT DISTINCT document_id FROM chunks WHERE scope = ? AND catalog = ? AND state != 'removing'",
-            (scope, catalog),
-        )
-        return {document_id for (document_id,) in rows}
+    def remove_documents(self, scope: str, catalog: str, document_ids: set[str], *, others: bool) -> None:
+        """Mark these documents for removal, or all others in the catalog, in one transaction."""
+        with self.transaction() as db:
+            rows = db.execute(
+                "SELECT point_id, document_id FROM chunks WHERE scope = ? AND catalog = ?", (scope, catalog)
+            ).fetchall()
+            db.executemany(
+                "UPDATE chunks SET state = 'removing' WHERE point_id = ?",
+                [(point_id,) for point_id, name in rows if (name in document_ids) != others],
+            )
 
     def scopes_without_vectors(self) -> list[str]:
         rows = self.connection.execute(
@@ -274,6 +280,7 @@ class Indexer:
 
     Each change is saved to the manifest first and applied afterwards. If anything
     fails, call resume() or make the next change, and the remaining steps run again.
+    A put that was interrupted while saving many documents has to be repeated.
     """
 
     def __init__(
@@ -303,18 +310,31 @@ class Indexer:
     async def __aenter__(self) -> Indexer:
         # SQLite connections belong to one thread, which also puts all manifest changes in order.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rag-index")
+        opening = self._executor.submit(Manifest, self.database, self.identity, self.max_chars)
         try:
-            self._manifest = await self._local(Manifest, self.database, self.identity, self.max_chars)
+            self._manifest = await asyncio.wrap_future(opening)
         except BaseException:
-            self._executor.shutdown(wait=False)
+            # Cancelling the wait does not stop a constructor that is already running.
+            await self._close(opening)
             raise
+        self._opening = opening
         return self
 
     async def __aexit__(self, *_: object) -> None:
-        async with self._lock:
-            # Queued behind any manifest work that a cancelled caller left running.
-            self._executor.submit(self._manifest.connection.close)
-            await asyncio.to_thread(self._executor.shutdown)
+        try:
+            await self._lock.acquire()
+        finally:
+            await self._close(self._opening)
+
+    async def _close(self, opening: Future[Manifest]) -> None:
+        """Release the file on its own thread, behind any work that a cancelled caller left running."""
+
+        def close() -> None:
+            if not opening.cancelled() and opening.exception() is None:
+                opening.result().connection.close()
+
+        self._executor.submit(close)
+        await asyncio.to_thread(self._executor.shutdown)
 
     async def _local(self, function, *args):
         return await asyncio.get_running_loop().run_in_executor(self._executor, function, *args)
@@ -328,7 +348,9 @@ class Indexer:
 
     async def delete(self, scope: str, catalog: str, document_ids: Iterable[str]) -> None:
         """Remove documents, their saved text and the vectors that nothing else uses."""
-        await self.put(SourceDocument(scope, catalog, document_id, "") for document_id in document_ids)
+        async with self._lock:
+            await self._remove_documents(scope, catalog, set(document_ids), others=False)
+            await self._apply()
 
     async def replace_catalog(
         self, scope: str, catalog: str, documents: AsyncIterable[SourceDocument]
@@ -341,9 +363,11 @@ class Indexer:
                     raise ValueError("List each document once, all from the same scope and catalog")
                 await self._local(self._manifest.record, document)
                 listed.add(document.id)
-            for missing in await self._local(self._manifest.document_ids, scope, catalog) - listed:
-                await self._local(self._manifest.record, SourceDocument(scope, catalog, missing, ""))
+            await self._remove_documents(scope, catalog, listed, others=True)
             await self._apply()
+
+    async def _remove_documents(self, scope: str, catalog: str, ids: set[str], *, others: bool) -> None:
+        await self._local(partial(self._manifest.remove_documents, scope, catalog, ids, others=others))
 
     async def resume(self) -> None:
         """Finish whatever an earlier failure or crash left undone."""

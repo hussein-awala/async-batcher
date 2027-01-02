@@ -84,6 +84,9 @@ three of four calls. Only embedding calls use the share. If it has a unit limit,
 Every change is saved to a local SQLite manifest before any remote call. The remaining steps then run in this
 order: remove deleted documents, embed and save new text, store new chunks, remove replaced chunks.
 
+Each document of a `put` is saved on its own, and the removals of one `delete` or `replace_catalog` are saved
+together. If a call is interrupted before all its changes are saved, repeat the call after `resume()`.
+
 | Interrupted | After `resume()` |
 | --- | --- |
 | Before an embedding reply is saved | That text is embedded again, and **may be paid for twice** |
