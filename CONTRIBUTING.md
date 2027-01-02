@@ -81,6 +81,7 @@ syncs `.venv` to the specified locked groups and extra, removing packages outsid
 | Pinecone | `uv sync --locked --no-default-groups --group test --extra pinecone` | `uv run --no-sync python -m pytest tests/adapters/pinecone` |
 | OpenAI | `uv sync --locked --no-default-groups --group test --extra openai` | `uv run --no-sync python -m pytest tests/adapters/openai` |
 | Hosted embeddings | `uv sync --locked --no-default-groups --group test --extra embeddings` | `uv run --no-sync python -m pytest tests/adapters/embeddings` |
+| LangChain | `uv sync --locked --no-default-groups --group test --group langchain-test --extra langchain` | `uv run --no-sync python -m pytest tests/adapters/langchain` |
 | Qdrant | `uv sync --locked --no-default-groups --group test --extra qdrant` | `uv run --no-sync python -m pytest tests/adapters/qdrant` |
 | OpenTelemetry | `uv sync --locked --no-default-groups --group test --group metrics-test --extra opentelemetry` | `uv run --no-sync python -m pytest tests/adapters/opentelemetry` |
 
@@ -95,7 +96,7 @@ and do not verify server-side persistence or eventual consistency.
 To install every adapter and run all unit tests:
 
 ```bash
-uv sync --locked --no-default-groups --group test --group adapter-test --group metrics-test --group ml-test --all-extras
+uv sync --locked --no-default-groups --group test --group adapter-test --group langchain-test --group metrics-test --group ml-test --all-extras
 KERAS_BACKEND=jax uv run --no-sync python -m pytest
 ```
 
@@ -196,7 +197,7 @@ and [MiniLM benchmark](benchmarks/EMBEDDINGS.md). Keep weights and local results
 
 ## Dependency and CI maintenance
 
-`pyproject.toml` declares the public extras and separate `test`, `adapter-test`, `metrics-test`, `example-test`,
+`pyproject.toml` declares the public extras and separate `test`, `adapter-test`, `langchain-test`, `metrics-test`, `example-test`,
 `ai-test`, `ai-local`, `ml-test`, `docs`, `lint`, `typing` (SDK stubs) and `typecheck` (public API
 checker) dependency groups. `uv.lock` records their resolved versions across supported
 interpreters and extras. After changing dependency requirements, refresh and check the lock, then

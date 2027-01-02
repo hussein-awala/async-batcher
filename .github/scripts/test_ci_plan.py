@@ -113,11 +113,14 @@ class PlanTests(unittest.TestCase):
                 expected.add("ml-test")
             elif suite == "opentelemetry":
                 expected.add("metrics-test")
+            elif suite == "langchain":
+                expected.add("langchain-test")
             if "extra" not in row and suite in {
                 "aws",
                 "kafka",
                 "openai",
                 "embeddings",
+                "langchain",
                 "qdrant",
                 "opentelemetry",
             }:
@@ -140,7 +143,7 @@ class PlanTests(unittest.TestCase):
                     self.assertIsInstance(entry, str)
                     yield entry
 
-        for suite in ("aws", "kafka", "openai", "embeddings", "qdrant", "opentelemetry"):
+        for suite in ("aws", "kafka", "openai", "embeddings", "langchain", "qdrant", "opentelemetry"):
             fixtures = sorted((root / "tests/typing").glob(f"{suite}_*.py"))
             self.assertTrue(fixtures)
             for fixture in fixtures:

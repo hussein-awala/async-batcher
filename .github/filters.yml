@@ -101,6 +101,12 @@ embeddings:
   - 'async_batcher/embeddings/**'
   - 'tests/adapters/embeddings/**'
   - 'tests/typing/embeddings_*.py'
+langchain:
+  - *shared
+  - 'async_batcher/langchain/**'
+  - 'async_batcher/embeddings/**'
+  - 'tests/adapters/langchain/**'
+  - 'tests/typing/langchain_*.py'
 qdrant:
   - *shared
   - 'async_batcher/qdrant/**'

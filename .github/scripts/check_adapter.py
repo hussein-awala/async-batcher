@@ -16,6 +16,7 @@ MODULES = {
     "pinecone": ("pinecone",),
     "openai": ("openai", "httpx2"),
     "embeddings": ("httpx2",),
+    "langchain": ("httpx2", "langchain_core", "numpy"),
     "qdrant": ("qdrant_client",),
     "opentelemetry": ("opentelemetry.sdk.metrics", "opentelemetry.exporter.prometheus"),
 }

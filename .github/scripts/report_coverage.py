@@ -17,6 +17,7 @@ ADAPTER_PATHS = {
     "pinecone": "pinecone",
     "openai": "openai",
     "embeddings": "embeddings",
+    "langchain": "langchain",
     "qdrant": "qdrant",
     "opentelemetry": "opentelemetry",
 }

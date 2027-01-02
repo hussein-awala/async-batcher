@@ -25,6 +25,7 @@ def plan(event: str, changed: set[str]) -> dict:
         ("pinecone", "test"),
         ("openai", "test"),
         ("embeddings", "test"),
+        ("langchain", "test langchain-test"),
         ("qdrant", "test"),
         ("opentelemetry", "test metrics-test"),
     ):
@@ -32,7 +33,7 @@ def plan(event: str, changed: set[str]) -> dict:
             continue
         adapter_groups = (
             f"{groups} typecheck"
-            if suite in {"aws", "kafka", "openai", "embeddings", "qdrant", "opentelemetry"}
+            if suite in {"aws", "kafka", "openai", "embeddings", "langchain", "qdrant", "opentelemetry"}
             else groups
         )
         for version in ["3.11", "3.15"] if full else ["3.12"]:
