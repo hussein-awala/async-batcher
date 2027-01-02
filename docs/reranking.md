@@ -86,6 +86,7 @@ async def local_search(score_pairs):
         return await asyncio.gather(ranker.process(bus), ranker.process(train), return_exceptions=True)
 ```
 
+This works with any scorer. [Run a real model](#run-a-local-cross-encoder) shows a complete one.
 Provide an async function that accepts a list of `(query, text)` pairs and returns a list
 of finite numeric scores in the same order. For a blocking cross-encoder, move inference off
 the event loop. Ensure each score is independent of other candidates. A positional API cannot
@@ -96,3 +97,40 @@ work, and runs one scoring call at a time. It rejects a query above the pair bud
 enqueueing. An exception or wrong score count fails the dispatch. An invalid individual score
 fails only its owning query. Each query gets its own top-k with input order preserved on ties.
 Cancellation can skip work before dispatch. It cannot stop a model call already running.
+
+## Run a local cross-encoder
+
+The [MiniLM reranker recipe](../examples/recipes/minilm_reranker.py) scores pairs with
+[ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a)
+on the CPU. Passages never leave your machine. Download about 92 MB of public model data into a
+fresh directory outside the checkout. The loader checks both file hashes.
+
+```bash
+uv sync --locked --group ai-local --python 3.11
+RERANKER_DIR=$(mktemp -d)
+reranker=https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2/resolve/233902d25c440f23af6f7d6e94d2946bac0bee0a
+curl -fL "$reranker/tokenizer.json" -o "$RERANKER_DIR/tokenizer.json"
+curl -fL "$reranker/onnx/model.onnx" -o "$RERANKER_DIR/model.onnx"
+uv run --no-sync python -m examples.recipes.minilm_reranker --model-dir "$RERANKER_DIR"
+```
+
+Expected output:
+
+```text
+How many people live in Berlin? -> population (9.60)
+How long is the train ride to Hamburg? -> trains (8.17)
+```
+
+`local_reranker` wraps `pair_batcher` and runs one model call at a time in its own thread. Queries
+that arrive during a call wait and share the next one, without a wait window. Leaving the context
+waits for the running call, because Python cannot interrupt it.
+
+- Scores are unbounded logits. Use them to order one query's candidates, not as probabilities.
+- A pair holds 512 tokens. Longer passages lose their end, so split documents before indexing.
+  A query that does not fit on its own fails its batch.
+- The model was trained on English web searches. Check its ranking on your own labeled queries.
+
+Batching pairs across queries is not automatically faster, since each query already brings
+a list of candidates. The recipe sorts waiting pairs by length, which saves padding when passages
+differ in length. The [local measurements](../benchmarks/LOCAL_INFERENCE.md) show both cases, and
+what happens when a batcher sits in front of a server that already batches.
