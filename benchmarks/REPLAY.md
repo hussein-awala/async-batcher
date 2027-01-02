@@ -57,7 +57,7 @@ Values are medians over the five seeds.
 | mixed lengths | `single` | 2.8 | 15.2 | 1000 | 0 |
 | | `ready_lists` | 2.8 | 15.2 | 1000 | 0 |
 | | `dynamic` | 7.8 | 42.0 | 725 | 0 |
-| | `length_groups` | 7.8 | 19.8 | 806 | 0 |
+| | `length_groups` | 7.8 | 20.0 | 785 | 0 |
 | repeated inputs | `single` | 164.0 | 328.0 | 1000 | 0 |
 | | `ready_lists` | 36.0 | 36.0 | 32 | 0 |
 | | `dynamic` | 36.0 | 36.0 | 32 | 0 |

@@ -183,7 +183,8 @@ The batching options have the same names and meanings as the
 Traffic with groups uses [`GroupedBatcher`](grouped-batching.md), so that incompatible requests
 never share a call. `--group-by length` also separates sizes at powers of two. Use `--group-by tenant`
 to separate tenants instead, or `--group-by none` to ignore groups. With groups, limits such as
-concurrency apply to each group. `--max-concurrent-calls` adds a limit across all groups of a worker.
+concurrency apply to each group. `--max-concurrent-calls` adds a limit across all groups of a worker,
+through a [shared capacity](shared-capacity.md). A batch that waits for its turn keeps accepting requests.
 
 `--share-duplicates` lets a request join one in progress with the same tenant, group and key.
 

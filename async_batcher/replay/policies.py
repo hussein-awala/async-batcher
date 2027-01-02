@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args
 
 from async_batcher.batcher import AsyncBatcher
+from async_batcher.capacity import Capacity, CapacityShare
 from async_batcher.coalescing import CoalescingBatcher
 from async_batcher.grouped import GroupedBatcher, GroupLimitError
 from async_batcher.replay.service import ServiceModel
@@ -238,16 +239,6 @@ def _duplicate_key(item: Arrival) -> Hashable:
     return id(item) if item.key is None else (item.tenant, item.group, item.key)
 
 
-def _limit_calls(call: Call, limit: int) -> Call:
-    slots = asyncio.Semaphore(limit)
-
-    async def limited(batch: list[Arrival]) -> Any:
-        async with slots:
-            return await call(batch)
-
-    return limited
-
-
 def dynamic_batches(
     *,
     max_batch_size: int = 32,
@@ -272,7 +263,8 @@ def dynamic_batches(
             share_duplicates, because another caller may still join such a request.
         group_by: Keep groups or tenants apart. "length" also keeps groups apart, and
             separates sizes at powers of two to limit padding.
-        max_concurrent_calls: Limit on calls at once across all groups of one worker.
+        max_concurrent_calls: Limit on calls at once across all groups of one worker, through
+            a shared Capacity. A batch keeps accepting requests while it waits for its turn.
         share_duplicates: Let requests join one that is still in progress with the same
             tenant, group and key, through CoalescingBatcher.
         name: Label for the report.
@@ -298,8 +290,8 @@ def dynamic_batches(
     # Service errors can quote a request. They are counted by type in the report instead.
     options["log_exceptions"] = False
 
-    def create(call: Call) -> AsyncBatcher[Arrival, Any]:
-        return AsyncBatcher.from_callable(call, **options)
+    def create(call: Call, capacity: CapacityShare | None = None) -> AsyncBatcher[Arrival, Any]:
+        return AsyncBatcher.from_callable(call, capacity=capacity, **options)
 
     create(ServiceModel().start())  # Report invalid settings now, not when a run starts.
     if group_by is not None:
@@ -311,16 +303,17 @@ def dynamic_batches(
 
     @asynccontextmanager
     async def build(call: Call) -> AsyncIterator[Client]:
+        capacity = None
         if max_concurrent_calls is not None:
-            call = _limit_calls(call, max_concurrent_calls)
+            capacity = Capacity(max_concurrent=max_concurrent_calls).share()
         client: AsyncBatcher[Arrival, Any] | GroupedBatcher[Hashable, Arrival, Any] | _SharedDuplicates
         if share_duplicates:
-            client = _SharedDuplicates(lambda: create(call), key, max_groups)
+            client = _SharedDuplicates(lambda: create(call, capacity), key, max_groups)
         elif group_by is None:
             client = create(call)
         else:
             client = GroupedBatcher(
-                lambda _: create(call),
+                lambda _: create(call, capacity),
                 group_key=key,
                 max_groups=max_groups,
                 log_exceptions=False,
