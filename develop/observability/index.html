@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="e6734583190a1fa24b7cd4ed2305671d722e2d54">
+    <meta name="documentation-source" content="27ae5841226428d06cfb06d8bec169f39c5abe06">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/e6734583190a1fa24b7cd4ed2305671d722e2d54"><code>e6734583190a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/27ae5841226428d06cfb06d8bec169f39c5abe06"><code>27ae58412264</code></a>.
   
 
           </div>
@@ -2682,6 +2682,19 @@ application. Every event contains only these fields:</p>
   measures the batch worker's wait, not the eventual duration of the still-running backend function.</li>
 <li><code>succeeded</code>, <code>failed</code>, <code>cancelled</code>: per-item result-future outcomes, summing to <code>size</code>.</li>
 </ul>
+<p>Version 0.4.0 adds the next two fields:</p>
+<ul>
+<li><code>cost</code>: sum of the batch's <code>item_cost</code> results, or <code>None</code> without <code>max_batch_cost</code>. Divide it by
+  <code>max_batch_cost</code> for budget utilization.</li>
+<li><code>dispatch_reason</code>: why collection ended. <code>"size"</code> and <code>"cost"</code> mean a limit was reached, including
+  when the next item would have exceeded the budget. <code>"time"</code> means <code>max_queue_time</code> elapsed with no
+  more queued items; with a zero window every partial batch reports it. <code>"flush"</code> means a <code>flush()</code> boundary,
+  and <code>"drain"</code> means shutdown emptied the queue. A batch that is both full and at a flush boundary
+  reports the limit.</li>
+</ul>
+<p>Mostly <code>"time"</code> with small sizes means traffic is sparse or the window is short. Mostly <code>"size"</code> or
+<code>"cost"</code> means the limit, <code>concurrency</code> or the backend is setting the pace, so a longer window won't help.
+Events constructed by your own tests may omit <code>cost</code> and <code>dispatch_reason</code>; both then default to <code>None</code>.</p>
 <p>Events contain no items, results, exception objects, request IDs, or user labels. Their outcome
 totals cover dispatched batches only; use <code>stats()</code> for all accepted requests, including queued
 cancellations. A returned per-item exception counts as failure, a returned <code>CancelledError</code> as
