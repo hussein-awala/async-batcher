@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from async_batcher import AsyncBatcher, BatchEvent, CoalescingBatcher, GroupedBatcher
+from async_batcher.replay import dynamic_batches, generate_traffic, simulate
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -107,3 +108,7 @@ async def invalid_coalescing() -> None:
 
 
 AsyncBatcher.from_callable(render, discard_cancelled="yes")  # error: call-overload
+
+
+generate_traffic("square")  # error: arg-type
+simulate(["prompt"], dynamic_batches())  # error: list-item
