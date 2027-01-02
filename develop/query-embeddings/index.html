@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="2c40fc4ad65394981971dbba37961507f1f57308">
+    <meta name="documentation-source" content="ee33af200298974a3ea623f1b4313bc430a77dc7">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2c40fc4ad65394981971dbba37961507f1f57308"><code>2c40fc4ad653</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee33af200298974a3ea623f1b4313bc430a77dc7"><code>ee33af200298</code></a>.
   
 
           </div>
@@ -1631,6 +1631,8 @@
       
         
       
+        
+      
     
     
     
@@ -2027,6 +2029,34 @@
     
   
     Acknowledged message consumer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-capacity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared provider limits
   
 
     
@@ -2798,8 +2828,8 @@ under async names:</p>
 <p>Some vector stores call the synchronous methods, or use one method for both roles, even from async code.
 Check yours first.</p>
 <h2 id="run-without-credentials">Run without credentials<a class="headerlink" href="#run-without-credentials" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/examples/recipes/query_embeddings.py">example</a> and the
-<a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/tests/adapters/embeddings/test_embeddings.py">tests</a> use synthetic vectors in memory. They check request
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/examples/recipes/query_embeddings.py">example</a> and the
+<a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/tests/adapters/embeddings/test_embeddings.py">tests</a> use synthetic vectors in memory. They check request
 formats, order, role separation and failures. They do not show that a hosted model accepts your account.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>embeddings<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.query_embeddings

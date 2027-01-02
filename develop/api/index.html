@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="2c40fc4ad65394981971dbba37961507f1f57308">
+    <meta name="documentation-source" content="ee33af200298974a3ea623f1b4313bc430a77dc7">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2c40fc4ad65394981971dbba37961507f1f57308"><code>2c40fc4ad653</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee33af200298974a3ea623f1b4313bc430a77dc7"><code>ee33af200298</code></a>.
   
 
           </div>
@@ -1513,6 +1513,8 @@
       
         
       
+        
+      
     
     
     
@@ -1909,6 +1911,34 @@
     
   
     Acknowledged message consumer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-capacity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared provider limits
   
 
     
@@ -2687,6 +2717,8 @@ The public core imports are:</p>
     <span class="n">AsyncBatchException</span><span class="p">,</span>
     <span class="n">BatchEvent</span><span class="p">,</span>
     <span class="n">BatcherStats</span><span class="p">,</span>
+    <span class="n">Capacity</span><span class="p">,</span>
+    <span class="n">CapacityShare</span><span class="p">,</span>
     <span class="n">CoalescingBatcher</span><span class="p">,</span>
     <span class="n">GroupedBatcher</span><span class="p">,</span>
     <span class="n">GroupLimitError</span><span class="p">,</span>
@@ -2701,7 +2733,7 @@ method for synchronous work. Use <code>process(item)</code> for normal submissio
 directly bypasses queueing, core limits, result validation, and shutdown tracking.</p>
 <p>See <a href="../functions/">functions and contexts</a>, <a href="../bulk-processing/">bounded streams and queue admission</a>,
 <a href="../cost-aware-batching/">cost budgets</a>, <a href="../observability/">statistics</a>, <a href="../grouped-batching/">grouped batching</a>,
-<a href="../coalescing/">in-flight coalescing</a>, and the runnable <a href="../cookbook/">cookbook</a> for focused examples.</p>
+<a href="../coalescing/">in-flight coalescing</a>, <a href="../shared-capacity/">shared provider limits</a>, and the runnable <a href="../cookbook/">cookbook</a> for focused examples.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2751,6 +2783,11 @@ directly bypasses queueing, core limits, result validation, and shutdown trackin
 <td><code>discard_cancelled</code></td>
 <td><code>False</code></td>
 <td>Skip cancelled requests before dispatch; already dispatched work may still execute. Opt in for abandoned reads, retain the default for accepted writes.</td>
+</tr>
+<tr>
+<td><code>capacity</code></td>
+<td><code>None</code></td>
+<td>A <a href="../shared-capacity/"><code>Capacity.share()</code></a> whose limits this batcher shares with others. New in 0.4.0.</td>
 </tr>
 <tr>
 <td><code>log_exceptions</code></td>
@@ -2876,7 +2913,7 @@ loop. It cannot be moved to another loop, including after stopping. Once dispatc
 completion callbacks finish, the next <code>process()</code> call automatically restarts it on the same loop. During graceful
 draining or forced cleanup, submissions raise <code>RuntimeError("Batcher is stopping")</code>, including
 after a shutdown timeout.</p>
-<p>Use <code>async with</code>, as in the <a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/README.md#quickstart">quickstart</a>, or keep <code>await batcher.stop()</code> in a
+<p>Use <code>async with</code>, as in the <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/README.md#quickstart">quickstart</a>, or keep <code>await batcher.stop()</code> in a
 <code>finally</code> block when you need an explicit timeout or force policy.
 Call it from outside <code>process_batch</code>: a processor or a child task cannot await its own shutdown.</p>
 <p><code>GroupedBatcher(factory, group_key=..., max_groups=128, idle_timeout=60)</code> owns separate fresh child

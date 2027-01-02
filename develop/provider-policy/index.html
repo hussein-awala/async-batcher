@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://hussein.awala.fr/async-batcher/develop/provider-policy/">
       
       
-        <link rel="prev" href="../acknowledged-consumer/">
+        <link rel="prev" href="../shared-capacity/">
       
       
         <link rel="next" href="../openai-moderation/">
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="2c40fc4ad65394981971dbba37961507f1f57308">
+    <meta name="documentation-source" content="ee33af200298974a3ea623f1b4313bc430a77dc7">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2c40fc4ad65394981971dbba37961507f1f57308"><code>2c40fc4ad653</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee33af200298974a3ea623f1b4313bc430a77dc7"><code>ee33af200298</code></a>.
   
 
           </div>
@@ -1515,6 +1515,8 @@
       
         
       
+        
+      
     
     
     
@@ -1914,6 +1916,34 @@
     
   
     Acknowledged message consumer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-capacity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared provider limits
   
 
     
@@ -2592,9 +2622,12 @@
 
 
 <h1 id="compose-provider-pacing-and-finite-retries">Compose provider pacing and finite retries<a class="headerlink" href="#compose-provider-pacing-and-finite-retries" title="Permanent link">&para;</a></h1>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/2c40fc4ad65394981971dbba37961507f1f57308/examples/recipes/provider_policy.py">provider-policy recipe</a> is application-owned policy around
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/examples/recipes/provider_policy.py">provider-policy recipe</a> is application-owned policy around
 an async bulk call. AsyncBatcher still owns count/cost collection, bounded producer admission, and
 batch concurrency. It does not gain automatic retry or rate-limit behavior.</p>
+<p>Since 0.4.0, <a href="../shared-capacity/"><code>Capacity</code></a> covers the pacing half in the package: slots, rates, priority
+and pauses shared by several batchers. This recipe remains useful for its finite retry policy and its
+<code>Retry-After</code> parsing. Use one of the two pacers for a provider, not both.</p>
 <p>The example lives in the repository, outside the installed package. Run the local,
 credential-free demonstration from the matching <a href="../installation/#run-the-repository-recipes">recipe checkout</a>:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
