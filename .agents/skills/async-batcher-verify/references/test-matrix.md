@@ -78,7 +78,7 @@ For provider tests, include the AI clients and Pinecone extra. The suite uses lo
 ```bash
 uv sync --locked --python 3.11 --no-default-groups --group test --group example-test --group ai-test --extra pinecone
 uv run --no-sync python -c 'import httpx2; from pinecone import AsyncIndex, Vector'
-uv run --no-sync python -c 'from openai import AsyncOpenAI; from qdrant_client import AsyncQdrantClient'
+uv run --no-sync python -c 'from anthropic import AsyncAnthropic; from openai import AsyncOpenAI; from qdrant_client import AsyncQdrantClient'
 uv run --no-sync python -m pytest tests/provider_recipes -ra
 ```
 

@@ -205,7 +205,8 @@ successful row. Track delivery acknowledgements separately if needed.
 
 ## Bring a provider
 
-See the [OpenAI Batch transport](openai-batch-jobs.md) for a concrete integration.
+See the [OpenAI Batch](openai-batch-jobs.md) and [Claude Message Batches](claude-batch-jobs.md) transports
+for concrete integrations.
 The application owns the client, credentials, deadlines and retry settings.
 Keep the client open through outstanding operations. A provider implements four methods.
 
