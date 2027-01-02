@@ -310,7 +310,7 @@ def dynamic_batches(
         if share_duplicates:
             client = _SharedDuplicates(lambda: create(call, capacity), key, max_groups)
         elif group_by is None:
-            client = create(call)
+            client = create(call, capacity)
         else:
             client = GroupedBatcher(
                 lambda _: create(call, capacity),
