@@ -185,6 +185,8 @@ START = {
             "wrong_answer",
             7,
         ),
+        # An interrupted stream has only reported its first token, so its spending is unknown.
+        ("anthropic", sse(START), "incomplete", None),
         ("anthropic", b"data: {broken\n\n", "JSONDecodeError", None),
         ("openai", sse({"type": "response.failed", "response": {"usage": None}}), "incomplete", None),
     ],
@@ -196,6 +198,28 @@ def test_bad_answers_keep_any_reported_usage(provider, content, outcome, output)
     calls, _ = one_trial("independent", respond=respond, provider=provider)
     assert {call.outcome for call in calls} == {outcome}
     assert {call.tokens and call.tokens.output for call in calls} == {output}
+
+
+@pytest.mark.parametrize(
+    ("answer", "outcome"),
+    [
+        ("{code}", "correct"),
+        (" `{code}`.\n", "correct"),
+        ("{code} or K-1", "wrong_answer"),
+        ("Not {code}", "wrong_answer"),
+        ("", "wrong_answer"),
+    ],
+)
+def test_only_the_code_itself_is_a_correct_answer(answer, outcome):
+    text = answer.format(code="K-123456")
+    delta = {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text}}
+    end = {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 7}}
+
+    async def respond(request):
+        return httpx2.Response(200, content=sse(START, delta, end))
+
+    call, _ = simulate(lambda provider: provider.ask("document", "q", "K-123456", 0), respond)
+    assert call.outcome == outcome
 
 
 def test_slow_request_times_out_on_the_virtual_clock():

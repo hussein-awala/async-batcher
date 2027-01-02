@@ -127,6 +127,7 @@ class Provider:
         """Time the first visible text. on_output runs when the model first emits anything."""
         clock = asyncio.get_running_loop().time
         started, first, text, usage, done = clock(), None, "", {}, False
+        billed = False  # Whether the final token counts arrived.
         outcome = "incomplete"
         try:
             async with (
@@ -153,18 +154,20 @@ class Provider:
                             usage |= event["message"]["usage"]
                         elif kind == "message_delta":
                             usage |= event["usage"]  # Cumulative counts replace earlier ones.
+                            billed = event["delta"]["stop_reason"] is not None
                             done = event["delta"]["stop_reason"] == "end_turn"
                         elif kind in ("response.completed", "response.incomplete", "response.failed"):
                             usage = event["response"].get("usage") or {}
-                            done = kind == "response.completed"
+                            billed, done = True, kind == "response.completed"
                         if delta:
                             first = clock() if first is None else first
                             text += delta
                     if done:
-                        outcome = "correct" if expected in text else "wrong_answer"
+                        outcome = "correct" if text.strip(" \n`*.") == expected else "wrong_answer"
         except (httpx2.HTTPError, ValueError, KeyError, TypeError, TimeoutError) as error:
             outcome = type(error).__name__
-        tokens = _usage({"usage": usage}, self.openai)
+        # Claude reports one output token at the start. An interrupted stream may be billed for more.
+        tokens = _usage({"usage": usage}, self.openai) if billed else None
         first = None if first is None else first - origin
         return Call("question", started - origin, first, clock() - origin, tokens, outcome)
 

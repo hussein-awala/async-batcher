@@ -11,7 +11,7 @@ cache. This benchmark compares four ways to handle that burst on OpenAI Response
 | `first_request` | One real question goes first. The others wait until its output begins |
 | `prewarm` | One extra request writes the cache without an answer. The callers share it through [`CoalescingBatcher`](../docs/coalescing.md), then all questions are sent |
 
-Questions are never merged, and every answer is checked against the one code that its question asks for.
+Questions are never merged, and every answer must be exactly the one code that its question asks for.
 
 ## Run the simulation
 
@@ -48,8 +48,8 @@ A prewarm can still pay off in waiting time when it runs before the questions ar
 `evidence` is `simulated` or `live`. Each trial has its summary and every request with its start, first
 visible text, finish, outcome and four separate counts: uncached input (`ordinary`), cache `read`, cache
 `written` and `output`. Times start when the burst arrives, so they include waiting for the first request
-or the prewarm. Costs include failed requests that reported usage. `unknown_usage` counts requests that
-did not, and their cost is missing from the total.
+or the prewarm. Costs include failed requests that reported their final usage. `unknown_usage` counts
+requests that did not, such as an interrupted stream, and their cost is missing from the total.
 
 ## Live runs
 
