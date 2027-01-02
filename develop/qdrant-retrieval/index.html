@@ -18,7 +18,7 @@
         <link rel="prev" href="../openai-embeddings/">
       
       
-        <link rel="next" href="../cookbook/">
+        <link rel="next" href="../voyage-embeddings/">
       
       
         
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="7abfc5ec4fd4dbe32107735ba49281f73ce20434">
+    <meta name="documentation-source" content="a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/7abfc5ec4fd4dbe32107735ba49281f73ce20434"><code>7abfc5ec4fd4</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa"><code>a6bb2af2bdac</code></a>.
   
 
           </div>
@@ -1196,6 +1196,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1525,6 +1529,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voyage-embeddings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voyage query and document embeddings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../claude-tool-calls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude parallel tool calls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1540,6 +1600,8 @@
   
     
     
+      
+        
       
         
       
@@ -1879,6 +1941,34 @@
     
   
     OpenAI Batch jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../claude-batch-jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude Message Batches jobs
   
 
     
@@ -2487,7 +2577,7 @@
 
 <h1 id="filtered-qdrant-retrieval">Filtered Qdrant retrieval<a class="headerlink" href="#filtered-qdrant-retrieval" title="Permanent link">&para;</a></h1>
 <p>Two callers can ask the same question about different catalogs. Within one trusted scope, the
-<a href="https://github.com/hussein-awala/async-batcher/blob/7abfc5ec4fd4dbe32107735ba49281f73ce20434/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
+<a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
 when they share a batch. It sends a separate Qdrant query for each caller, with that caller's
 scope, catalog and result limit. Each receives a ranked tuple of <code>Hit(id, score)</code> values.</p>
 <h2 id="install-the-optional-adapter">Install the optional adapter<a class="headerlink" href="#install-the-optional-adapter" title="Permanent link">&para;</a></h2>
@@ -2527,8 +2617,8 @@ Choose a manager from <code>async_batcher.qdrant</code> according to the encoder
 has no dependency on Qdrant. Supply your own async query encoder and an <code>AsyncQdrantClient</code>.
 The adapter rejects a synchronous <code>QdrantClient</code> before sending work to the encoder.</p>
 <h2 id="run-the-offline-example">Run the offline example<a class="headerlink" href="#run-the-offline-example" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/7abfc5ec4fd4dbe32107735ba49281f73ce20434/examples/recipes/qdrant_retrieval.py">demo</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/7abfc5ec4fd4dbe32107735ba49281f73ce20434/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/examples/recipes/qdrant_retrieval.py">demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/a6bb2af2bdacbab3a10caf5ee6cefe898ac3e5aa/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
 Run them from the repository root.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>qdrant<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.qdrant_retrieval

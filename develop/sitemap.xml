@@ -25,6 +25,14 @@
          <lastmod>2027-01-02</lastmod>
     </url>
     <url>
+         <loc>https://hussein.awala.fr/async-batcher/develop/claude-batch-jobs/</loc>
+         <lastmod>2027-01-02</lastmod>
+    </url>
+    <url>
+         <loc>https://hussein.awala.fr/async-batcher/develop/claude-tool-calls/</loc>
+         <lastmod>2027-01-02</lastmod>
+    </url>
+    <url>
          <loc>https://hussein.awala.fr/async-batcher/develop/coalescing/</loc>
          <lastmod>2027-01-02</lastmod>
     </url>
@@ -154,6 +162,10 @@
     </url>
     <url>
          <loc>https://hussein.awala.fr/async-batcher/develop/vllm-batch-chat/</loc>
+         <lastmod>2027-01-02</lastmod>
+    </url>
+    <url>
+         <loc>https://hussein.awala.fr/async-batcher/develop/voyage-embeddings/</loc>
          <lastmod>2027-01-02</lastmod>
     </url>
     <url>
