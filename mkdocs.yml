@@ -112,6 +112,7 @@ nav:
   - Operations:
       - Statistics and telemetry: observability.md
       - Deadlines, capacity, and shutdown: operations.md
+      - Replay your traffic: replay.md
   - Reference:
       - Core API and lifecycle: api.md
       - Public type contracts: typing.md

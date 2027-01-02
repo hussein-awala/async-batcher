@@ -1,42 +1,15 @@
 from __future__ import annotations
 
 import asyncio
-import selectors
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from random import Random
 
 import pytest
 from async_batcher import AsyncBatcher, Capacity, CapacityShare, GroupedBatcher
+from async_batcher.replay.clock import run_virtual
 
 from tests.core_helpers import GatedBatcher, wait_until
-
-
-class VirtualSelector(selectors.DefaultSelector):
-    now = 0.0
-
-    def select(self, timeout=None):
-        ready = super().select(0)
-        if not ready:
-            assert timeout is not None, "deadlock: nothing is scheduled"
-            self.now += timeout
-        return ready
-
-
-class VirtualLoop(asyncio.SelectorEventLoop):
-    """Jump to the next timer instead of sleeping, so timing tests are exact."""
-
-    def __init__(self):
-        self._virtual = VirtualSelector()
-        super().__init__(self._virtual)
-
-    def time(self):
-        return self._virtual.now
-
-
-def run_virtual(main):
-    with asyncio.Runner(loop_factory=VirtualLoop) as runner:
-        return runner.run(main())
 
 
 def now():
@@ -474,8 +447,8 @@ def test_request_rate_spaces_calls_and_allows_the_configured_burst():
                 times.append(now())
         return times
 
-    assert run_virtual(lambda: starts(0)) == pytest.approx([0, 1, 2, 3])
-    assert run_virtual(lambda: starts(2)) == pytest.approx([0, 0, 0, 1])
+    assert run_virtual(starts(0)) == pytest.approx([0, 1, 2, 3])
+    assert run_virtual(starts(2)) == pytest.approx([0, 0, 0, 1])
 
 
 def test_units_are_owed_after_a_large_batch():
@@ -499,7 +472,7 @@ def test_units_are_owed_after_a_large_batch():
         assert_idle(capacity)
         return times
 
-    assert run_virtual(main) == [(0, [6]), (pytest.approx(6), [7, 1])]
+    assert run_virtual(main()) == [(0, [6]), (pytest.approx(6), [7, 1])]
 
 
 def test_items_added_while_waiting_are_charged():
@@ -521,7 +494,7 @@ def test_items_added_while_waiting_are_charged():
         async with share.slot(1):
             return now()
 
-    assert run_virtual(main) == pytest.approx(5 + 2 + 4)
+    assert run_virtual(main()) == pytest.approx(5 + 2 + 4)
 
 
 def test_share_rate_leaves_allowance_for_other_shares():
@@ -545,7 +518,7 @@ def test_share_rate_leaves_allowance_for_other_shares():
         await running
         return max(delays), now()
 
-    delay, finished = run_virtual(main)
+    delay, finished = run_virtual(main())
     assert delay == 0
     # Twenty calls of 40 units at 480 per minute start five seconds apart.
     assert finished == pytest.approx(95)
@@ -571,7 +544,7 @@ def test_pause_delays_every_share_and_is_never_shortened():
         await asyncio.gather(*waiting)
         return times
 
-    assert run_virtual(main) == pytest.approx([22, 22])
+    assert run_virtual(main()) == pytest.approx([22, 22])
 
 
 def test_retries_charge_without_a_second_slot_and_go_first():
@@ -595,7 +568,7 @@ def test_retries_charge_without_a_second_slot_and_go_first():
         assert_idle(capacity)
         return attempts
 
-    assert run_virtual(main) == [(0, ["a"]), (pytest.approx(3), ["a"]), (pytest.approx(4), ["b"])]
+    assert run_virtual(main()) == [(0, ["a"]), (pytest.approx(3), ["a"]), (pytest.approx(4), ["b"])]
 
 
 def test_cancelled_retry_wait_charges_nothing():
@@ -610,7 +583,7 @@ def test_cancelled_retry_wait_charges_nothing():
             assert (capacity.active, capacity.waiting) == (1, 0)
         assert_idle(capacity)
 
-    run_virtual(main)
+    run_virtual(main())
 
 
 @pytest.mark.asyncio
@@ -693,4 +666,4 @@ def test_random_cancellation_pauses_and_stops_never_leak_or_exceed_limits(seed):
         assert len(starts) <= 100 * (elapsed + 1) + 3
         assert sum(units for _, units in starts) <= 1000 * (elapsed + 1) + 60
 
-    run_virtual(main)
+    run_virtual(main())
