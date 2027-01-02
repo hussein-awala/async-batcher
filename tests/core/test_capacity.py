@@ -345,6 +345,64 @@ async def test_forced_stop_before_the_thread_starts_settles_the_slot(create):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("stop_first", [False, True])
+async def test_forced_stop_keeps_the_slot_until_a_returned_future_settles(stop_first):
+    capacity = Capacity(max_concurrent=1)
+    backend = asyncio.get_running_loop().create_future()
+    started, release = threading.Event(), threading.Event()
+
+    def processor(items):
+        started.set()
+        release.wait(5)
+        return backend
+
+    batcher = AsyncBatcher.from_callable(processor, capacity=capacity.share())
+    request = asyncio.create_task(batcher.process(1))
+    assert await asyncio.to_thread(started.wait, 5)
+    if not stop_first:
+        release.set()
+        await wait_until_waiting_on(backend)
+    await batcher.stop(force=True)
+    release.set()
+    await wait_until_waiting_on(backend)
+    assert capacity.active == 1
+    backend.set_result([1])
+    await wait_until(lambda: capacity.active == 0)
+    await asyncio.gather(request, return_exceptions=True)
+
+
+async def wait_until_waiting_on(future):
+    async with asyncio.timeout(5):
+        while not future._callbacks:
+            await asyncio.sleep(0.001)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("create", [ThreadBatcher, AsyncBatcher.from_callable])
+async def test_forced_stop_refunds_a_batch_that_never_reached_its_processor(create):
+    capacity = Capacity(max_concurrent=1, requests_per_minute=1, units_per_minute=1, burst_seconds=0)
+    calls = []
+    batcher = create(
+        calls.append,
+        max_queue_time=0,
+        max_batch_cost=100,
+        item_cost=lambda item: item,
+        capacity=capacity.share(),
+    )
+    request = asyncio.create_task(batcher.process(100))
+    while not batcher._running_batches:
+        await asyncio.sleep(0)
+    # The worker is scheduled, but has not taken its first step.
+    assert capacity.active == 1
+    await batcher.stop(force=True)
+    await asyncio.gather(request, return_exceptions=True)
+    assert calls == []
+    async with asyncio.timeout(1), capacity.share().slot(1):
+        pass
+    assert_idle(capacity)
+
+
+@pytest.mark.asyncio
 async def test_failed_batches_release_their_slot(harness):
     capacity = Capacity(max_concurrent=1)
 

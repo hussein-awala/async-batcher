@@ -322,13 +322,26 @@ class CapacityShare:
 
 
 class _CapacityLease:
-    """A batch's slot, kept until the batch and every thread it started have ended."""
+    """A batch's slot, kept until the batch and every call it started have ended.
 
-    def __init__(self, share: CapacityShare, loop: asyncio.AbstractEventLoop) -> None:
+    A batch that ends before reaching its processor also gets its charge back.
+    """
+
+    def __init__(self, share: CapacityShare, loop: asyncio.AbstractEventLoop, units: float) -> None:
         self._share = share
+        self._units = units
+        self._started = False
         self._loop = loop
         self._lock = Lock()
         self._holders = 1
+
+    def set_units(self, units: float) -> None:
+        """Correct the charge for items added or dropped since the grant."""
+        self._share._capacity._adjust(self._share, units - self._units)
+        self._units = units
+
+    def start(self) -> None:
+        self._started = True
 
     def hold(self) -> None:
         with self._lock:
@@ -341,10 +354,22 @@ class _CapacityLease:
             self._holders -= 1
             ended = not self._holders
         if ended:
+            if not self._started:
+                self._share._capacity._refund(self._share, 1, self._units)
             self._share._capacity._release(self._share)
+
+    def release_after(self, future: asyncio.Future) -> None:
+        """End a hold with an executor call, or with the Future which that call returned."""
+        if not future.cancelled() and future.exception() is None:
+            result = future.result()
+            if isinstance(result, asyncio.Future) and result.get_loop() is self._loop:
+                result.add_done_callback(self.release, context=Context())
+                return
+        self.release()
 
     def run_in_thread(self, function: Callable[..., T], *args: object) -> T:
         self.hold()
+        self.start()
         try:
             return function(*args)
         finally:

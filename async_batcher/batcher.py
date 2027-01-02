@@ -681,7 +681,7 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         share = self._capacity
         cost = sum(item.cost for item in batch)
         await share._acquire(cost)
-        lease = _CapacityLease(share, asyncio.get_running_loop())
+        lease = _CapacityLease(share, asyncio.get_running_loop(), cost)
         try:
             self._drop_cancelled(batch)
             # This never suspends without wait, so nothing can change before dispatch.
@@ -690,10 +690,9 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
             lease.release()
             raise
         if not batch:
-            share._capacity._refund(share, 1, cost)
             lease.release()
             return None, reason
-        share._capacity._adjust(share, sum(item.cost for item in batch) - cost)
+        lease.set_units(sum(item.cost for item in batch))
         return lease, reason
 
     async def _batch_run(
@@ -715,6 +714,8 @@ class AsyncBatcher(Generic[T, S], abc.ABC):
         try:
             batch_items = [q_item.item for q_item in batch]
             if inspect.iscoroutinefunction(self.process_batch):
+                if lease is not None:
+                    lease.start()
                 results = _check_final_result(await self.process_batch(batch=batch_items))
             else:
                 context = copy_context()
