@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="ee33af200298974a3ea623f1b4313bc430a77dc7">
+    <meta name="documentation-source" content="2b17623ed964fdcc74ba2101421d51d74ce25a7f">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee33af200298974a3ea623f1b4313bc430a77dc7"><code>ee33af200298</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2b17623ed964fdcc74ba2101421d51d74ce25a7f"><code>2b17623ed964</code></a>.
   
 
           </div>
@@ -2137,6 +2137,8 @@
       
         
       
+        
+      
     
     
     
@@ -2197,6 +2199,34 @@
     
   
     Statistics and telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opentelemetry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenTelemetry metrics and dashboard
   
 
     
@@ -2644,7 +2674,7 @@
 
 
 <h1 id="batch-openai-embeddings">Batch OpenAI embeddings<a class="headerlink" href="#batch-openai-embeddings" title="Permanent link">&para;</a></h1>
-<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
+<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
 need one vector each.
 A shared <code>AsyncBatcher</code> collects compatible token sequences,
 then <code>OpenAIEmbeddings.embed_many</code> makes one SDK call and restores input order using each
@@ -2659,8 +2689,8 @@ Run this in your application's virtual environment from the checkout root.</p>
 The extra installs the OpenAI SDK. Import <code>EmbeddingInput</code> and <code>OpenAIEmbeddings</code> from
 <code>async_batcher.openai</code>. Importing the core <code>async_batcher</code> package alone requires no provider SDK.</p>
 <h2 id="try-it-without-credentials">Try it without credentials<a class="headerlink" href="#try-it-without-credentials" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/examples/recipes/openai_embeddings.py">offline demo</a> and
-<a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/examples/recipes/openai_embeddings.py">offline demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
 Run these commands from its root.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>openai<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.openai_embeddings

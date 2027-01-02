@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="ee33af200298974a3ea623f1b4313bc430a77dc7">
+    <meta name="documentation-source" content="2b17623ed964fdcc74ba2101421d51d74ce25a7f">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee33af200298974a3ea623f1b4313bc430a77dc7"><code>ee33af200298</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2b17623ed964fdcc74ba2101421d51d74ce25a7f"><code>2b17623ed964</code></a>.
   
 
           </div>
@@ -2137,6 +2137,8 @@
       
         
       
+        
+      
     
     
     
@@ -2197,6 +2199,34 @@
     
   
     Statistics and telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opentelemetry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenTelemetry metrics and dashboard
   
 
     
@@ -2712,6 +2742,10 @@ uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-bat
 <td><a href="../qdrant-retrieval/">Filtered Qdrant search</a> with your own query encoder and async client</td>
 </tr>
 <tr>
+<td><code>opentelemetry</code> (0.4.0)</td>
+<td><a href="../opentelemetry/">OpenTelemetry metrics</a>; your application supplies the SDK and exporter</td>
+</tr>
+<tr>
 <td><code>keras</code></td>
 <td><a href="../machine-learning/#keras">Keras inference</a>; install a compatible backend separately</td>
 </tr>
@@ -2721,7 +2755,7 @@ uv<span class="w"> </span>add<span class="w"> </span><span class="s1">'async-bat
 </tr>
 </tbody>
 </table>
-<p>The <code>openai</code>, <code>embeddings</code> and <code>qdrant</code> extras are not in the 0.3.x releases. Until 0.4.0 is published,
+<p>The <code>openai</code>, <code>embeddings</code>, <code>qdrant</code> and <code>opentelemetry</code> extras are not in the 0.3.x releases. Until 0.4.0 is published,
 <a href="#try-the-040-adapters-from-source">install them from source</a>.</p>
 <p>Combine extras when needed, for example <code>'async-batcher[aws,kafka]==0.3.2'</code>.
 Each guide specifies resource ownership, response mapping, and failure behavior.
@@ -2732,7 +2766,7 @@ The repository's test and example dependency groups are contributor tools, not p
 To run them, obtain the source matching the docs, then use its locked environment:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/hussein-awala/async-batcher.git
 <span class="nb">cd</span><span class="w"> </span>async-batcher
-git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>ee33af200298974a3ea623f1b4313bc430a77dc7
+git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>2b17623ed964fdcc74ba2101421d51d74ce25a7f
 uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
 </code></pre></div>
 <p>Published documentation pins this checkout command to its exact source commit.
@@ -2747,9 +2781,10 @@ preview can use the source commit linked in its banner before the tag exists.</p
 Legacy Keras/gRPC applications have separate README instructions and environments.
 Core and adapter application code can use the PyPI package without these example files.</p>
 <h2 id="try-the-040-adapters-from-source">Try the 0.4.0 adapters from source<a class="headerlink" href="#try-the-040-adapters-from-source" title="Permanent link">&para;</a></h2>
-<p>From a development checkout containing <code>async_batcher/openai</code> and <code>async_batcher/qdrant</code>,
+<p>From a development checkout containing <code>async_batcher/openai</code>, <code>async_batcher/qdrant</code> and
+<code>async_batcher/opentelemetry</code>,
 install the extras you need into a fresh environment. The 0.3.x releases do not include them.</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'.[openai,qdrant]'</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'.[openai,qdrant,opentelemetry]'</span>
 </code></pre></div>
 <p>Use <code>.[openai]</code> alone for <a href="../openai-embeddings/">OpenAI embeddings</a> or <code>.[qdrant]</code> alone
 for <a href="../qdrant-retrieval/">filtered search</a> with your own query encoder. The
@@ -2757,7 +2792,7 @@ for <a href="../qdrant-retrieval/">filtered search</a> with your own query encod
 <code>ai-local</code> development groups supply clients and CPU tools for the examples.</p>
 <h2 id="develop-or-test-the-library">Develop or test the library<a class="headerlink" href="#develop-or-test-the-library" title="Permanent link">&para;</a></h2>
 <p>Source builds, tests, typing checks, live service setup, and documentation previews
-are described in <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
+are described in <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
 <code>uv.lock</code>; they are separate from installing the library into an application.</p>
 
 

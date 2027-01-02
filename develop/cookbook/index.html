@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="ee33af200298974a3ea623f1b4313bc430a77dc7">
+    <meta name="documentation-source" content="2b17623ed964fdcc74ba2101421d51d74ce25a7f">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/ee33af200298974a3ea623f1b4313bc430a77dc7"><code>ee33af200298</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2b17623ed964fdcc74ba2101421d51d74ce25a7f"><code>2b17623ed964</code></a>.
   
 
           </div>
@@ -2148,6 +2148,8 @@
       
         
       
+        
+      
     
     
     
@@ -2208,6 +2210,34 @@
     
   
     Statistics and telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opentelemetry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenTelemetry metrics and dashboard
   
 
     
@@ -2725,7 +2755,7 @@ source files, and unknown failures are not silently treated as rejected input.</
 <h2 id="import-a-file-or-async-stream-into-sqlite">Import a file or async stream into SQLite<a class="headerlink" href="#import-a-file-or-async-stream-into-sqlite" title="Permanent link">&para;</a></h2>
 <p>For restartable file jobs, the <a href="../resumable-import/">resumable import recipe</a> commits each batch's
 rows and byte checkpoint together and rejects changed source contents.</p>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/examples/recipes/sqlite_stream.py">The SQLite recipe</a> wraps a synchronous bulk writer with
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/examples/recipes/sqlite_stream.py">The SQLite recipe</a> wraps a synchronous bulk writer with
 <code>AsyncBatcher.from_callable</code>, then consumes results from <code>map()</code> without retaining a result for
 every input. Each batch uses a real SQLite transaction and a connection created and closed inside
 the worker thread. The writer validates batch and pending limits before creating the database
@@ -2747,7 +2777,7 @@ pipelines also check these field types, ID rules and UTF-8 encoding for applicat
 <code>Document</code> objects before sending them to a writer or model.
 Repeated IDs update existing rows in input order, including across batches. Running the demo again updates
 the same IDs; use a fresh database path when comparing measurements from fresh imports.</p>
-<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/examples/recipes/support.py">file reader</a> reads at most 32 records per chunk, with a
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/examples/recipes/support.py">file reader</a> reads at most 32 records per chunk, with a
 64 KiB limit per JSONL line, in worker threads. All three readers require positive integer
 <code>chunk_size</code> and <code>max_line_bytes</code> settings. The byte limit must leave room for a one-byte
 overflow check in <code>readline</code>. Each read owns and closes its file handle, including
@@ -2785,7 +2815,7 @@ global transaction, checkpoint, or exactly-once delivery guarantee.</p>
 REST/SDK contracts, an existing compatible vector index, and local boundary tests without credentials.
 The <a href="../durable-embeddings/">durable handoff</a> saves embeddings before a separate replayable delivery
 stage. The <a href="../provider-policy/">provider policy</a> shows explicit quota and retry composition.</p>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/examples/recipes/embedding_vectors.py">The pipeline recipe</a> connects two bounded maps. The
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/examples/recipes/embedding_vectors.py">The pipeline recipe</a> connects two bounded maps. The
 first embeds text and keeps each document ID attached to its vector. The second persists vectors
 and returns IDs. Both stages preserve input order, and storage concurrency is one, so later
 duplicate IDs overwrite earlier inputs in a predictable order.</p>
@@ -2851,7 +2881,7 @@ speedup or compare unrelated workloads:</p>
 </table>
 <p>The observer keeps aggregated counts, not payloads or one event object per batch. Throughput
 depends on storage, input sizes, warm caches, and concurrent machine load. Use the retained
-measurements to tune your workload; see the <a href="https://github.com/hussein-awala/async-batcher/blob/ee33af200298974a3ea623f1b4313bc430a77dc7/benchmarks/README.md">benchmark methodology</a> for
+measurements to tune your workload; see the <a href="https://github.com/hussein-awala/async-batcher/blob/2b17623ed964fdcc74ba2101421d51d74ce25a7f/benchmarks/README.md">benchmark methodology</a> for
 controlled comparisons. Tests check real rows and measurements, with no speed threshold.</p>
 <table>
 <thead>
