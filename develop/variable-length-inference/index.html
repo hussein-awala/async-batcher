@@ -18,7 +18,7 @@
         <link rel="prev" href="../fastapi-recipe/">
       
       
-        <link rel="next" href="../cohere-pinecone/">
+        <link rel="next" href="../vllm-batch-chat/">
       
       
         
@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="a9975f87fe64c92deaf4109b202c86ed98cc04bf">
+    <meta name="documentation-source" content="3915dd983f85deea3433ac08cd12075c0ea6cbf9">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/a9975f87fe64c92deaf4109b202c86ed98cc04bf"><code>a9975f87fe64</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/3915dd983f85deea3433ac08cd12075c0ea6cbf9"><code>3915dd983f85</code></a>.
   
 
           </div>
@@ -1387,6 +1387,8 @@
       
         
       
+        
+      
     
     
     
@@ -1605,6 +1607,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vllm-batch-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native vLLM batch chat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2322,7 +2352,7 @@
 
 
 <h1 id="variable-length-token-inference">Variable-length token inference<a class="headerlink" href="#variable-length-token-inference" title="Permanent link">&para;</a></h1>
-<p><a href="https://github.com/hussein-awala/async-batcher/blob/a9975f87fe64c92deaf4109b202c86ed98cc04bf/examples/recipes/variable_inference.py">This runnable recipe</a> groups compatible token rows,
+<p><a href="https://github.com/hussein-awala/async-batcher/blob/3915dd983f85deea3433ac08cd12075c0ea6cbf9/examples/recipes/variable_inference.py">This runnable recipe</a> groups compatible token rows,
 pads each batch, calls a synchronous model once, and restores each request's original output length.
 It needs only the core package and standard library. The included model <strong>doubles token IDs for a
 demonstration; it is not trained and does not produce semantic predictions</strong>.
