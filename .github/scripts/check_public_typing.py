@@ -16,6 +16,8 @@ from pathlib import Path
 
 from check_distributions import create_probe_environment
 
+TYPED_ADAPTERS = ("aws", "kafka", "openai", "qdrant")
+
 
 def expected_errors(source: str) -> Counter[tuple[int, str]]:
     expected: Counter[tuple[int, str]] = Counter()
@@ -88,7 +90,7 @@ def run(command: list[str], work: Path, env: dict[str, str], *, quiet: bool = Fa
 
 
 def dependency_export(uv: str, root: Path, destination: Path, adapter: str) -> list[str]:
-    if adapter not in {"aws", "kafka"}:
+    if adapter not in TYPED_ADAPTERS:
         raise ValueError(f"Unsupported typing adapter: {adapter}")
     command = [
         uv,
@@ -120,7 +122,7 @@ def checker_config(adapter: str | None) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--uv", default="uv")
-    parser.add_argument("--adapter", choices=("aws", "kafka"))
+    parser.add_argument("--adapter", choices=TYPED_ADAPTERS)
     args = parser.parse_args()
     uv = shutil.which(args.uv)
     if uv is None:
@@ -156,7 +158,7 @@ def main() -> None:
         run([uv, "pip", "install", "--python", str(python), "--no-deps", str(wheel)], work, env)
         imports = "import pathlib,async_batcher; "
         if args.adapter:
-            module = "async_batcher.aws.kinesis" if args.adapter == "aws" else "async_batcher.kafka"
+            module = "async_batcher.aws.kinesis" if args.adapter == "aws" else f"async_batcher.{args.adapter}"
             imports += f"import importlib; importlib.import_module({module!r}); "
         query = subprocess.run(
             [

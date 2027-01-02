@@ -14,6 +14,8 @@ MODULES = {
     "keras": ("jax", "keras"),
     "sklearn": ("sklearn",),
     "pinecone": ("pinecone",),
+    "openai": ("openai", "httpx2"),
+    "qdrant": ("qdrant_client",),
 }
 
 if __name__ == "__main__":

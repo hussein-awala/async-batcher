@@ -111,7 +111,7 @@ class PlanTests(unittest.TestCase):
                 expected.add("adapter-test")
             elif suite == "keras":
                 expected.add("ml-test")
-            if "extra" not in row and suite in {"aws", "kafka"}:
+            if "extra" not in row and suite in {"aws", "kafka", "openai", "qdrant"}:
                 expected.add("typecheck")
             with self.subTest(suite=suite):
                 self.assertEqual(set(row["groups"].split()), expected)
@@ -131,7 +131,7 @@ class PlanTests(unittest.TestCase):
                     self.assertIsInstance(entry, str)
                     yield entry
 
-        for suite in ("aws", "kafka"):
+        for suite in ("aws", "kafka", "openai", "qdrant"):
             fixtures = sorted((root / "tests/typing").glob(f"{suite}_*.py"))
             self.assertTrue(fixtures)
             for fixture in fixtures:
@@ -164,6 +164,8 @@ class PlanTests(unittest.TestCase):
     def test_provider_dependency_and_full_runs_select_provider_checks(self):
         for event, changed in (
             ("pull_request", {"pinecone"}),
+            ("pull_request", {"openai"}),
+            ("pull_request", {"qdrant"}),
             ("pull_request", {"infrastructure"}),
             ("schedule", set()),
             ("workflow_dispatch", set()),

@@ -81,10 +81,19 @@ Follow the selected guide's additional sync command for HTTP or provider depende
 Legacy Keras/gRPC applications have separate README instructions and environments.
 Core and adapter application code can use the PyPI package without these example files.
 
-The [embedding and retrieval examples](ai-retrieval.md) for 0.4.0 require a source revision containing
-`examples/recipes/local_rag.py`. If you are using the development checkout, keep that checkout
-instead of switching to the older 0.3.1 tag. The optional `ai-test` and `ai-local` groups install
-clients and CPU tools for these examples only.
+## Try the 0.4.0 adapters from source
+
+From a development checkout containing `async_batcher/openai` and `async_batcher/qdrant`,
+install the extras you need into a fresh environment. The 0.3.x releases do not include them.
+
+```bash
+python -m pip install '.[openai,qdrant]'
+```
+
+Use `.[openai]` alone for [OpenAI embeddings](openai-embeddings.md) or `.[qdrant]` alone
+for [filtered search](qdrant-retrieval.md) with your own query encoder. The
+[end-to-end RAG walkthrough](ai-retrieval.md) runs from the checkout. Its `ai-test` and
+`ai-local` development groups supply clients and CPU tools for the examples.
 
 ## Develop or test the library
 

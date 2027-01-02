@@ -12,8 +12,8 @@ from tests.core_helpers import wait_until
 
 pytest.importorskip("qdrant_client")
 
-from examples.recipes.qdrant_retrieval import Hit, Search, demo, retrieval_groups  # noqa: E402
-from qdrant_client import AsyncQdrantClient  # noqa: E402
+from async_batcher.qdrant import Hit, Search, TextSearch, retrieval_groups, text_retrieval_groups  # noqa: E402
+from qdrant_client import AsyncQdrantClient, QdrantClient  # noqa: E402
 from qdrant_client.http import models  # noqa: E402
 
 ROW = Search("north", "current", (1,), 1)
@@ -55,9 +55,122 @@ def groups(client, embed_many=encode, **kwargs):
     )
 
 
+def text_groups(client, embed_many, **kwargs):
+    return text_retrieval_groups(
+        client=client, collection="manuals", embed_many=embed_many, dimensions=2, **kwargs
+    )
+
+
+@pytest.mark.asyncio
+async def test_exact_text_deduplication_preserves_query_positions_filters_and_scope_isolation(client):
+    encoded = []
+
+    async def embed_queries(texts: list[str]) -> list[list[float]]:
+        encoded.append(texts.copy())
+        vectors = [[1.0, 0.0] if text == "café" else [0.0, 1.0] for text in texts]
+        texts.clear()  # The encoder may consume its list. Keep the original mapping intact.
+        return vectors
+
+    rows = [
+        TextSearch(scope, catalog, text, limit)
+        for catalog, text, limit in (
+            ("current", "café", 1),
+            ("archive", "cafe\u0301", 1),
+            ("archive", "café", 2),
+            ("current", " café", 1),
+        )
+        for scope in ("north", "south")
+    ]
+    async with text_groups(client, embed_queries, max_batch_size=4, max_queue_time=60) as grouped:
+        async with asyncio.timeout(5):
+            results = await asyncio.gather(*(grouped.process(row) for row in rows))
+    assert encoded == [["café", "cafe\u0301", " café"]] * 2
+    assert [[hit.id for hit in hits] for hits in results] == [
+        [0],
+        [100],
+        [11],
+        [111],
+        [10, 11],
+        [110, 111],
+        [1],
+        [101],
+    ]
+
+
+@pytest.mark.asyncio
+async def test_utf8_bytes_are_charged_before_deduplication(client):
+    encoder = AsyncMock(side_effect=lambda texts: [[1.0, 0.0] for _ in texts])
+    # The repeated two-byte text fills the first request. The next three-byte
+    # text starts a new request because two single-byte inputs already fit.
+    rows = [TextSearch("north", "current", text, 1) for text in ("é", "é", "a", "b", "€", "c", "😀")]
+    async with text_groups(client, encoder, max_batch_bytes=4, max_queue_time=60) as grouped:
+        async with asyncio.timeout(5):
+            results = await asyncio.gather(*(grouped.process(row) for row in rows))
+    assert encoder.await_args_list == [call(["é"]), call(["a", "b"]), call(["€", "c"]), call(["😀"])]
+    assert results == [(Hit(0, 1.0),)] * len(rows)
+
+
+@pytest.mark.parametrize("options", [{"max_batch_bytes": 0}, {"max_input_bytes": True}])
+def test_invalid_text_budgets(options):
+    with pytest.raises(ValueError):
+        text_groups(AsyncMock(), AsyncMock(), **options)
+
+
+@pytest.mark.asyncio
+async def test_invalid_text_and_wrong_row_types_fail_before_group_allocation():
+    encoder = AsyncMock()
+    row = TextSearch("north", "current", "private query", 1)
+    assert row.text not in repr(row)
+    async with text_groups(AsyncMock(), encoder, max_input_bytes=5, max_batch_bytes=3) as grouped:
+        with pytest.raises(TypeError, match="TextSearch"):
+            await grouped.process(ROW)
+        for bad in (None, b"x", (1,), "", " \n", "\ud800", "long", "éé"):
+            with pytest.raises(ValueError):
+                await grouped.process(replace(row, text=bad))
+        assert grouped.group_count == grouped.pending_items == 0
+    async with groups(AsyncMock(), encoder) as tokens:
+        with pytest.raises(TypeError, match="Search"):
+            await tokens.process(row)
+        assert tokens.group_count == tokens.pending_items == 0
+    encoder.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_per_text_byte_limit_does_not_poison_neighbors(client):
+    encoder = AsyncMock(return_value=[[1.0, 0.0], [0.0, 1.0]])
+    async with text_groups(
+        client, encoder, max_input_bytes=2, max_batch_size=2, max_queue_time=60
+    ) as grouped:
+        async with asyncio.timeout(5):
+            first, error, last = await asyncio.gather(
+                *(grouped.process(TextSearch("north", "current", text, 1)) for text in ("é", "€", "a")),
+                return_exceptions=True,
+            )
+    assert first == (Hit(0, 1.0),)
+    assert isinstance(error, ValueError)
+    assert last == (Hit(1, 0.75),)
+    encoder.assert_awaited_once_with(["é", "a"])
+
+
+def test_sync_client_rejected_before_encoding():
+    encoder = AsyncMock()
+    client = QdrantClient(":memory:")
+    try:
+        with pytest.raises(TypeError, match="AsyncQdrantClient"):
+            groups(client, encoder)
+        encoder.assert_not_called()
+    finally:
+        client.close()
+
+
 @pytest.mark.asyncio
 async def test_offline_demo_matches_independent_single_queries():
-    await demo()
+    from examples.recipes import qdrant_retrieval
+
+    assert qdrant_retrieval.Hit is Hit
+    assert qdrant_retrieval.Search is Search
+    assert qdrant_retrieval.retrieval_groups is retrieval_groups
+    await qdrant_retrieval.demo()
 
 
 @pytest.mark.asyncio
@@ -122,6 +235,8 @@ async def test_count_and_token_limits_apply_before_deduplication(client):
 async def test_invalid_search_rejected_before_group_allocation():
     encoder = AsyncMock()
     async with groups(AsyncMock(), encoder, max_batch_cost=2) as grouped:
+        with pytest.raises(TypeError, match="Search"):
+            await grouped.process("text")
         for invalid in (
             {"scope": " "},
             {"catalog": ""},
@@ -138,6 +253,18 @@ async def test_invalid_search_rejected_before_group_allocation():
                 await grouped.process(replace(ROW, **invalid))
         assert grouped.group_count == grouped.pending_items == 0
     encoder.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_misrouted_scope_fails_before_encoding(monkeypatch):
+    client, encoder = AsyncMock(), AsyncMock()
+    async with groups(client, encoder, max_batch_size=1) as grouped:
+        # Simulate a routing mistake to exercise the child's independent scope check.
+        monkeypatch.setattr(grouped, "_group_key", lambda row: "south")
+        with pytest.raises(ValueError, match="Incompatible search scopes"):
+            await grouped.process(ROW)
+    encoder.assert_not_awaited()
+    client.query_batch_points.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -171,8 +298,17 @@ def test_limits_must_be_finite(options):
         groups(AsyncMock(), **options)
 
 
+def test_invalid_collection_or_encoder_rejected_at_construction():
+    with pytest.raises(ValueError, match="collection"):
+        retrieval_groups(client=AsyncMock(), collection=" ", embed_many=encode, dimensions=2)
+    with pytest.raises(TypeError, match="embed_many"):
+        groups(AsyncMock(), embed_many=None)
+
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("bad", [[], [(1.0,)], [(1.0, float("nan"))], [(True, 1.0)]])
+@pytest.mark.parametrize(
+    "bad", [[], [(1.0,)], [(1.0, float("nan"))], [(True, 1.0)], [(1.0, 10**400)], [("1.0", 1.0)]]
+)
 async def test_invalid_encoder_response_fails_dispatch_before_search(bad):
     client = AsyncMock()
     encoder = AsyncMock(return_value=[(1.0, 0.0), *bad])

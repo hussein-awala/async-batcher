@@ -15,6 +15,8 @@ ADAPTER_PATHS = {
     "keras": "ml/keras",
     "sklearn": "ml/sklearn",
     "pinecone": "pinecone",
+    "openai": "openai",
+    "qdrant": "qdrant",
 }
 
 

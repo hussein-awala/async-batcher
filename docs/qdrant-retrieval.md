@@ -1,20 +1,43 @@
 # Filtered Qdrant retrieval
 
 Two callers can ask the same question about different catalogs. Within one trusted scope, the
-[retrieval recipe](../examples/recipes/qdrant_retrieval.py) embeds their token sequence once
+[Qdrant adapter](../async_batcher/qdrant/retrieval.py) embeds their identical text or token sequence once
 when they share a batch. It sends a separate Qdrant query for each caller, with that caller's
 scope, catalog and result limit. Each receives a ranked tuple of `Hit(id, score)` values.
 
-## Run the offline example
+## Install the optional adapter
 
-Use a [source checkout](installation.md#run-the-repository-recipes) containing this recipe.
-The wheel excludes the examples. From the repository root, install the optional test groups
-and run the demo and its [focused tests](../tests/provider_recipes/test_qdrant_retrieval.py).
+The `async-batcher[qdrant]` extra supplies the Qdrant client. It is available on this
+source branch ahead of publication. Until a release includes the extra, install from
+the root of a [source checkout](installation.md#run-the-repository-recipes) containing
+the adapter.
 
 ```bash
-uv sync --locked --no-default-groups --group test --group ai-test --python 3.11
+python -m pip install '.[qdrant]'
+```
+
+Once a release includes the adapter, use `python -m pip install 'async-batcher[qdrant]'`.
+Choose a manager from `async_batcher.qdrant` according to the encoder's input.
+
+| Input | Row and manager | Encoder signature | Cost |
+| --- | --- | --- | --- |
+| Raw text | `TextSearch` with `text_retrieval_groups` | `async (list[str]) -> list[list[float]]` | UTF-8 bytes |
+| Token IDs | `Search` with `retrieval_groups` | `async (list[tuple[int, ...]]) -> list[tuple[float, ...]]` | Tokens |
+
+Both return tuples of `Hit` values. The core package
+has no dependency on Qdrant. Supply your own async query encoder and an `AsyncQdrantClient`.
+The adapter rejects a synchronous `QdrantClient` before sending work to the encoder.
+
+## Run the offline example
+
+The [demo](../examples/recipes/qdrant_retrieval.py) and
+[focused tests](../tests/adapters/qdrant/test_retrieval.py) live in the source checkout.
+Run them from the repository root.
+
+```bash
+uv sync --locked --no-default-groups --group test --extra qdrant --python 3.11
 uv run --no-sync python -m examples.recipes.qdrant_retrieval
-uv run --no-sync python -m pytest tests/provider_recipes/test_qdrant_retrieval.py -q
+uv run --no-sync python -m pytest tests/adapters/qdrant -q
 ```
 
 The demo uses `AsyncQdrantClient(":memory:")` and two synthetic token counts as vector
@@ -58,7 +81,7 @@ each request after authorizing both catalogs and preparing a tuple of token IDs.
 ```python
 import asyncio
 
-from examples.recipes.qdrant_retrieval import Search, retrieval_groups
+from async_batcher.qdrant import Hit, Search, retrieval_groups
 
 
 async def serve(client, embed_many, dimensions, run_server):
@@ -68,15 +91,19 @@ async def serve(client, embed_many, dimensions, run_server):
         embed_many=embed_many,
         dimensions=dimensions,
         max_batch_size=16,
+        max_input_tokens=1024,
         max_batch_cost=4096,
         concurrency=2,
     ) as grouped:
 
-        async def compare_catalogs(authorized_scope, tokens):
-            return await asyncio.gather(
+        async def compare_catalogs(
+            authorized_scope: str, tokens: tuple[int, ...]
+        ) -> tuple[tuple[Hit, ...], tuple[Hit, ...]]:
+            current, archive = await asyncio.gather(
                 grouped.process(Search(authorized_scope, "current", tokens, limit=1)),
                 grouped.process(Search(authorized_scope, "archive", tokens, limit=3)),
             )
+            return current, archive
 
         await run_server(compare_catalogs)
 ```
@@ -85,17 +112,59 @@ Derive `scope` from trusted application state and check catalog access before su
 Group keys and payload checks cannot grant access. Store both fields as strings on every
 point. Use the collection's default dense vector and a query encoder compatible with the
 indexed documents, tokenizer, dimension and distance metric. Bound the requested top-k in
-your application. The recipe checks that `limit` is a positive integer.
+your application. The adapter checks that `limit` is a positive integer.
 
 The async callable receives a list of nonempty tuples of nonnegative integer token IDs and
-returns one finite vector of length `dimensions` per input, in order. Pass an already bound
-function such as [`OpenAIEmbeddings.embed_many`](openai-embeddings.md). Calling the bulk
-function directly keeps one collection window per scope. The encoder receives only token
-IDs. **A live encoder can send these IDs to a provider and incur charges.** Validate the
-vocabulary and per-input length upstream and keep both batch limits within the encoder's
-request limits. Processors run in an empty context, so bind credentials explicitly.
+returns one finite vector of length `dimensions` per input, in order. Calling the bulk
+function directly keeps one collection window per scope. For OpenAI, install the separate
+`openai` extra and pass [`OpenAIEmbeddings.embed_many`](openai-embeddings.md) from your
+configured encoder.
+
+The encoder receives only token IDs. **A live encoder can send these IDs to a provider and
+incur charges.** Check the vocabulary upstream and set `max_input_tokens`, `max_batch_size`
+and `max_batch_cost` within the encoder's request limits. Processors run in an empty
+context, so bind credentials explicitly.
+
+## Search with raw text
+
+If the encoder accepts strings, pass its async query method directly. A Cohere or Gemini
+encoder exposing `embed_queries` can use this path without converting text to token IDs.
+The application must authorize each scope and catalog before calling the manager.
+
+```python
+from async_batcher.qdrant import TextSearch, text_retrieval_groups
+
+
+def make_text_searches(client, encoder, collection):
+    return text_retrieval_groups(
+        client=client,
+        collection=collection,
+        dimensions=encoder.dimensions,
+        embed_many=encoder.embed_queries,
+        max_batch_size=encoder.max_rows,
+        max_input_bytes=encoder.max_input_bytes,
+        max_batch_bytes=encoder.max_total_bytes,
+    )
+
+
+async def search(searches, scope, catalog, question):
+    return await searches.process(TextSearch(scope, catalog, question, limit=3))
+```
+
+Enter the returned manager once with `async with` for the worker lifetime. Keep both clients
+open until it drains. A live encoder receives the original query text and may bill for it.
+Use the corresponding document encoder when indexing. Preserve the same model, output
+dimensions and preprocessing policy for the lifetime of the collection.
+
+The defaults allow 8,192 bytes per input and 65,536 bytes per batch. These limits count
+raw UTF-8 bytes before deduplication. Budget separately for provider prefixes, JSON framing
+and tokenizer limits. Only exact string matches share an embedding within one scope and
+dispatch. The adapter does not normalize or strip text before encoding.
 
 ## Limits and failure handling
+
+The table describes token searches. Text searches replace the two token budgets with
+`max_input_bytes` and `max_batch_bytes`. All other limits and failure rules apply to both.
 
 | Setting | Default | What it bounds |
 | --- | ---: | --- |
@@ -115,17 +184,17 @@ all group slots are busy. See [grouped admission](grouped-batching.md) for waiti
 and [cost limits](cost-aware-batching.md) for how a batch splits.
 
 A bad encoder response fails the dispatch before search. A transport failure or wrong
-Qdrant response count also fails the whole dispatch. The recipe requests
+Qdrant response count also fails the whole dispatch. The adapter requests
 `on_error="fail_query"` and reports a returned query error only to that caller. A remote
 server needs [Qdrant 1.21.0 or later](https://qdrant.tech/documentation/search/search/#handle-errors-per-query)
 for this option. Authorization failures and timeouts still affect the whole batch.
 
-The recipe pairs responses with requests by position. It checks each ranking's length,
+The adapter pairs responses with requests by position. It checks each ranking's length,
 point IDs, finite scores and both payload fields before returning any hits. These checks
 cannot detect swapped responses with identical filters and limits. A missing match gives
-an empty tuple. The recipe preserves Qdrant's ordering and returns no payloads or vectors.
+an empty tuple. The adapter preserves Qdrant's ordering and returns no payloads or vectors.
 
 Cancellation stops the caller's wait. A submitted child request can still run and retain its
 capacity. Stop intake, let the manager drain on context exit, then close the borrowed clients
 and encoder resources. Set backend deadlines separately from the collection window. The
-recipe adds no retries. Avoid logging tokens, vectors or provider errors.
+adapter adds no retries. Avoid logging tokens, vectors or provider errors.

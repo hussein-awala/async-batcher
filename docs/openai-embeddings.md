@@ -1,20 +1,35 @@
 # Batch OpenAI embeddings
 
-Use [the OpenAI embeddings recipe](../examples/recipes/openai_embeddings.py) when independent
-requests need one vector each. A shared `AsyncBatcher` collects compatible token sequences,
+Use [the OpenAI adapter](../async_batcher/openai/embeddings.py) when independent requests
+need one vector each.
+A shared `AsyncBatcher` collects compatible token sequences,
 then `OpenAIEmbeddings.embed_many` makes one SDK call and restores input order using each
 response row's `index`. If your application already assembles batches, call `embed_many` directly.
 
-## Try it without credentials
+## Install the optional adapter
 
-Use a [source checkout](installation.md#run-the-repository-recipes) containing this recipe.
-The wheel excludes the examples. The `ai-test` dependency group supplies the OpenAI SDK and
-HTTPX2 separately from the core package. Run these commands from the repository root.
+The `openai` extra is available on the development branch for 0.4.0. Until a release
+includes the adapter, install it from a checkout containing `async_batcher/openai/`.
+Run this in your application's virtual environment from the checkout root.
 
 ```bash
-uv sync --locked --no-default-groups --group test --group ai-test --python 3.11
+python -m pip install '.[openai]'
+```
+
+Once a release includes the adapter, use `python -m pip install 'async-batcher[openai]'`.
+The extra installs the OpenAI SDK. Import `EmbeddingInput` and `OpenAIEmbeddings` from
+`async_batcher.openai`. Importing the core `async_batcher` package alone requires no provider SDK.
+
+## Try it without credentials
+
+The [offline demo](../examples/recipes/openai_embeddings.py) and
+[adapter tests](../tests/adapters/openai/test_embeddings.py) live in the source checkout.
+Run these commands from its root.
+
+```bash
+uv sync --locked --no-default-groups --group test --extra openai --python 3.11
 uv run --no-sync python -m examples.recipes.openai_embeddings
-uv run --no-sync python -m pytest tests/provider_recipes/test_openai_embeddings.py -q
+uv run --no-sync python -m pytest tests/adapters/openai -q
 ```
 
 The CLI uses `AsyncOpenAI` with a dummy key and an in-memory HTTPX2 mock transport. No request
@@ -34,7 +49,7 @@ accepting requests before returning.
 ```python
 from openai import AsyncOpenAI
 
-from examples.recipes.openai_embeddings import EmbeddingInput, OpenAIEmbeddings
+from async_batcher.openai import EmbeddingInput, OpenAIEmbeddings
 
 
 async def serve(run_server):
@@ -60,14 +75,14 @@ a routing mistake. It cannot grant access. Use separate batchers for incompatibl
 credentials, models, dimensions or preprocessing policies. Each instance has its own queue
 and concurrency limits. A fresh processor context keeps caller context variables out of SDK calls.
 
-Prepare each input with the selected model's tokenizer. The recipe checks for a nonempty,
+Prepare each input with the selected model's tokenizer. The adapter checks for a nonempty,
 immutable tuple of nonnegative Python integers and rejects booleans. It cannot verify the
 vocabulary or model revision. Choose a model that supports explicit dimensions and use the same
 model, preprocessing and output shape for compatible stored vectors and queries.
 
 ## Request limits and output checks
 
-| Setting | Default | Maximum accepted by this recipe |
+| Setting | Default | Maximum accepted by the adapter |
 | --- | ---: | ---: |
 | `max_rows` | 32 | 2,048 |
 | `max_input_tokens` | 8,191 | 8,192 |
@@ -80,7 +95,7 @@ request budget starts the next batch.
 
 `await embeddings.embed_many(inputs)` accepts one nonempty list of token tuples. It enforces
 the same limits, rejects an oversized batch as a whole and adds no queue or splitting. The
-caller owns scope isolation and concurrency here. For the [Qdrant recipe](../examples/recipes/qdrant_retrieval.py),
+caller owns scope isolation and concurrency here. For the [Qdrant adapter](qdrant-retrieval.md),
 pass `embed_many=embeddings.embed_many`, `dimensions=embeddings.dimensions` and
 `max_batch_size=embeddings.max_rows`. Set `max_input_tokens=embeddings.max_input_tokens`
 and `max_batch_cost=embeddings.max_total_tokens` so an oversized query fails before it
@@ -88,7 +103,7 @@ can affect other callers.
 
 Both paths request float vectors. The decoded SDK response must contain one row per input,
 unique integer indices from zero through the last input position, and finite numbers of the
-configured dimension. The recipe validates every row before returning any vector. A malformed
+configured dimension. The adapter validates every row before returning any vector. A malformed
 response or SDK error fails the entire dispatch. The SDK may normalize wire values before these
 checks. Treat tokens, vectors and provider exceptions as sensitive when logging.
 
@@ -102,6 +117,7 @@ Token budgets apply per request. Set shared rate and quota limits separately.
 
 Cancelled callers can be skipped before dispatch. An in-flight operation may finish and be
 billed after cancellation. The batcher drains accepted work on context exit while the borrowed
-client stays open. Set SDK timeouts and choose one retry owner. The example disables SDK
-retries and the recipe adds none. See [operational guidance](operations.md) for deadlines
+client stays open. Use `AsyncOpenAI` because the adapter rejects the synchronous `OpenAI`
+client before it can send a request. Set SDK timeouts and choose one retry owner. The example
+disables SDK retries and the adapter adds none. See [operational guidance](operations.md) for deadlines
 and [provider policy](provider-policy.md) for shared limits.

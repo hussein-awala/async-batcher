@@ -79,6 +79,12 @@ syncs `.venv` to the specified locked groups and extra, removing packages outsid
 | scikit-learn | `uv sync --locked --no-default-groups --group test --extra sklearn` | `uv run --no-sync python -m pytest tests/adapters/sklearn` |
 | MongoDB | `uv sync --locked --no-default-groups --group test --extra mongodb` | `uv run --no-sync python -m pytest tests/adapters/mongodb` |
 | Pinecone | `uv sync --locked --no-default-groups --group test --extra pinecone` | `uv run --no-sync python -m pytest tests/adapters/pinecone` |
+| OpenAI | `uv sync --locked --no-default-groups --group test --extra openai` | `uv run --no-sync python -m pytest tests/adapters/openai` |
+| Qdrant | `uv sync --locked --no-default-groups --group test --extra qdrant` | `uv run --no-sync python -m pytest tests/adapters/qdrant` |
+
+OpenAI adapter tests use an in-memory SDK transport. Qdrant runs in local mode with a supplied
+encoder. Each adapter has its own [installed typing check](docs/typing.md). The provider
+recipe suite also tests their composition.
 
 Pinecone tests use real SDK types and a local HTTP endpoint. They do not need live credentials
 and do not verify server-side persistence or eventual consistency.
