@@ -102,6 +102,11 @@ measurement belong in CI; noisy performance comparisons need an explicitly contr
 
 The older application measurements remain in [BENCHMARK.md](../BENCHMARK.md#historical-application-benchmarks).
 
+## Simulated policy comparison
+
+The [replay comparison](REPLAY.md) simulates ten traffic shapes with single calls, ready lists,
+dynamic batching, length groups and shared duplicates. It shows where batching loses.
+
 ## Pending-window map overhead
 
 The [map-window experiment](results/map-windows/README.md) measures cheap async processing with

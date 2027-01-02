@@ -112,7 +112,8 @@ def test_full_queue_and_full_groups_are_rejections():
 def test_discarded_requests_never_reach_the_service():
     traffic = [Arrival(at=0), Arrival(at=0, cancel_after=0.001)]
     assert simulate(traffic, dynamic_batches()).rows == 2
-    assert simulate(traffic, dynamic_batches(discard_cancelled=True)).rows == 1
+    for group_by in (None, "group"):
+        assert simulate(traffic, dynamic_batches(discard_cancelled=True, group_by=group_by)).rows == 1
 
 
 def test_reused_results_are_reported_as_shared():
