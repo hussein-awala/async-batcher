@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="4e5935c65f3d921f56233f60b5945105c8297eeb">
+    <meta name="documentation-source" content="d9567009f01630bb1d8fc4d74351cad966f84385">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/4e5935c65f3d921f56233f60b5945105c8297eeb"><code>4e5935c65f3d</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/d9567009f01630bb1d8fc4d74351cad966f84385"><code>d9567009f016</code></a>.
   
 
           </div>
@@ -2187,6 +2187,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#find-out-whether-batching-helps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find out whether batching helps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-settings-with-a-sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose settings with a sweep
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-the-policy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2586,6 +2608,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#find-out-whether-batching-helps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find out whether batching helps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choose-settings-with-a-sweep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose settings with a sweep
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-the-policy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2658,12 +2702,16 @@ you can compare settings before changing your application. It uses only the stan
 <p><code>async_batcher.replay</code> is not part of 0.3.x. Until 0.4.0 is released, install from the repository.</p>
 </div>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>async_batcher.replay<span class="w"> </span>generate<span class="w"> </span>burst<span class="w"> </span>--requests<span class="w"> </span><span class="m">500</span><span class="w"> </span>--output<span class="w"> </span>traffic.jsonl
+python<span class="w"> </span>-m<span class="w"> </span>async_batcher.replay<span class="w"> </span>compare<span class="w"> </span>traffic.jsonl<span class="w"> </span>--concurrency<span class="w"> </span><span class="m">4</span><span class="w"> </span>--table
+python<span class="w"> </span>-m<span class="w"> </span>async_batcher.replay<span class="w"> </span>sweep<span class="w"> </span>traffic.jsonl<span class="w"> </span>--concurrency<span class="w"> </span><span class="m">4</span><span class="w"> </span>--target-p95<span class="w"> </span><span class="m">0</span>.1<span class="w"> </span>--table
 python<span class="w"> </span>-m<span class="w"> </span>async_batcher.replay<span class="w"> </span>run<span class="w"> </span>traffic.jsonl<span class="w"> </span>--max-batch-size<span class="w"> </span><span class="m">16</span><span class="w"> </span>--max-queue-time<span class="w"> </span><span class="m">0</span>.005
-python<span class="w"> </span>-m<span class="w"> </span>async_batcher.replay<span class="w"> </span>run<span class="w"> </span>traffic.jsonl<span class="w"> </span>--policy<span class="w"> </span>single<span class="w"> </span>--concurrency<span class="w"> </span><span class="m">8</span>
 </code></pre></div>
-<p>Each <code>run</code> prints one JSON report. <code>single</code> sends every request alone, with a limit on calls at
-once. Compare its report with the batched one: fewer calls are only useful if your latency
-target still holds.</p>
+<ul>
+<li><code>compare</code> shows whether batching helps at all, next to single calls and ready-made lists.</li>
+<li><code>sweep</code> tries a range of settings and suggests one.</li>
+<li><code>run</code> measures a single policy in detail.</li>
+</ul>
+<p>All three print JSON. Add <code>--table</code> to the first two for a readable summary.</p>
 <h2 id="simulated-and-real-runs">Simulated and real runs<a class="headerlink" href="#simulated-and-real-runs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2863,13 +2911,80 @@ agent's next round. This exposes overload that a loop waiting for each answer wo
 <p>A recorded <code>service_time</code> replaces the formula for that request alone. In a larger call, the
 slowest member sets the part that does not grow with rows or tokens. This is an assumption:
 single-request timings cannot show how your service handles a batch.</p>
+<p><code>--calls-per-minute</code> limits the calls accepted in any 60 seconds. Requests in other calls fail at
+once, and nothing retries them. This shows how much traffic a limited service can answer with and
+without batching.</p>
+<h2 id="find-out-whether-batching-helps">Find out whether batching helps<a class="headerlink" href="#find-out-whether-batching-helps" title="Permanent link">&para;</a></h2>
+<p><code>compare</code> simulates up to five policies. Each may run <code>--concurrency</code> calls at once per worker, so
+differences come from grouping alone.</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single</code></td>
+<td>One call per request. This is the baseline</td>
+</tr>
+<tr>
+<td><code>ready_lists</code></td>
+<td>One call for requests that arrive at the same instant, without waiting. An application that already holds a list can do this without a batcher</td>
+</tr>
+<tr>
+<td><code>dynamic</code></td>
+<td><code>AsyncBatcher</code>, or <code>GroupedBatcher</code> if the traffic has groups</td>
+</tr>
+<tr>
+<td><code>length_groups</code></td>
+<td>Separate batches for sizes up to 8, 16, 32 and so on, so padding stays below half of a call. Needs more than one size</td>
+</tr>
+<tr>
+<td><code>shared_duplicates</code></td>
+<td><code>dynamic</code> with <a href="../coalescing/"><code>CoalescingBatcher</code></a>: a request joins an equal one still in progress. Needs repeated keys</td>
+</tr>
+</tbody>
+</table>
+<p>Here are 500 steady requests at 300 per second, with four calls at once and the default service:</p>
+<div class="highlight"><pre><span></span><code>   policy       batch  window  p50 ms  p95 ms  calls  mean size  lost
+   single           1           488.1   883.0    500        1.0     0
+   ready_lists     32           488.1   883.0    500        1.0     0
+*  dynamic         32   10 ms    29.0    33.0    126        4.0     0
+
+Batching helps: it lowers latency. dynamic (max_batch_size=32, max_queue_time=0.01): 33.0 ms p95, 126 calls instead of 500. Single calls: 883.0 ms p95.
+</code></pre></div>
+<p><code>lost</code> counts requests without an answer, whatever the reason. The advice compares against single
+calls and can be negative. It ignores differences below 5%:</p>
+<ul>
+<li><strong>Batching does not help here:</strong> requests rarely overlap. A wait window only adds latency.</li>
+<li><strong>It only saves calls:</strong> latency is no better. Batch only if calls are limited or paid for.</li>
+<li><strong>Send the list directly:</strong> requests already arrive together, and waiting for more gains nothing.</li>
+</ul>
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/d9567009f01630bb1d8fc4d74351cad966f84385/benchmarks/REPLAY.md">published comparison</a> covers ten traffic shapes, including those where
+batching loses.</p>
+<h2 id="choose-settings-with-a-sweep">Choose settings with a sweep<a class="headerlink" href="#choose-settings-with-a-sweep" title="Permanent link">&para;</a></h2>
+<p><code>sweep</code> simulates every pair of <code>--batch-sizes</code> and <code>--queue-times</code>. What it suggests depends on
+whether you give a latency target:</p>
+<ul>
+<li>With <code>--target-p95 0.1</code>, the settings that make the fewest calls while p95 latency stays within 100 ms.</li>
+<li>Without a target, the lowest p95 latency, or fewer calls if their p95 is within 5% of it.</li>
+</ul>
+<p>Settings that answer fewer requests are never suggested. Offer only batch sizes that your service
+accepts. Concurrency stays fixed, because a simulated service without <code>--max-concurrent</code> always looks
+better with more calls at once.</p>
+<p>A suggestion fits one recording and one service formula. Simulate it on a recording from
+another day, then confirm it with a real run.</p>
 <h2 id="choose-the-policy">Choose the policy<a class="headerlink" href="#choose-the-policy" title="Permanent link">&para;</a></h2>
 <p>The batching options have the same names and meanings as the
 <a href="../api/"><code>AsyncBatcher</code> settings</a>, with the defaults shown in the report.
 <code>--max-batch-tokens</code> limits the total <code>size</code> of a batch.</p>
 <p>Traffic with groups uses <a href="../grouped-batching/"><code>GroupedBatcher</code></a>, so that incompatible requests
-never share a call. Use <code>--group-by tenant</code> to separate tenants instead, or <code>--group-by none</code> to
-ignore both. With groups, limits such as concurrency apply to each group.</p>
+never share a call. <code>--group-by length</code> also separates sizes at powers of two. Use <code>--group-by tenant</code>
+to separate tenants instead, or <code>--group-by none</code> to ignore groups. With groups, limits such as
+concurrency apply to each group. <code>--max-concurrent-calls</code> adds a limit across all groups of a worker.</p>
+<p><code>--share-duplicates</code> lets a request join one in progress with the same tenant, group and key.</p>
 <p><code>--workers</code> simulates several application processes. Arrivals go to each in turn, and each has
 its own batcher, because batchers cannot be shared between processes. More workers mean smaller
 batches for the same traffic.</p>
@@ -2972,7 +3087,8 @@ fast, so read the outcome counts first. <code>report_version</code> changes if t
 </code></pre></div>
 <p>A <code>Policy</code> is a name and a function. The function receives the bulk call and returns an async
 context manager that provides <code>process(arrival)</code>. Every batcher in this package qualifies. It must
-pass on the arrival objects that it received. <code>replay()</code> is the real-time version of <code>simulate()</code>:
+pass on the arrival objects that it received. <code>compare()</code> and <code>sweep()</code> return the reports with
+the suggestion and the advice. <code>replay()</code> is the real-time version of <code>simulate()</code>:
 await it with your own bulk function as the third argument.</p>
 <p>Simulated policies can use any asyncio primitive. Threads raise an error, because the virtual
 clock cannot see that a thread is still working.</p>
