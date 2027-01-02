@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
+    <meta name="documentation-source" content="2f10fd75a63a82e2214f2428c98495fcfb6a98ee">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2f10fd75a63a82e2214f2428c98495fcfb6a98ee"><code>2f10fd75a63a</code></a>.
   
 
           </div>
@@ -700,6 +700,17 @@
     <span class="md-ellipsis">
       
         Run the repository recipes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try-the-040-adapters-from-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Try the 0.4.0 adapters from source
       
     </span>
   </a>
@@ -2201,6 +2212,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#try-the-040-adapters-from-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Try the 0.4.0 adapters from source
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#develop-or-test-the-library" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2306,7 +2328,7 @@ The repository's test and example dependency groups are contributor tools, not p
 To run them, obtain the source matching the docs, then use its locked environment:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/hussein-awala/async-batcher.git
 <span class="nb">cd</span><span class="w"> </span>async-batcher
-git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>0d647e92bf2abb07195171f088b22d495270e8a7
+git<span class="w"> </span>checkout<span class="w"> </span>--detach<span class="w"> </span>2f10fd75a63a82e2214f2428c98495fcfb6a98ee
 uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
 </code></pre></div>
 <p>Published documentation pins this checkout command to its exact source commit.
@@ -2320,13 +2342,18 @@ preview can use the source commit linked in its banner before the tag exists.</p
 <code>uv sync</code> replaces the selected environment; <code>uv run --no-sync</code> keeps it unchanged.
 Legacy Keras/gRPC applications have separate README instructions and environments.
 Core and adapter application code can use the PyPI package without these example files.</p>
-<p>The <a href="../ai-retrieval/">embedding and retrieval examples</a> for 0.4.0 require a source revision containing
-<code>examples/recipes/local_rag.py</code>. If you are using the development checkout, keep that checkout
-instead of switching to the older 0.3.1 tag. The optional <code>ai-test</code> and <code>ai-local</code> groups install
-clients and CPU tools for these examples only.</p>
+<h2 id="try-the-040-adapters-from-source">Try the 0.4.0 adapters from source<a class="headerlink" href="#try-the-040-adapters-from-source" title="Permanent link">&para;</a></h2>
+<p>From a development checkout containing <code>async_batcher/openai</code> and <code>async_batcher/qdrant</code>,
+install the extras you need into a fresh environment. The 0.3.x releases do not include them.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'.[openai,qdrant]'</span>
+</code></pre></div>
+<p>Use <code>.[openai]</code> alone for <a href="../openai-embeddings/">OpenAI embeddings</a> or <code>.[qdrant]</code> alone
+for <a href="../qdrant-retrieval/">filtered search</a> with your own query encoder. The
+<a href="../ai-retrieval/">end-to-end RAG walkthrough</a> runs from the checkout. Its <code>ai-test</code> and
+<code>ai-local</code> development groups supply clients and CPU tools for the examples.</p>
 <h2 id="develop-or-test-the-library">Develop or test the library<a class="headerlink" href="#develop-or-test-the-library" title="Permanent link">&para;</a></h2>
 <p>Source builds, tests, typing checks, live service setup, and documentation previews
-are described in <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
+are described in <a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/CONTRIBUTING.md">Contributing</a>. Those workflows use uv and
 <code>uv.lock</code>; they are separate from installing the library into an application.</p>
 
 

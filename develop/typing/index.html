@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
+    <meta name="documentation-source" content="2f10fd75a63a82e2214f2428c98495fcfb6a98ee">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2f10fd75a63a82e2214f2428c98495fcfb6a98ee"><code>2f10fd75a63a</code></a>.
   
 
           </div>
@@ -2245,16 +2245,21 @@ examples require exact error locations and codes for invalid inputs, incompatibl
 unknown options, and mutation of immutable snapshots. Removing the installed <code>py.typed</code> marker
 must also make the positive example fail. Distribution checks independently verify the marker
 in the direct wheel and the wheel rebuilt from the source distribution.</p>
-<p>The core gate covers public callable, streaming, grouping, and observability APIs. Kafka and
-Kinesis have additional installed-wheel consumer checks, run in their adapter CI jobs:</p>
+<p>The core gate covers public callable, streaming, grouping, and observability APIs.
+Kafka, Kinesis, OpenAI embeddings and Qdrant search have additional installed-wheel
+consumer checks in their adapter CI jobs.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>.github/scripts/check_public_typing.py<span class="w"> </span>--adapter<span class="w"> </span>kafka
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>.github/scripts/check_public_typing.py<span class="w"> </span>--adapter<span class="w"> </span>aws
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>.github/scripts/check_public_typing.py<span class="w"> </span>--adapter<span class="w"> </span>openai
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>.github/scripts/check_public_typing.py<span class="w"> </span>--adapter<span class="w"> </span>qdrant
 </code></pre></div>
 <p>After syncing the <code>typecheck</code> group above, these commands export the selected extra from
 <code>uv.lock</code> and install its exact, hash-checked dependencies into a separate temporary environment.
 The AWS check also installs the existing locked <code>typing</code> stub group. The main environment and
 core-only CI jobs remain free of optional SDKs.</p>
-<p>These checks verify record inputs, core keyword options, callback types, mapped results, and
+<p>The AI checks exercise the direct and batched embedding methods, distinct text and token
+query callbacks, and per-search hit tuples. Each check installs just one SDK.</p>
+<p>The Kafka and Kinesis checks verify record inputs, core keyword options, callback types, mapped results and
 SDK metadata. Kafka results are <code>RecordMetadata | None</code>, preserving the producer's <code>acks=0</code>
 behavior. The gate reads aiokafka's inline annotations using mypy's narrowly scoped
 <a href="https://mypy.readthedocs.io/en/stable/config_file.html#confval-follow_untyped_imports"><code>follow_untyped_imports</code></a>

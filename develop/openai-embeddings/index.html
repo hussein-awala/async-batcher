@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
+    <meta name="documentation-source" content="2f10fd75a63a82e2214f2428c98495fcfb6a98ee">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2f10fd75a63a82e2214f2428c98495fcfb6a98ee"><code>2f10fd75a63a</code></a>.
   
 
           </div>
@@ -1333,6 +1333,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-the-optional-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the optional adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#try-it-without-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2168,6 +2179,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-the-optional-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the optional adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#try-it-without-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2232,17 +2254,27 @@
 
 
 <h1 id="batch-openai-embeddings">Batch OpenAI embeddings<a class="headerlink" href="#batch-openai-embeddings" title="Permanent link">&para;</a></h1>
-<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/examples/recipes/openai_embeddings.py">the OpenAI embeddings recipe</a> when independent
-requests need one vector each. A shared <code>AsyncBatcher</code> collects compatible token sequences,
+<p>Use <a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/async_batcher/openai/embeddings.py">the OpenAI adapter</a> when independent requests
+need one vector each.
+A shared <code>AsyncBatcher</code> collects compatible token sequences,
 then <code>OpenAIEmbeddings.embed_many</code> makes one SDK call and restores input order using each
 response row's <code>index</code>. If your application already assembles batches, call <code>embed_many</code> directly.</p>
+<h2 id="install-the-optional-adapter">Install the optional adapter<a class="headerlink" href="#install-the-optional-adapter" title="Permanent link">&para;</a></h2>
+<p>The <code>openai</code> extra is available on the development branch for 0.4.0. Until a release
+includes the adapter, install it from a checkout containing <code>async_batcher/openai/</code>.
+Run this in your application's virtual environment from the checkout root.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'.[openai]'</span>
+</code></pre></div>
+<p>Once a release includes the adapter, use <code>python -m pip install 'async-batcher[openai]'</code>.
+The extra installs the OpenAI SDK. Import <code>EmbeddingInput</code> and <code>OpenAIEmbeddings</code> from
+<code>async_batcher.openai</code>. Importing the core <code>async_batcher</code> package alone requires no provider SDK.</p>
 <h2 id="try-it-without-credentials">Try it without credentials<a class="headerlink" href="#try-it-without-credentials" title="Permanent link">&para;</a></h2>
-<p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe.
-The wheel excludes the examples. The <code>ai-test</code> dependency group supplies the OpenAI SDK and
-HTTPX2 separately from the core package. Run these commands from the repository root.</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/examples/recipes/openai_embeddings.py">offline demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/tests/adapters/openai/test_embeddings.py">adapter tests</a> live in the source checkout.
+Run these commands from its root.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>openai<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.openai_embeddings
-uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_openai_embeddings.py<span class="w"> </span>-q
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/adapters/openai<span class="w"> </span>-q
 </code></pre></div>
 <p>The CLI uses <code>AsyncOpenAI</code> with a dummy key and an in-memory HTTPX2 mock transport. No request
 leaves the process. Five callers submit inputs of lengths 2, 2, 2, 1 and 1. With a five-token
@@ -2257,7 +2289,7 @@ run function. The server calls <code>embed</code> independently for each authent
 accepting requests before returning.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncOpenAI</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">examples.recipes.openai_embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmbeddingInput</span><span class="p">,</span> <span class="n">OpenAIEmbeddings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmbeddingInput</span><span class="p">,</span> <span class="n">OpenAIEmbeddings</span>
 
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">run_server</span><span class="p">):</span>
@@ -2281,7 +2313,7 @@ accepting requests before returning.</p>
 a routing mistake. It cannot grant access. Use separate batchers for incompatible scopes,
 credentials, models, dimensions or preprocessing policies. Each instance has its own queue
 and concurrency limits. A fresh processor context keeps caller context variables out of SDK calls.</p>
-<p>Prepare each input with the selected model's tokenizer. The recipe checks for a nonempty,
+<p>Prepare each input with the selected model's tokenizer. The adapter checks for a nonempty,
 immutable tuple of nonnegative Python integers and rejects booleans. It cannot verify the
 vocabulary or model revision. Choose a model that supports explicit dimensions and use the same
 model, preprocessing and output shape for compatible stored vectors and queries.</p>
@@ -2291,7 +2323,7 @@ model, preprocessing and output shape for compatible stored vectors and queries.
 <tr>
 <th>Setting</th>
 <th style="text-align: right;">Default</th>
-<th style="text-align: right;">Maximum accepted by this recipe</th>
+<th style="text-align: right;">Maximum accepted by the adapter</th>
 </tr>
 </thead>
 <tbody>
@@ -2318,14 +2350,14 @@ oversized submission fails before admission. A valid row that would exceed the r
 request budget starts the next batch.</p>
 <p><code>await embeddings.embed_many(inputs)</code> accepts one nonempty list of token tuples. It enforces
 the same limits, rejects an oversized batch as a whole and adds no queue or splitting. The
-caller owns scope isolation and concurrency here. For the <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/examples/recipes/qdrant_retrieval.py">Qdrant recipe</a>,
+caller owns scope isolation and concurrency here. For the <a href="../qdrant-retrieval/">Qdrant adapter</a>,
 pass <code>embed_many=embeddings.embed_many</code>, <code>dimensions=embeddings.dimensions</code> and
 <code>max_batch_size=embeddings.max_rows</code>. Set <code>max_input_tokens=embeddings.max_input_tokens</code>
 and <code>max_batch_cost=embeddings.max_total_tokens</code> so an oversized query fails before it
 can affect other callers.</p>
 <p>Both paths request float vectors. The decoded SDK response must contain one row per input,
 unique integer indices from zero through the last input position, and finite numbers of the
-configured dimension. The recipe validates every row before returning any vector. A malformed
+configured dimension. The adapter validates every row before returning any vector. A malformed
 response or SDK error fails the entire dispatch. The SDK may normalize wire values before these
 checks. Treat tokens, vectors and provider exceptions as sensitive when logging.</p>
 <h2 id="overload-cancellation-and-shutdown">Overload, cancellation and shutdown<a class="headerlink" href="#overload-cancellation-and-shutdown" title="Permanent link">&para;</a></h2>
@@ -2336,8 +2368,9 @@ immediately. Map that to your service's overload response, or bound producers an
 Token budgets apply per request. Set shared rate and quota limits separately.</p>
 <p>Cancelled callers can be skipped before dispatch. An in-flight operation may finish and be
 billed after cancellation. The batcher drains accepted work on context exit while the borrowed
-client stays open. Set SDK timeouts and choose one retry owner. The example disables SDK
-retries and the recipe adds none. See <a href="../operations/">operational guidance</a> for deadlines
+client stays open. Use <code>AsyncOpenAI</code> because the adapter rejects the synchronous <code>OpenAI</code>
+client before it can send a request. Set SDK timeouts and choose one retry owner. The example
+disables SDK retries and the adapter adds none. See <a href="../operations/">operational guidance</a> for deadlines
 and <a href="../provider-policy/">provider policy</a> for shared limits.</p>
 
 

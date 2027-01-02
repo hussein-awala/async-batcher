@@ -66,7 +66,7 @@
   <meta name="documentation-channel" content="develop">
   <meta name="documentation-version" content="develop">
   
-    <meta name="documentation-source" content="0d647e92bf2abb07195171f088b22d495270e8a7">
+    <meta name="documentation-source" content="2f10fd75a63a82e2214f2428c98495fcfb6a98ee">
   
 
   </head>
@@ -105,7 +105,7 @@
     Features may differ from the installed package.
   
   
-    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/0d647e92bf2abb07195171f088b22d495270e8a7"><code>0d647e92bf2a</code></a>.
+    Source: <a href="https://github.com/hussein-awala/async-batcher/tree/2f10fd75a63a82e2214f2428c98495fcfb6a98ee"><code>2f10fd75a63a</code></a>.
   
 
           </div>
@@ -1361,6 +1361,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-the-optional-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the optional adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-offline-example" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1387,6 +1398,17 @@
     <span class="md-ellipsis">
       
         Borrow a client and an encoder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-with-raw-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search with raw text
       
     </span>
   </a>
@@ -2168,6 +2190,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-the-optional-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the optional adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-offline-example" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2194,6 +2227,17 @@
     <span class="md-ellipsis">
       
         Borrow a client and an encoder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-with-raw-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search with raw text
       
     </span>
   </a>
@@ -2233,16 +2277,52 @@
 
 <h1 id="filtered-qdrant-retrieval">Filtered Qdrant retrieval<a class="headerlink" href="#filtered-qdrant-retrieval" title="Permanent link">&para;</a></h1>
 <p>Two callers can ask the same question about different catalogs. Within one trusted scope, the
-<a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/examples/recipes/qdrant_retrieval.py">retrieval recipe</a> embeds their token sequence once
+<a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/async_batcher/qdrant/retrieval.py">Qdrant adapter</a> embeds their identical text or token sequence once
 when they share a batch. It sends a separate Qdrant query for each caller, with that caller's
 scope, catalog and result limit. Each receives a ranked tuple of <code>Hit(id, score)</code> values.</p>
+<h2 id="install-the-optional-adapter">Install the optional adapter<a class="headerlink" href="#install-the-optional-adapter" title="Permanent link">&para;</a></h2>
+<p>The <code>async-batcher[qdrant]</code> extra supplies the Qdrant client. It is available on this
+source branch ahead of publication. Until a release includes the extra, install from
+the root of a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing
+the adapter.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'.[qdrant]'</span>
+</code></pre></div>
+<p>Once a release includes the adapter, use <code>python -m pip install 'async-batcher[qdrant]'</code>.
+Choose a manager from <code>async_batcher.qdrant</code> according to the encoder's input.</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Row and manager</th>
+<th>Encoder signature</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw text</td>
+<td><code>TextSearch</code> with <code>text_retrieval_groups</code></td>
+<td><code>async (list[str]) -&gt; list[list[float]]</code></td>
+<td>UTF-8 bytes</td>
+</tr>
+<tr>
+<td>Token IDs</td>
+<td><code>Search</code> with <code>retrieval_groups</code></td>
+<td><code>async (list[tuple[int, ...]]) -&gt; list[tuple[float, ...]]</code></td>
+<td>Tokens</td>
+</tr>
+</tbody>
+</table>
+<p>Both return tuples of <code>Hit</code> values. The core package
+has no dependency on Qdrant. Supply your own async query encoder and an <code>AsyncQdrantClient</code>.
+The adapter rejects a synchronous <code>QdrantClient</code> before sending work to the encoder.</p>
 <h2 id="run-the-offline-example">Run the offline example<a class="headerlink" href="#run-the-offline-example" title="Permanent link">&para;</a></h2>
-<p>Use a <a href="../installation/#run-the-repository-recipes">source checkout</a> containing this recipe.
-The wheel excludes the examples. From the repository root, install the optional test groups
-and run the demo and its <a href="https://github.com/hussein-awala/async-batcher/blob/0d647e92bf2abb07195171f088b22d495270e8a7/tests/provider_recipes/test_qdrant_retrieval.py">focused tests</a>.</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--group<span class="w"> </span>ai-test<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
+<p>The <a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/examples/recipes/qdrant_retrieval.py">demo</a> and
+<a href="https://github.com/hussein-awala/async-batcher/blob/2f10fd75a63a82e2214f2428c98495fcfb6a98ee/tests/adapters/qdrant/test_retrieval.py">focused tests</a> live in the source checkout.
+Run them from the repository root.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-default-groups<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--extra<span class="w"> </span>qdrant<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11
 uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>examples.recipes.qdrant_retrieval
-uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/provider_recipes/test_qdrant_retrieval.py<span class="w"> </span>-q
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/adapters/qdrant<span class="w"> </span>-q
 </code></pre></div>
 <p>The demo uses <code>AsyncQdrantClient(":memory:")</code> and two synthetic token counts as vector
 coordinates. It needs no credentials, model download or running server. Eight searches cover
@@ -2276,7 +2356,7 @@ Call <code>serve</code> once with your server's run function. The server calls <
 each request after authorizing both catalogs and preparing a tuple of token IDs.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">examples.recipes.qdrant_retrieval</span><span class="w"> </span><span class="kn">import</span> <span class="n">Search</span><span class="p">,</span> <span class="n">retrieval_groups</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.qdrant</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hit</span><span class="p">,</span> <span class="n">Search</span><span class="p">,</span> <span class="n">retrieval_groups</span>
 
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">embed_many</span><span class="p">,</span> <span class="n">dimensions</span><span class="p">,</span> <span class="n">run_server</span><span class="p">):</span>
@@ -2286,15 +2366,19 @@ each request after authorizing both catalogs and preparing a tuple of token IDs.
         <span class="n">embed_many</span><span class="o">=</span><span class="n">embed_many</span><span class="p">,</span>
         <span class="n">dimensions</span><span class="o">=</span><span class="n">dimensions</span><span class="p">,</span>
         <span class="n">max_batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+        <span class="n">max_input_tokens</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
         <span class="n">max_batch_cost</span><span class="o">=</span><span class="mi">4096</span><span class="p">,</span>
         <span class="n">concurrency</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
     <span class="p">)</span> <span class="k">as</span> <span class="n">grouped</span><span class="p">:</span>
 
-        <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">compare_catalogs</span><span class="p">(</span><span class="n">authorized_scope</span><span class="p">,</span> <span class="n">tokens</span><span class="p">):</span>
-            <span class="k">return</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+        <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">compare_catalogs</span><span class="p">(</span>
+            <span class="n">authorized_scope</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tokens</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+        <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Hit</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Hit</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
+            <span class="n">current</span><span class="p">,</span> <span class="n">archive</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
                 <span class="n">grouped</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">Search</span><span class="p">(</span><span class="n">authorized_scope</span><span class="p">,</span> <span class="s2">"current"</span><span class="p">,</span> <span class="n">tokens</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span>
                 <span class="n">grouped</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">Search</span><span class="p">(</span><span class="n">authorized_scope</span><span class="p">,</span> <span class="s2">"archive"</span><span class="p">,</span> <span class="n">tokens</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">)),</span>
             <span class="p">)</span>
+            <span class="k">return</span> <span class="n">current</span><span class="p">,</span> <span class="n">archive</span>
 
         <span class="k">await</span> <span class="n">run_server</span><span class="p">(</span><span class="n">compare_catalogs</span><span class="p">)</span>
 </code></pre></div>
@@ -2302,15 +2386,49 @@ each request after authorizing both catalogs and preparing a tuple of token IDs.
 Group keys and payload checks cannot grant access. Store both fields as strings on every
 point. Use the collection's default dense vector and a query encoder compatible with the
 indexed documents, tokenizer, dimension and distance metric. Bound the requested top-k in
-your application. The recipe checks that <code>limit</code> is a positive integer.</p>
+your application. The adapter checks that <code>limit</code> is a positive integer.</p>
 <p>The async callable receives a list of nonempty tuples of nonnegative integer token IDs and
-returns one finite vector of length <code>dimensions</code> per input, in order. Pass an already bound
-function such as <a href="../openai-embeddings/"><code>OpenAIEmbeddings.embed_many</code></a>. Calling the bulk
-function directly keeps one collection window per scope. The encoder receives only token
-IDs. <strong>A live encoder can send these IDs to a provider and incur charges.</strong> Validate the
-vocabulary and per-input length upstream and keep both batch limits within the encoder's
-request limits. Processors run in an empty context, so bind credentials explicitly.</p>
+returns one finite vector of length <code>dimensions</code> per input, in order. Calling the bulk
+function directly keeps one collection window per scope. For OpenAI, install the separate
+<code>openai</code> extra and pass <a href="../openai-embeddings/"><code>OpenAIEmbeddings.embed_many</code></a> from your
+configured encoder.</p>
+<p>The encoder receives only token IDs. <strong>A live encoder can send these IDs to a provider and
+incur charges.</strong> Check the vocabulary upstream and set <code>max_input_tokens</code>, <code>max_batch_size</code>
+and <code>max_batch_cost</code> within the encoder's request limits. Processors run in an empty
+context, so bind credentials explicitly.</p>
+<h2 id="search-with-raw-text">Search with raw text<a class="headerlink" href="#search-with-raw-text" title="Permanent link">&para;</a></h2>
+<p>If the encoder accepts strings, pass its async query method directly. A Cohere or Gemini
+encoder exposing <code>embed_queries</code> can use this path without converting text to token IDs.
+The application must authorize each scope and catalog before calling the manager.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">async_batcher.qdrant</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextSearch</span><span class="p">,</span> <span class="n">text_retrieval_groups</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_text_searches</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">encoder</span><span class="p">,</span> <span class="n">collection</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">text_retrieval_groups</span><span class="p">(</span>
+        <span class="n">client</span><span class="o">=</span><span class="n">client</span><span class="p">,</span>
+        <span class="n">collection</span><span class="o">=</span><span class="n">collection</span><span class="p">,</span>
+        <span class="n">dimensions</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">dimensions</span><span class="p">,</span>
+        <span class="n">embed_many</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">embed_queries</span><span class="p">,</span>
+        <span class="n">max_batch_size</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">max_rows</span><span class="p">,</span>
+        <span class="n">max_input_bytes</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">max_input_bytes</span><span class="p">,</span>
+        <span class="n">max_batch_bytes</span><span class="o">=</span><span class="n">encoder</span><span class="o">.</span><span class="n">max_total_bytes</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">searches</span><span class="p">,</span> <span class="n">scope</span><span class="p">,</span> <span class="n">catalog</span><span class="p">,</span> <span class="n">question</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">searches</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">TextSearch</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">catalog</span><span class="p">,</span> <span class="n">question</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">))</span>
+</code></pre></div>
+<p>Enter the returned manager once with <code>async with</code> for the worker lifetime. Keep both clients
+open until it drains. A live encoder receives the original query text and may bill for it.
+Use the corresponding document encoder when indexing. Preserve the same model, output
+dimensions and preprocessing policy for the lifetime of the collection.</p>
+<p>The defaults allow 8,192 bytes per input and 65,536 bytes per batch. These limits count
+raw UTF-8 bytes before deduplication. Budget separately for provider prefixes, JSON framing
+and tokenizer limits. Only exact string matches share an embedding within one scope and
+dispatch. The adapter does not normalize or strip text before encoding.</p>
 <h2 id="limits-and-failure-handling">Limits and failure handling<a class="headerlink" href="#limits-and-failure-handling" title="Permanent link">&para;</a></h2>
+<p>The table describes token searches. Text searches replace the two token budgets with
+<code>max_input_bytes</code> and <code>max_batch_bytes</code>. All other limits and failure rules apply to both.</p>
 <table>
 <thead>
 <tr>
@@ -2368,18 +2486,18 @@ capacity raises <code>QueueFullException</code> by default. A new scope raises <
 all group slots are busy. See <a href="../grouped-batching/">grouped admission</a> for waiting options
 and <a href="../cost-aware-batching/">cost limits</a> for how a batch splits.</p>
 <p>A bad encoder response fails the dispatch before search. A transport failure or wrong
-Qdrant response count also fails the whole dispatch. The recipe requests
+Qdrant response count also fails the whole dispatch. The adapter requests
 <code>on_error="fail_query"</code> and reports a returned query error only to that caller. A remote
 server needs <a href="https://qdrant.tech/documentation/search/search/#handle-errors-per-query">Qdrant 1.21.0 or later</a>
 for this option. Authorization failures and timeouts still affect the whole batch.</p>
-<p>The recipe pairs responses with requests by position. It checks each ranking's length,
+<p>The adapter pairs responses with requests by position. It checks each ranking's length,
 point IDs, finite scores and both payload fields before returning any hits. These checks
 cannot detect swapped responses with identical filters and limits. A missing match gives
-an empty tuple. The recipe preserves Qdrant's ordering and returns no payloads or vectors.</p>
+an empty tuple. The adapter preserves Qdrant's ordering and returns no payloads or vectors.</p>
 <p>Cancellation stops the caller's wait. A submitted child request can still run and retain its
 capacity. Stop intake, let the manager drain on context exit, then close the borrowed clients
 and encoder resources. Set backend deadlines separately from the collection window. The
-recipe adds no retries. Avoid logging tokens, vectors or provider errors.</p>
+adapter adds no retries. Avoid logging tokens, vectors or provider errors.</p>
 
 
 
