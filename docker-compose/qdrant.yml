@@ -1,0 +1,19 @@
+services:
+  qdrant:
+    # on_error="fail_query" needs 1.21.0 or later.
+    image: qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    mem_limit: 1g
+    tmpfs:
+      - /qdrant/storage
+      - /qdrant/snapshots
+    healthcheck:
+      # The image has bash but neither curl nor wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q 200 <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
