@@ -163,7 +163,8 @@ producer and batch builder, replacing only the broker enqueue/delivery boundary.
 For Qdrant, use `docker-compose/qdrant.yml` and `tests/integration/qdrant` with the `qdrant` extra.
 The collections use strict mode, so the server refuses unindexed filters and searches without a
 tenant condition. Tests run over HTTP and gRPC and cover named vectors, nested tenant fields,
-score thresholds and hybrid search.
+score thresholds and hybrid search. The same suite kills and resumes the
+[RAG index recipe](docs/rag-index.md) at each step.
 
 The readiness helper accepts `aws`, `sqlalchemy`, `scylladb`, `mongodb`, `kafka`, or `qdrant` and checks
 the service protocol before tests start. Run it after `docker compose up` for the corresponding

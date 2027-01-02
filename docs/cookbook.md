@@ -24,6 +24,7 @@ collation, attention masks, conservative padding budgets, and output restoration
 | Resume an immutable file into one SQLite database | [Resumable import](resumable-import.md) | Records and byte checkpoint commit together. |
 | Continue after known malformed records | [Rejected-record import](rejected-import.md) | Good rows and rejection locations commit together; each run has a fresh ID. |
 | Avoid re-embedding saved work after a storage failure | [Durable embedding handoff](durable-embeddings.md) | Saved vectors survive; ambiguous upserts may replay. |
+| Apply document edits and deletions to a search index | [Incremental RAG index](rag-index.md) | Only new text is embedded; interrupted changes resume. |
 | Share provider quotas and bound throttling retries | [Provider policy](provider-policy.md) | Per-process pacing and finite attempts; the application chooses safe retry errors. |
 
 Keep the JSONL input and each SQLite database separate, including the spool and sink.

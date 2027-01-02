@@ -90,6 +90,7 @@ nav:
   - AI and retrieval:
       - Independent frontier prompts: frontier-prompts.md
       - End-to-end local RAG: ai-retrieval.md
+      - Incremental RAG index: rag-index.md
       - Voyage, Cohere and Gemini embeddings: query-embeddings.md
       - Reranking results: reranking.md
       - OpenAI embeddings: openai-embeddings.md

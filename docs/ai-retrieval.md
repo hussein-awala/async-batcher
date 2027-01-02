@@ -103,7 +103,7 @@ server with Ctrl+C. Use the default in-memory mode for a run without network acc
 
 | Stage | Example behavior | Production decision |
 | --- | --- | --- |
-| Index | Encode the known document list directly. | For large inputs, use [bounded maps](bulk-processing.md) or [durable vector handoff](durable-embeddings.md). |
+| Index | Encode the known document list directly. | For large inputs, use [bounded maps](bulk-processing.md) or [durable vector handoff](durable-embeddings.md). For documents that change, use the [incremental index](rag-index.md). |
 | Admit | One grouped batcher per worker. | Authenticate first. Bind credentials, model, preprocessing, dimension, index and trusted access policy. |
 | Embed | Collapse identical token sequences within a scope and dispatch. | Keep query and document modes distinct. Treat token IDs as sensitive input. |
 | Search | Forward the ready list to Qdrant without another collection window. | Preserve every filter and top-k, inspect each error and reject ambiguous result mapping. |
